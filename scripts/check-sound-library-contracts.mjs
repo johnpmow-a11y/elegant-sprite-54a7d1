@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const source=readFileSync(new URL('../public/social.js',import.meta.url),'utf8');
+assert.ok(source.includes('https://api.audius.co/v1/tracks/search?'));
+assert.ok(source.includes('https://api.audius.co/v1/tracks/'));
+assert.ok(source.includes('https://archive.org/advancedsearch.php'));
+assert.ok(source.includes("license==='cc-by'"));
+assert.ok(source.includes("license.startsWith('cc-by-sa-4')"));
+assert.ok(source.includes('publicdomain'));
+assert.ok(source.includes('aamSelectedPostAudioAttribution'));
+assert.ok(source.includes('aamSelectedStatusAudioAttribution'));
+assert.ok(source.includes('20 MB upload limit'));
+assert.ok(!source.includes('AUDIUS_API_KEY'));
+console.log('Audius + Internet Archive sound-library and licence filters passed. No API key is required.');

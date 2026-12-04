@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const migration=readFileSync(new URL('../supabase/migrations/20261128200000_remove_platform_community_groups.sql',import.meta.url),'utf8');
+const chat=readFileSync(new URL('../netlify/functions/social-chat.mjs',import.meta.url),'utf8');
+const admin=readFileSync(new URL('../netlify/functions/social-admin.mjs',import.meta.url),'utf8');
+const ui=readFileSync(new URL('../public/social.js',import.meta.url),'utf8');
+assert.ok(migration.includes("drop trigger if exists aam_chat_provision_community_member"));
+assert.ok(migration.includes("where conversation_type='group' and owner_kind='platform_manager'"));
+assert.ok(!migration.includes('drop table public.aam_chat_group_members'));
+assert.ok(!migration.includes('delete from public.aam_chat_conversations;'));
+assert.ok(migration.includes("'New group message'"));
+assert.ok(chat.includes("c.title||'Group Chat'"));
+assert.ok(!admin.includes('aam_chat_group_set_admin'));
+assert.ok(ui.includes("?' · Group':"));
+assert.ok(!ui.includes('All Ads Manager Community'));
+console.log('Platform-managed community groups are removed while customer-created group tables and memberships remain. Group labels and notifications are generic.');

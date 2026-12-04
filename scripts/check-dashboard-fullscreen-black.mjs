@@ -1,0 +1,22 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const css=fs.readFileSync(new URL('../public/social.css',import.meta.url),'utf8');
+const ui=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+assert.doesNotMatch(ui,/class="aam-dashboard-stage"><img class="aam-dashboard-mascot"/);
+assert.doesNotMatch(ui,/aam-dashboard-mascot-upper/);
+assert.match(css,/html,body\{min-height:100%;background:#000!important/);
+assert.match(css,/\.aam-dashboard-stage\{[^}]*height:auto!important;min-height:100dvh!important;overflow:visible!important/s);
+assert.match(css,/\.aam-dashboard-stage>\.aam-dashboard-mascot\{[^}]*width:54vw!important/);
+assert.match(css,/One uncropped robot mark/);
+assert.match(css,/\.aam-dashboard-stage \.profile-head\{background:transparent!important\}/);
+assert.match(css,/\.aam-social-chat-screen,\.aam-chat-info-screen\{[^}]*position:fixed!important;inset:0!important/s);
+assert.match(css,/\.aam-social-chat-screen \.aam-social-chat-messages\{[^}]*background:#000!important/s);
+assert.match(css,/#aamSocialDock,#aamSocialToolsDock\{background:#050505!important/s);
+assert.match(css,/\.theme-swatch\{background:#080808!important/s);
+assert.match(css,/\.aam-status-viewer,\.aam-active-call-overlay[^\{]*\{background:#000!important/s);
+assert.match(css,/\.aam-profile-page\{[^}]*background:#000!important/s);
+assert.match(ui,/Press and hold for 3 seconds to open Tools/);
+console.log('Dashboard black full-screen checks passed: robot removed to preserve usable dashboard space, dashboard scroll not clipped, profile/chat/info black and edge-to-edge.');
+
+assert.match(css,/\.admin-dashboard:has\(\.admin-head\)\{[^}]*display:grid!important/s,'Management dashboard should use a responsive grid layout.');
+assert.match(css,/\.admin-dashboard:has\(\.admin-head\)>section\.profile-card:first-of-type/,'Primary shipping section must span the management dashboard width.');
+assert.match(ui,/admin\?' admin-dashboard'/,'Administrator dashboard shell must receive its layout class.');

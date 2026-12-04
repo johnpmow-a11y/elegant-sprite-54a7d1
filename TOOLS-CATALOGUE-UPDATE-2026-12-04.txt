@@ -1,0 +1,22 @@
+TOOLS CATALOGUE UPDATE — 2026-12-04
+
+The customer Tools & Services catalogue now renders 59 top-level buttons:
+- 35 existing service buttons, including the six advertising-platform buttons.
+- Three shipment creation buttons: National Way, DHL and FedEx.
+- Two supplier-specific account catalogue shortcuts: RediProfiles and 247Boostr.
+- Nineteen direct account-platform shortcuts: Instagram, Facebook, TikTok, VPN, Snapchat, LinkedIn, X/Twitter, WhatsApp, Telegram, YouTube, Discord, Quora, Twitch, Reddit, Pinterest, Threads, Google Voice, Gmail and Outlook.
+
+Supplier shortcuts filter the existing merged account page to the selected supplier. Platform shortcuts open the matching existing platform filter. The account catalogues continue to use the current authenticated supplier APIs and existing order handling.
+
+The Tools page keeps its own vertical scrolling area; the page shell and bottom navigation remain outside the scroll container. The service-worker cache identifier and asset query strings were bumped to avoid retaining the older catalogue.
+
+Verification performed:
+- serviceButtons() generated 59 button elements.
+- All 59 buttons have labels, icons and click handlers; all direct handler names resolve to functions in the page.
+- All three carrier links and both supplier shortcuts are present.
+- Nineteen platform shortcuts are present.
+- Three-column grid and inner vertical-scroll CSS contracts pass.
+- Tools access gate, media tools, Dashboard Two carrier actions, branded shipping email and social/chat contract checks pass.
+- Inline JavaScript syntax checks and ZIP integrity checks pass.
+
+A live production/iPhone tap test was not possible because no live site URL or browser session for the deployed site was provided. Deploy this archive to Netlify to update the live site.

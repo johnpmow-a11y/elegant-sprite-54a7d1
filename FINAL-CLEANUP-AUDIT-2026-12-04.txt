@@ -1,0 +1,45 @@
+ALL ADS MANAGER — CLEANUP RELEASE AUDIT
+Date: 2026-12-04
+
+SOURCE BASE
+- Built from the exact previous file: All-Ads-Manager-Tools-Catalogue-Actual-Fix.zip.
+- The 59 existing Tools buttons were retained. The two account-catalogue shortcut labels are now generic and do not show supplier names. Internal provider identifiers remain in backend code only where required to route requests.
+- Both root index.html and public/index.html are synchronized.
+
+UI CLEANUP
+- Tools remains a three-column grid with independent inner scrolling and all 59 actions retained.
+- Yellow administrator control is now a 14px visible dot with a 34px transparent touch target. The five-second continuous hold remains in place.
+- The management dashboard now uses a responsive two-column desktop layout, one-column phone layout, full-width shipping section and full-width activity history. It retains natural page scrolling and does not hide sections.
+- CSS and service-worker cache versions were advanced so deployed clients request the updated files.
+
+SHIPPING FIXES / REQUIREMENTS
+- Shipping setup errors now name the required server environment variables: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+- Admin Dashboard Two creation remains free. Customer-paid shipment creation separately requires a live PAYSTACK_SECRET_KEY.
+- Public shipment lookup now accepts only the per-shipment 192-bit private tracking token. The shorter tracking code is display-only and is no longer a public lookup credential. This prevents easy tracking-code enumeration across customers.
+- The required shipping database migrations are listed in order in SUPABASE_MIGRATIONS_ORDER.txt and SHIPPING-SETUP-CHECKLIST-2026-12-04.txt. The ZIP cannot apply SQL to the live Supabase project or set Netlify environment variables.
+- Fixed the shipment-email database helper so Supabase sb_secret_ keys are sent only as apikey and are not incorrectly duplicated in Authorization. Legacy service_role keys continue to use the supported Bearer header.
+
+GENFLO / MEDIA
+- Confirmed the existing private Genflo key manager and server-side key lookup. The browser does not contain GENFLO_API_KEY.
+- Clothes Remover and Clothes Remover +18 map to Qwen Image; Face Swap and Kissing Image map to Kling Image O1; Text to Image maps to Qwen Image; Image to Video maps to Kling 2.5 with required duration and supported inputs.
+- Source photos are converted to secure signed HTTPS URLs before the generation task is submitted. Task creation is idempotency-guarded against accidental duplicate billable submissions; uncertain timeouts require status review before retry.
+- The +18 route requires fictional-adult and consent confirmations and keeps generated edits fully clothed. Ordinary Clothes Remover also requires its fully-clothed edit confirmation.
+- VoiceChange remains a separate provider key and is not mixed with the Genflo key.
+
+AUTOMATED CHECKS RUN IN THIS PACKAGE
+- 69 project contract/mock scripts passed; 0 failed.
+- 200 JavaScript / MJS files passed node --check; 0 syntax failures.
+- ZIP integrity check must be run again after packaging.
+- Tests are source-level and mocked where indicated. They do not make live purchases or consume provider credits.
+
+NOT VERIFIED FROM THIS WORKING COPY
+- No Netlify deployment was performed.
+- The private Netlify values SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PAYSTACK_SECRET_KEY, GMAIL_USER and GMAIL_APP_PASSWORD cannot be inspected from this ZIP. Shipment creation and Gmail functions remain unavailable if their required values are missing or incorrect.
+- Supabase migration history cannot be inspected from this ZIP. Apply only missing shipping migrations in the same Supabase project, in the order documented.
+- The saved Genflo/VoiceChange keys, provider balances, and live generation results were not tested; no billable generation was created.
+- Physical iPhone/Android camera and microphone permissions, two-device video/voice calls, uploaded-photo avatar animation, voice notes, TTS playback, push notifications, and real-time map tile/geocoding behavior require live device tests.
+- The call avatar uses the supplied image as a face plate with animated face/body overlays; it is not a fully photorealistic deforming 3D face mesh.
+- Shipment maps show the stored origin/current/destination and are not live GPS telemetry.
+
+DEPLOYMENT STATUS
+This is a source cleanup release with passing automated checks, not proof that every external account, API key, database migration, live payment, or physical-device feature is active. Complete the included shipping setup checklist and run controlled live tests after deployment before treating the hosted application as production-verified.

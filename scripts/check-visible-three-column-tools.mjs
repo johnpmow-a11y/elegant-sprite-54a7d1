@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const ui=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const css=fs.readFileSync(new URL('../public/social.css',import.meta.url),'utf8');
+const start=ui.indexOf('function serviceButtons(){');
+const end=ui.indexOf('function carKeyCardArt',start);
+const buttons=ui.slice(start,end);
+assert.equal((buttons.match(/class="btn[^\"]*tool-service/g)||[]).length,53,'expected 53 explicit service buttons; six ad-platform buttons are rendered by adPlatformButton()');
+assert.match(css,/\.tools-services-card \.profile-buttons\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/s);
+assert.match(css,/body:has\(\.tools-services-card\) \.tools-services-card>\.profile-buttons\{[^}]*overflow-y:auto!important/s);
+assert.match(css,/overscroll-behavior-y:contain!important/);
+assert.match(ui,/Scroll inside this services panel to see and open every available service/);
+assert.match(ui,/async function readyAccountsShortcut\(/);
+assert.match(ui,/if\(!category&&!source\)/);
+assert.doesNotMatch(ui,/CLOTHES CHANGER/);
+assert.match(ui,/dashboard2=1/);
+console.log('PASS: 53 explicit buttons + 6 generated ad buttons; three-column grid and isolated inner scrolling are present.');

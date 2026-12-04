@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827"><title>Subscription payment — All Ads Manager</title><style>body{margin:0;background:#080808;color:#fff;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.card{background:#151515;border:1px solid #333;border-radius:20px;padding:28px;max-width:440px;width:calc(100% - 40px);text-align:center;box-shadow:0 12px 35px #0008}button{border:0;border-radius:12px;padding:13px 18px;background:#fff;color:#111;font-weight:700;width:100%;margin-top:16px}.muted{color:#bbb;line-height:1.5}</style></head><body><main class="card"><h2 id="title">Checking your subscription…</h2><p class="muted" id="message">All Ads Manager is verifying your payment directly with Paystack.</p><button id="back" hidden onclick="finish()">Return to Login</button></main><script>
+function finish(){sessionStorage.removeItem('btSubscriptionToken');location.href='/';}
+(async()=>{
+ const q=new URLSearchParams(location.search),reference=q.get('reference')||'',token=sessionStorage.getItem('btSubscriptionToken');
+ const title=document.getElementById('title'),message=document.getElementById('message'),back=document.getElementById('back');
+ if(!reference){title.textContent='Payment reference missing';message.textContent='Return to All Ads Manager and check your subscription status.';back.hidden=false;return;}
+ let last='Paystack has not confirmed the payment yet.';
+ for(let attempt=1;attempt<=5;attempt++){
+  title.textContent=attempt===1?'Verifying payment…':'Checking payment status…';message.textContent=`Secure verification attempt ${attempt} of 5.`;
+  try{
+   const url='/.netlify/functions/subscription-verify?reference='+encodeURIComponent(reference)+(token?'&token='+encodeURIComponent(token):'');
+   const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(12000)}),data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||'Could not verify subscription payment.');
+   if(data.status==='success'){title.textContent='Subscription activated';message.textContent=data.message||'Your account access has been extended. Return to login to continue.';back.hidden=false;back.textContent='Return to Login';return;}
+   last=data.message||'Payment is still pending.';
+  }catch(e){last=e.message||'Verification is temporarily unavailable.';}
+  if(attempt<5)await new Promise(resolve=>setTimeout(resolve,2500));
+ }
+ title.textContent='Payment not confirmed yet';message.textContent=last+' Do not pay again unless Paystack confirms the first attempt failed. You can retry this page shortly.';back.hidden=false;back.textContent='Return to Login';
+})();
+</script></body></html>

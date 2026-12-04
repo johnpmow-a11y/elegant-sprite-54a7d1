@@ -1,0 +1,41 @@
+ALL ADS MANAGER — VOICECHANGE MANAGER SOURCE UPDATE
+
+Admin Dashboard → Voice Note Settings now provides:
+- Private VoiceChange API key storage in the existing `aam_provider_api_keys` table with provider=voicechange.
+- Administrator-session validation.
+- Live account verification through GET https://voicechange.io/api/v1/me.
+- Live available voice inventory count through GET https://voicechange.io/api/v1/voices.
+- Automatic display of account credits.balance and credits.held.
+- Masked key hint only; the full key is never returned to the browser.
+- Replace-key operation without a Netlify environment variable change or redeployment.
+
+The Genflo manager remains separate under Media Tools Connection. Both use the same private provider-key table but distinct provider identifiers.
+
+No SQL migration is needed if aam_provider_api_keys already exists from the Genflo setup. No provider key is embedded in source or ZIP.
+
+Validation:
+- Node syntax check passed for the new function and relevant existing functions.
+- Inline app script syntax check passed.
+- Mocked VoiceChange manager test passed for admin auth, account verification, secure upsert, balance/voice refresh, and no key disclosure.
+- JavaFlow string/button scan returned no matches in public or Netlify function source.
+
+Not yet completed:
+- Customer chat conversion job creation/status polling, conversion audio retrieval, preview, cancel, manual send, and the final 800 Money Coin charge-on-success flow.
+- Live provider testing requires the user to enter a newly created key into the app manager. A key pasted into a chat must not be embedded or reused from source.
+
+LATEST PRICING / PRIVILEGE RULE (supersedes historical prices):
+- Customer-to-customer AI-converted voice note: debit 800 Money Coins only after the converted note is successfully sent.
+- Administrator-to-customer AI-converted voice note: free for all 14 voices.
+- Normal unconverted voice notes: free.
+- Failed, cancelled or unsent conversions: no customer Money Coin debit.
+- These send-flow rules are not yet implemented; the key manager alone does not enable customer voice conversion.
+
+
+SUPERSEDING UPDATE — 2026-11-29
+- Current rule: customer converted voice-note charge is 800 purchased Money Coins, deducted only on successful manual send. Free signup/reward coins are not eligible. Apply `20261129230000_voicechange_800_money_coins.sql` after the historical Voice Changer migrations.
+- Customer Settings now provides the ON/OFF toggle, gender selector, saved default voice, sample sentence and cached TTS preview. The customer wallet is not charged for previews.
+- Admin-to-customer voice conversion has a separate convert/preview/manual-send flow and is free to the customer. Provider account credits may still be consumed.
+- The published VoiceChange API voice schema does not promise gender metadata. The app only exposes voices when the provider returns explicit gender metadata; it will not guess the gender of a voice.
+- Apply `20261129210000_voicechange_sample_previews.sql` for private per-voice sample caching.
+
+Supabase application note: retain 20261129200000_voicechange_naira79_settings.sql because it creates customer preference columns and the admin voice-send workflow. Run 20261129210000_voicechange_sample_previews.sql, then run 20261129230000_voicechange_800_money_coins.sql. Skip 20261129220000_voicechange_naira80_settings.sql if not yet applied; if already applied, the 29230000 migration corrects its customer billing function.

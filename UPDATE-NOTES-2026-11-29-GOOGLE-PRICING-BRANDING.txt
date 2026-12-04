@@ -1,0 +1,38 @@
+ALL ADS MANAGER — CORRECTION NOTES
+29 November 2026
+
+Applied in this source package
+------------------------------
+1. Media-tool prices:
+   - Clothes Changer: NGN 800
+   - Clothes Remover: NGN 10,000
+   - Clothes Remover +18: NGN 10,000
+   - Face Swap: NGN 3,950
+   - Existing Text to Image, Image to Video and Kissing Image prices retained.
+2. Added separate customer buttons and order handling for Clothes Remover and Clothes Remover +18. Existing Clothes Changer button remains.
+3. Clothes Remover is constrained to an outer-garment change with an opaque base outfit. The +18 option requires the customer to confirm a fictional adult character (18+) and an opaque outfit; it does not permit nudification of real people.
+4. Face Swap is the customer-facing label. Existing permission and non-deceptive-use confirmation remains required.
+5. Payment validation, customer photo ownership checks, paid-order history, administrator queue and payment-return handling now recognise the new service names and prices.
+6. The administrator media queue now supports creating and polling generation tasks from the private saved key. Clothing edits use the selected image-edit model, Face Swap uses the selected multi-reference image model, and video edits use the selected video model. Successful task output is previewed and the result link is prefilled for adding to customer History. Duplicate task submissions are guarded; an uncertain network result is marked for manual checking rather than automatic retry.
+7. Google sign-in buttons on the welcome screen and both account forms now display the Google multicolour mark. Existing Supabase Google OAuth and customer-linking flow is retained.
+8. Supplier/connection names were removed from customer-facing labels and administrator-facing descriptive copy where practical. Internal API routes and integration identifiers remain unchanged so the existing services continue to function. Existing service buttons, including Individual Number 1, Individual Number 2, Individual Number 3, social accounts, social growth, temporary email, and the other service buttons, were retained.
+9. All Ads Manager naming remains the customer-facing brand.
+
+Checks performed
+----------------
+- Node syntax checks passed for the JavaScript and MJS files in the package.
+- Inline JavaScript syntax checks passed for the published index page and service payment return page.
+- Static feature assertions passed for the Google logo helper, all three clothing buttons, prices, Face Swap label, payment validation and media-order queue service names.
+
+Not verified in this environment
+--------------------------------
+- No live Google OAuth login was performed. Supabase Auth must have Google provider credentials enabled, and the deployed Netlify origin must be present in Supabase Auth redirect allow-list.
+- No live Paystack transaction was performed.
+- No live media-generation request or result was performed. The task workflow is wired to the saved private key, but must be tested after deployment with an active key and credits.
+- No Netlify deployment was performed.
+
+Deployment note
+---------------
+Deploy the contents of this ZIP to Netlify. Before testing Google sign-in, confirm that the existing SQL migration
+supabase/migrations/202611270001_google_oauth_customer_link.sql
+has been applied to the connected Supabase project and that the Google provider is enabled in Supabase Auth. Do not rerun migrations already applied.

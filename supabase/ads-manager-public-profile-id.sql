@@ -1,0 +1,7 @@
+-- RETIRED LEGACY SCRIPT — DO NOT EXECUTE.
+-- This older manual profile-ID script used a different 10-digit format.
+-- The current app uses the ordered migration:
+-- supabase/migrations/20261128190000_social_phone_style_profile_ids.sql
+-- That migration creates 11-digit phone-shaped app IDs beginning 0803 and
+-- preserves the previous numeric IDs in legacy_public_profile_id.
+-- See SUPABASE_MIGRATIONS_ORDER.txt and DEPLOYMENT_README.txt.

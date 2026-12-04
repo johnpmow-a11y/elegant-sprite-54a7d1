@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const api=readFileSync(new URL('../netlify/functions/media-edit-orders.mjs',import.meta.url),'utf8');
+const settings=readFileSync(new URL('../netlify/functions/genflo-settings.mjs',import.meta.url),'utf8');
+const ui=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+assert.ok(api.includes("provider=eq.genflo")&&api.includes('process.env.GENFLO_API_KEY'),'Media generation must use its own private Genflo key, with the server environment fallback.');
+assert.ok(api.includes("'x-apikey':key")&&api.includes("https://api.genflo.io/api/saas"),'Genflo requests must use the documented x-apikey header and task endpoint.');
+assert.ok(api.includes("model:'qwen-0925-image'"),'Clothes editing and Text to Image must use the supported Qwen image model.');
+assert.ok(api.includes("model:'kling-o1-image'"),'Face Swap and Kissing Image must use the supported Kling Image O1 model.');
+assert.ok(api.includes("model:'kling-2.5'"),'Image to Video must use the supported Kling 2.5 video model.');
+assert.ok(api.includes("duration:5,resolution:'720P',aspect_ratio:'9:16'"),'Image to Video request must include required duration and valid model inputs.');
+assert.ok(api.includes('details.adult_fictional_character_confirmed!==true')&&api.includes('details.consent_confirmed!==true'),'The +18 image-edit route must enforce fictional-adult and consent confirmations.');
+assert.ok(api.includes('details.safe_outfit_change_only!==true'),'Clothes Remover must enforce its fully-clothed edit confirmation.');
+assert.ok(api.includes('details.photo_paths')&&api.includes("signedMedia(path,'read',86400)"),'Uploaded source images must be turned into secure HTTPS URLs before sending to Genflo.');
+assert.ok(api.includes("task.output?.url")&&api.includes("genflo_generation_status==='success'"),'Task polling must store successful output URLs.');
+assert.ok(settings.includes("fetch('https://api.genflo.io/api/saas?task_id=0'")&&settings.includes('if(check.status===404)return {ok:true}'),'API key verification must use a non-billable task lookup, not create a charged generation.');
+assert.ok(!ui.includes('GENFLO_API_KEY'),'The Genflo secret must never be embedded in browser HTML.');
+console.log('Genflo key isolation, model mapping, image inputs, required fields, consent gates and task polling checks passed.');

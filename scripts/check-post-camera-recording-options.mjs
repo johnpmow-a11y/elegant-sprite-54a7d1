@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const js=fs.readFileSync(new URL('../public/social.js',import.meta.url),'utf8');
+const css=fs.readFileSync(new URL('../public/social.css',import.meta.url),'utf8');
+assert.match(js,/if\(page==='upload'\)return upload\(\)/,'central Post button must route into upload flow');
+const upload=js.slice(js.indexOf('function upload()'),js.indexOf('function setPostMode'));
+assert.match(upload,/openPostCamera\(\);/,'camera must open immediately when Post is tapped');
+assert.match(js,/value="600000">10 minutes/,'10-minute recording choice must be available');
+assert.match(js,/value="60000" selected>60 seconds/,'60-second recording choice must be available');
+assert.match(js,/value="15000">15 seconds/,'15-second recording choice must be available');
+assert.match(js,/aamPostRecordingTimer=setTimeout\(/,'recording must auto-stop at the selected limit');
+assert.match(js,/clearTimeout\(aamPostRecordingTimer\)/,'recording timer must be cleared on manual stop or camera close');
+assert.match(js,/},15000\)/,'Status camera recording must remain capped at 15 seconds');
+assert.match(css,/\.aam-post-camera-options/,'recording length selector must have camera overlay styling');
+console.log('PASS: Post opens camera immediately; 10m/60s/15s options and automatic stop are present; Status remains capped at 15s.');

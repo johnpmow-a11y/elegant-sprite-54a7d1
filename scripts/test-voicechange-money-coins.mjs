@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const sql=fs.readFileSync(new URL('../supabase/migrations/20261129230000_voicechange_800_money_coins.sql',import.meta.url),'utf8');
+const ui=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const social=fs.readFileSync(new URL('../public/social.js',import.meta.url),'utf8');
+assert.match(sql,/coalesce\(v_balance,0\)<800/);
+assert.match(sql,/purchased_coins=purchased_coins-800/);
+assert.match(sql,/balance_coins=balance_coins-800/);
+assert.match(sql,/values\(v_customer,'voicechange:'\|\|v_job\.id::text,'voicechange_purchase',-800/);
+assert.match(sql,/coins_charged',800/);
+assert.doesNotMatch(sql,/wallet_balances|wallet_transactions|balance_kobo|amount_charged_naira/);
+assert.match(ui,/800 Money Coins per converted voice note/);
+assert.match(ui,/Free signup coins cannot be used/);
+assert.match(social,/send for 800 Money Coins/);
+assert.match(social,/800 Money Coins deducted/);
+assert.match(social,/Send converted voice note for 800 Money Coins/);
+assert.doesNotMatch(ui+social,/₦80 per converted voice note|₦80 deducted|for 80 naira/);
+console.log('Voice Changer 800 purchased Money Coins billing and UI checks passed.');

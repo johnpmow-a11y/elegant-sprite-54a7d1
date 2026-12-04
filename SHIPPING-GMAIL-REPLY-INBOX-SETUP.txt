@@ -1,0 +1,24 @@
+SHIPPING GMAIL REPLY INBOX — DEPLOYMENT NOTES
+
+Included in this build:
+- One shared Leaflet/OpenStreetMap tracking renderer is used by the National Way, DHL and FedEx tracking brands.
+- Each shipment receives its own random 192-bit tracking token and /shipment-track.html?track=... URL.
+- Public tracking lookup accepts only that private per-shipment token. The shorter tracking code is display-only and is not a lookup credential, preventing tracking-code enumeration. The customer dashboard list is separately filtered by the authenticated shipping customer.
+- Shipment emails sent from the manager are recorded as outbound messages. The Gmail reply synchronizer imports replies and associates them by In-Reply-To/References, tracking code, or a unique sender-to-shipment match.
+- The manager shipment panel contains a Gmail conversation list and reply composer. Replies sent there are emailed to the shipment recipient and saved in that thread.
+- Customer-facing website chat is not added; customers reply through their own email application.
+
+REQUIRED DEPLOY STEPS
+1. In the same Supabase project used by the website, confirm these migrations are applied in order: 20261204080000_private_shipping_portals.sql, then 20261204120000_shipping_payment_and_admin_create.sql, then 20261204130000_shipping_email_inbox.sql. Check migration history first; do not repeat migrations already applied.
+2. In Netlify Site configuration → Environment variables, confirm SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are present for the Functions deploy context. These are required for all shipment creation, listing, tracking and manager actions. Keep the service key private; never paste it into the website or this ZIP. If the portal says the shipping database is not configured, one or both of these server variables is missing from the deployed Functions context. Redeploy after adding or changing them.
+3. For paid customer shipment creation only, configure a live PAYSTACK_SECRET_KEY beginning with sk_live_. Admin Dashboard Two shipment creation is free and does not use Paystack.
+4. For shipment email sending and inbound Gmail reply sync, configure GMAIL_USER and GMAIL_APP_PASSWORD in the Netlify Functions/production deploy context. Do not put credentials in source files.
+5. Deploy the project to Netlify. Netlify installs the added imapflow and mailparser dependencies from package.json.
+6. The scheduled function shipping-email-sync.mjs polls Gmail INBOX every minute using IMAP over TLS at imap.gmail.com:993.
+7. Open Dashboard 2 for each carrier and use the Shipment email conversations section. Use Refresh inbox for an immediate UI refresh; the scheduled synchronizer imports messages approximately once per minute.
+
+IMPORTANT LIMITS
+- Incoming messages are only attached automatically when they can be matched safely to one shipment. If the sender has multiple shipments and the reply has no matching tracking code or recognised email reply headers, the message is left in Gmail rather than incorrectly shown in another customer's thread.
+- Gmail inbox messages are read, not deleted or moved.
+- The map displays the recorded origin, current location and destination. It does not represent live GPS telemetry unless a real GPS feed is separately connected.
+- The SQL migration and Netlify deployment are required before the inbox feature becomes active. A source ZIP alone cannot apply changes to the user's hosted database or deployment.

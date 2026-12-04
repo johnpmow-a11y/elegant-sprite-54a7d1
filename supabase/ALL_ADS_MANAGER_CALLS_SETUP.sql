@@ -1,0 +1,9 @@
+-- RETIRED LEGACY CALL-SETUP BUNDLE — DO NOT EXECUTE.
+-- This consolidated file contains historical call-table SQL whose migration
+-- filenames include “livekit”. It does not install or configure a LiveKit SDK.
+-- The current application runtime uses native WebRTC RTCPeerConnection and
+-- Supabase signalling (aam_call_signal_events).
+--
+-- Use the individual call-related migration files listed in
+-- SUPABASE_MIGRATIONS_ORDER.txt, and apply only those missing from the actual
+-- Supabase project. Do not reset the project or rerun this historical bundle.

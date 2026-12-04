@@ -1,0 +1,47 @@
+ALL ADS MANAGER — SOURCE HANDOVER CHECKS
+Date: 2026-11-29
+
+SOURCE-LEVEL CHECKS
+- ZIP input archive integrity: passed before editing.
+- Focused project test scripts: 39 executed, 39 passed after the latest dashboard black-screen and voice sample-preview additions.
+- Main social contract test reports 41/41 current-build checks passed.
+- JavaScript/module syntax: 104 Netlify function modules, public/social.js, and 2 executable inline script blocks in public/index.html passed Node syntax checks (the import map was excluded).
+- Customer-facing Netflix Login button: removed from the customer service menu. Historical payment records/history handling are retained.
+- Status: camera capture is capped at 15 seconds; gallery video is accepted even when longer than 15 seconds; preview and Status player stop at 15 seconds.
+- Avatar accessories: Crown + Hood, Crown, Hood and None options are present.
+- Runtime calling transport: native WebRTC/Supabase signaling; no LiveKit runtime, SDK or credentials are shipped.
+- Shadow OTP email pricing migration/source: supplier cost + NGN 1,400.
+- 247Boostr activation/rental source pricing: supplier cost + NGN 4,200.
+- VAPID: source reads VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY. User says both keys are already set in Netlify; no key values are included in this archive or report.
+
+NOT VERIFIED / NOT COMPLETE
+- Voice Changer source workflow now includes 14 verified gender-labelled voices when supplied by provider, customer Settings preference, sample TTS preview cache, preview/cancel/manual-send, 800 purchased Money Coins settlement; free coins excluded, free-to-customer admin workflow, and free ordinary voice notes. Live provider metadata/key, Supabase migration application and real-device tests remain pending.
+- Actual Android/iPhone push delivery, background sound and call alert behavior have not been tested on the user's devices.
+- Status long gallery uploads are accepted and playback is capped at 15 seconds; the original source file is not server-transcoded into a physically shortened file.
+- Real-device avatar tracking, two-device WebRTC calls, free TURN traversal, camera, microphone and call voice audio quality remain untested.
+- The read-only account catalogue endpoint now requires a valid active customer/admin session; mock tests cover unauthenticated rejection and customer/admin access.
+- Live supplier catalogue/order/status calls were not made for NexOTP, DanSMS, Shadow OTP, the two separate account catalogues or 247Boostr. The customer account screen now renders two independent generic catalogue sections with dynamic per-platform buttons; supplier names are not shown to customers.
+- Retroster SMS remains pending until its own API documentation, credentials/auth method, catalogue and prices are confirmed.
+- Live Paystack payments, webhook settlement, wallet concurrency/refunds and the actual Supabase schema/RLS/migrations were not tested or changed here.
+- Any pending SQL migrations must be compared with the live migration history and applied by the project owner; do not reset the database.
+- No Netlify deployment was performed.
+
+This archive is source code for user review and deployment, not a certification that every integration is live.
+
+
+TOOLS ACCESS UPDATE — 2026-11-29
+- All customer service buttons are moved out of the main dashboard and into one scrollable Tools & Services screen.
+- The dashboard Tools card and the separate bottom Tools launcher both require WebAuthn user verification before opening Tools.
+- Returning to the main Profile dashboard clears the in-memory Tools unlock.
+- Service buttons are explicitly styled visible and responsive on narrow phones; none are intentionally hidden.
+- The existing aam_tools_webauthn_credentials and aam_tools_webauthn_challenges migration is required in Supabase if those tables are not already present.
+- Tools biometric labels are platform-aware: iPhone Face ID, Android fingerprint, and generic device verification elsewhere. WebAuthn requests a platform authenticator and user verification, but the operating system chooses the actual authenticator and may offer a device passcode fallback. Real-device tests remain pending.
+- Automated source-contract checks passed; no live device or Supabase biometric verification has been performed.
+- Final source-contract regression run after the Tools-centre change: 29/29 scripts passed, including the new check-tools-gate-visibility.mjs; public/social.js and tools-biometric.mjs syntax checks passed.
+
+
+LATEST FOLLOW-UP CHECKS — 2026-11-29
+- Both existing dashboard robot image elements remain present and are enlarged; dashboard content can scroll instead of clipping. Static selector test: `check-dashboard-fullscreen-black.mjs` passed.
+- Black edge-to-edge styling added to dashboard, profile, Settings, chat, chat info, bottom docks, and entry surfaces. Physical iPhone/Android visual QA remains pending.
+- Customer Settings sample-sentence TTS preview is authenticated, stored in private storage, and cached by voice ID. Mock test `test-voicechange-sample-preview.mjs` passed. First sample generation consumes provider credits once per voice; replay uses cached audio. Customer ADS wallet is not charged for preview.
+- Latest source test pass: 39 project scripts; 104 Netlify function syntax checks; public/social.js syntax; 2 inline HTML script syntax checks. No live provider calls, database writes, payments or deployment were performed.

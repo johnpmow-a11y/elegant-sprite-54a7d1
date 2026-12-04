@@ -1,0 +1,20 @@
+ALL ADS MANAGER — CURRENT SOURCE VERIFICATION
+Date: 2026-11-28
+Verified source commit: 91270a549e05643bb450e06556cee22ebd5a51db
+GitHub Actions run: 46115371115
+
+RESULTS
+- 37/37 application contract checks passed.
+- All repository .mjs files passed Node syntax checks.
+- All public/ and netlify/ JavaScript files passed Node syntax checks.
+- 14 inline HTML JavaScript blocks passed syntax checks.
+- Fly.io Docker image build passed.
+- ZIP archive integrity test passed.
+- Local Fly runtime smoke test passed:
+  - GET /_healthz returned 200.
+  - GET / returned 200 with text/html.
+  - POST /.netlify/functions/social-feed reached the function and returned the expected unauthenticated 401 without a customer session.
+  - Unknown function route returned 404.
+
+SCOPE LIMIT
+These are source, container-build, archive-integrity and local-runtime checks. They do not verify live Supabase, Paystack settlement/webhooks, NexOTP supplier orders, Rediprofiles purchases, Composio/Meta/WhatsApp callbacks, push delivery, two-phone WebRTC calls, camera/microphone behavior, or iPhone/Android end-to-end operation. Those require deployment and live credentials/devices.

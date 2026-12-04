@@ -1,0 +1,140 @@
+ALL ADS MANAGER — COMPLETE SUPABASE MIGRATION INVENTORY
+======================================================
+
+This is the complete inventory of SQL migration files included in this project, sorted by filename/version.
+It is NOT a statement that every migration is unapplied. Before running SQL, compare this list with the connected Supabase project migration history and run only missing migrations, in dependency order.
+
+IMPORTANT:
+- Do NOT apply 20261113_wallet_withdrawals.sql. It is retained as historical source only; later security migration disables withdrawals.
+- 20261128195000_aam_tools_webauthn.sql is HISTORICAL ONLY. The current Tools gate is a 3-second press-and-hold and does not use biometrics or require these tables. Do not apply this migration for the current app.
+- Several historical migration names use date-only prefixes and share a version prefix. This project has been maintained through the Supabase SQL Editor; do not assume this legacy set is ready for `supabase db push` without first normalizing migration versions and checking remote history.
+- Do not reset the Supabase project or rerun migrations already applied.
+- supabase/ALL_ADS_MANAGER_PENDING_SUPABASE_UPDATES.sql, supabase/ALL_ADS_MANAGER_CALLS_SETUP.sql and supabase/ads-manager-public-profile-id.sql are retired comment-only notices, not executable migration bundles.
+- Historical migration filenames containing “livekit” created/altered call-record tables; current app calls use native WebRTC and aam_call_signal_events. Do not install a LiveKit SDK or configure LiveKit credentials.
+
+FULL FILE LIST:
+01. supabase/migrations/20261106_align_subscription_rpc_responses.sql
+02. supabase/migrations/20261106_lock_login_alignment.sql
+03. supabase/migrations/20261106_paystack_wallet.sql
+04. supabase/migrations/20261110_customer_four_digit_password_reset.sql
+05. supabase/migrations/20261113_rediprofiles_admin_orders.sql
+06. supabase/migrations/20261113_rediprofiles_customer_order_refs.sql
+07. supabase/migrations/20261113_rediprofiles_wallet_orders.sql
+08. supabase/migrations/20261113_secure_customer_code_recovery.sql
+09. supabase/migrations/20261113_wallet_withdrawals.sql [DO NOT APPLY]
+10. supabase/migrations/20261114_admin_universal_wallet.sql
+11. supabase/migrations/20261114_disable_unsafe_username_password_reset.sql
+12. supabase/migrations/20261114_shadowotp_email_wallet.sql
+13. supabase/migrations/20261115_admin_assisted_password_recovery.sql
+14. supabase/migrations/20261115_customer_contact_emails.sql
+15. supabase/migrations/20261115_customer_only_email_password_recovery.sql
+16. supabase/migrations/20261115_delivery_custom_gift_message.sql
+17. supabase/migrations/20261115_disable_wallet_withdrawals.sql
+18. supabase/migrations/20261115_fix_customer_email_validation.sql
+19. supabase/migrations/20261115_locker_card_secure_storage.sql
+20. supabase/migrations/20261115_private_customer_media_messages.sql
+21. supabase/migrations/20261115_secure_email_password_recovery.sql
+22. supabase/migrations/20261116_professional_working_pictures.sql
+23. supabase/migrations/20261116_storage_and_publish_permissions.sql
+24. supabase/migrations/20261117_admin_apple_purchases.sql
+25. supabase/migrations/20261117_admin_gift_delivery_catalog.sql
+26. supabase/migrations/20261117_shadowotp_markup_1200.sql
+27. supabase/migrations/20261118090000_social_feed_coins_foundation.sql
+28. supabase/migrations/20261118090100_social_customer_init.sql
+29. supabase/migrations/20261118090200_social_rewards_and_video_unlocks.sql
+30. supabase/migrations/20261118090300_social_interactions_chat_rpc.sql
+31. supabase/migrations/20261118090400_social_notification_preferences.sql
+32. supabase/migrations/20261118090500_social_notification_preferences_and_profile_views.sql
+33. supabase/migrations/20261118100000_community_group_chat.sql
+34. supabase/migrations/20261118100100_direct_chat_group_separation.sql
+35. supabase/migrations/20261118110000_professional_video_only_coin_unlocks.sql
+36. supabase/migrations/20261118120000_remove_age_gate_and_promotion_coins.sql
+37. supabase/migrations/20261118130000_admin_selective_video_locking.sql
+38. supabase/migrations/20261118150000_one_time_video_earnings_ledger.sql
+39. supabase/migrations/20261119100000_livekit_call_tables.sql
+40. supabase/migrations/20261119130000_separate_social_coin_balances_and_earnings.sql
+41. supabase/migrations/20261119160000_manager_promotion_campaigns.sql
+42. supabase/migrations/20261119190000_admin_livekit_call_identity.sql
+43. supabase/migrations/20261119200000_livekit_one_active_call_per_customer.sql
+44. supabase/migrations/20261119210000_livekit_one_active_call_per_admin.sql
+45. supabase/migrations/20261119220000_livekit_photo_avatar_coin_charge.sql
+46. supabase/migrations/20261121100000_social_status_stories.sql
+47. supabase/migrations/20261121130000_social_text_posts.sql
+48. supabase/migrations/20261122180000_admin_wallet_show_zero_balances.sql
+49. supabase/migrations/20261122190000_nexotp_wallet_orders.sql
+50. supabase/migrations/20261124100000_chat_typing_indicators.sql
+51. supabase/migrations/20261124120000_status_audio_chat_edit.sql
+52. supabase/migrations/20261124150000_unified_webrtc_call_signals.sql
+53. supabase/migrations/20261124_social_post_audio.sql
+54. supabase/migrations/20261124_social_public_profile_id.sql
+55. supabase/migrations/20261125100000_chat_message_reactions.sql
+56. supabase/migrations/20261125120000_admin_post_delivery_queue.sql
+57. supabase/migrations/202611260001_aam_ad_connections.sql
+58. supabase/migrations/202611260002_aam_ad_unlocks.sql
+59. supabase/migrations/202611260003_aam_ad_inbox.sql
+60. supabase/migrations/202611260004_aam_ad_inbox_provider_metadata.sql
+61. supabase/migrations/202611260005_aam_x_ads_oauth.sql
+62. supabase/migrations/202611270001_google_oauth_customer_link.sql
+63. supabase/migrations/202611270002_aam_whatsapp_ads_platform.sql
+64. supabase/migrations/202611280001_aam_whatsapp_business_inbox.sql
+65. supabase/migrations/202611280002_whatsapp_media_storage_types.sql
+66. supabase/migrations/20261128120000_dansms_customer_wallet_orders.sql
+67. supabase/migrations/20261128130000_social_signup_free_coins_ten.sql
+68. supabase/migrations/20261128140000_paystack_fee_and_coin_minimum.sql
+69. supabase/migrations/20261128150000_247boostr_customer_orders.sql
+70. supabase/migrations/20261128160000_dansms_status_completion_retry.sql
+71. supabase/migrations/20261128170000_shadowotp_fixed_customer_price_800.sql
+72. supabase/migrations/20261128180000_247boostr_partial_order_refunds.sql
+73. supabase/migrations/20261128190000_social_phone_style_profile_ids.sql
+74. supabase/migrations/20261128195000_aam_tools_webauthn.sql [HISTORICAL ONLY; DO NOT APPLY FOR CURRENT 3-SECOND HOLD GATE]
+75. supabase/migrations/20261128200000_remove_platform_community_groups.sql
+76. supabase/migrations/20261128210000_dansms_global_rate_limit_and_poll_cooldown.sql
+77. supabase/migrations/20261128220000_external_video_interactions.sql
+78. supabase/migrations/20261129130000_genflo_admin_api_key_settings.sql [RUN ONLY IF TABLE IS NOT ALREADY PRESENT]
+Latest additions in this correction pass:
+ - 20261128120000_dansms_customer_wallet_orders.sql
+ - 20261128130000_social_signup_free_coins_ten.sql
+ - 20261128140000_paystack_fee_and_coin_minimum.sql
+ - 20261128150000_247boostr_customer_orders.sql
+ - 20261128160000_dansms_status_completion_retry.sql
+ - 20261128170000_shadowotp_fixed_customer_price_800.sql
+ - 20261128180000_247boostr_partial_order_refunds.sql
+ - 20261128190000_social_phone_style_profile_ids.sql
+ - 20261128200000_remove_platform_community_groups.sql
+ - 20261128210000_dansms_global_rate_limit_and_poll_cooldown.sql
+ - 20261128220000_external_video_interactions.sql
+ - 20261128195000_aam_tools_webauthn.sql [HISTORICAL ONLY; NOT REQUIRED]
+
+Latest additions in this correction pass:
+ - 20261129130000_genflo_admin_api_key_settings.sql [run only if aam_provider_api_keys is not already present]
+
+
+LATEST 2026-11-29 ADDITIONS — APPLY IN ORDER ONLY IF NOT ALREADY APPLIED
+79. supabase/migrations/20261129110000_shadowotp_email_markup_1400.sql
+80. supabase/migrations/20261129130000_genflo_admin_api_key_settings.sql [ONLY IF aam_provider_api_keys DOES NOT ALREADY EXIST]
+81. supabase/migrations/20261129150000_shadowotp_sms_numbers.sql
+82. supabase/migrations/20261129160000_voicechange_customer_chat.sql
+83. supabase/migrations/20261129170000_voicechange_audio_mime_support.sql
+84. supabase/migrations/20261129200000_voicechange_naira79_settings.sql
+85. supabase/migrations/20261129210000_voicechange_sample_previews.sql
+86. supabase/migrations/20261129220000_voicechange_naira80_settings.sql (SKIP; historical incorrect Naira billing only)
+87. supabase/migrations/20261129230000_voicechange_800_money_coins.sql (current billing; apply after 20261129210000_voicechange_sample_previews.sql)
+
+LATEST 2026-12-04 ADDITIVE SUPPLIER/WALLET SAFETY MIGRATIONS
+88. supabase/migrations/20261204010000_wallet_refund_idempotency_hardening.sql [after customer wallet and supplier-order foundations]
+89. supabase/migrations/20261204020000_admin_wallet_supplier_state_hardening.sql [after 20261114_admin_universal_wallet.sql / admin_supplier_purchases]
+90. supabase/migrations/20261204030000_rediprofiles_terminal_state_hardening.sql [after 20261113_rediprofiles_wallet_orders.sql / rediprofiles_customer_orders]
+
+Apply each only if its version is not already present in Supabase migration history. These are additive function replacements and preserve customer records. The daily-subscription admin lock RPC intentionally invalidates only the selected customer’s active/restricted sessions; it does not bulk-delete other sessions. They have not been applied to the live project.
+91. supabase/migrations/20261204040000_daily_subscription_payments.sql [after bt_subscription_sessions, bt_customer_access, customers, and admin_sessions foundations]
+
+92. supabase/migrations/20261204050000_pixabay_feed_source.sql [after 20261128220000_external_video_interactions.sql; preserves old interaction rows and switches RPC validation to Pixabay IDs]
+93. supabase/migrations/20261204060000_text_to_voice_chat.sql [after social chat tables/RPCs and the aam-social-voice storage bucket]
+94. supabase/migrations/20261204070000_supplier_terminal_state_hardening.sql [after 20261204010000_wallet_refund_idempotency_hardening.sql and 247Boostr/NexOTP/DanSMS order foundations]
+
+
+SHIPPING PORTAL MIGRATIONS — APPLY IN THIS ORDER ONLY IF NOT ALREADY APPLIED
+95. supabase/migrations/20261204080000_private_shipping_portals.sql — creates private customer/session/shipment tables.
+96. supabase/migrations/20261204120000_shipping_payment_and_admin_create.sql — adds payment tracking and privileged free Admin Dashboard Two shipment creation.
+97. supabase/migrations/20261204130000_shipping_email_inbox.sql — adds per-shipment Gmail reply threads and sync state.
+These three migrations belong to the same Supabase project used by the deployed Netlify site. Check migration history first; do not apply the later migrations before the private shipping portal foundation.

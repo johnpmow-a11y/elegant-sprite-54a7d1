@@ -1,0 +1,19 @@
+SHIPPING EMAIL DEPLOY NOTES
+
+Dashboard 2 includes an editable shipment email composer for National Way, DHL and FedEx. Customer shipment cards include Email; the management shipment list includes Send email. The recipient, subject and message can be edited before sending.
+
+Email is sent by the Netlify Function: /.netlify/functions/send-shipping-email
+
+The function reuses the Gmail SMTP configuration used by the National Way email sender. In the Netlify site hosting All Ads Manager, set these server-side environment variables:
+- GMAIL_USER
+- GMAIL_APP_PASSWORD
+
+The same Netlify site must also have the existing shipping database variables:
+- SUPABASE_URL
+- SUPABASE_SERVICE_ROLE_KEY
+
+These are Netlify environment variables, not SQL statements. Do not place the service-role key in browser code or share it in chat. After setting or changing variables, deploy again. No new SQL migration is required for the email feature.
+
+The code validates the customer's shipment session or the privileged manager session before sending. It sends using the selected delivery service's own email theme: National Way blue, DHL red/yellow, and FedEx purple/orange. The email includes the tracking code, shipment details, editable message and tracking-page link.
+
+A successful send depends on valid Gmail App Password settings and the hosting provider allowing the function to run. Verify delivery with a real test recipient after deployment; code checks cannot verify Gmail account credentials or inbox delivery.

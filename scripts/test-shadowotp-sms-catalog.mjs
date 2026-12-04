@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';
+import {handler} from '../netlify/functions/shadowotp-sms-catalog.mjs';
+process.env.SHADOW_OTP_API_KEY='test-shadow-key';process.env.SHADOW_OTP_PKR_NGN_RATE='3';
+const calls=[];globalThis.fetch=async input=>{const u=new URL(String(input));calls.push(u);if(u.searchParams.get('action')==='getCountries')return new Response(JSON.stringify({status:'200',countries:{'1':[{code:'1',name:'United States'},{code:'44',name:'United Kingdom'},{code:'234',name:'Nigeria'}]}}));if(u.searchParams.get('action')==='getServices')return new Response(JSON.stringify({status:'200',services:{wa:'WhatsApp - 60 PKR',tg:'Telegram - 45 PKR'}}));throw Error('Unexpected supplier request');};
+let r=await handler({httpMethod:'GET',queryStringParameters:{server:'1'}});let d=JSON.parse(r.body);assert.equal(r.statusCode,200);assert.equal(d.countries.length,3);
+r=await handler({httpMethod:'GET',queryStringParameters:{server:'1',country:'1'}});d=JSON.parse(r.body);assert.equal(r.statusCode,200);assert.equal(d.services.find(x=>x.service_id==='wa').customer_price_ngn,2280);assert.equal(d.services.find(x=>x.service_id==='tg').customer_price_ngn,2335);assert.equal(JSON.stringify(d).includes('test-shadow-key'),false);assert.equal(calls.length,3);
+console.log('Shadow OTP SMS catalogue tests passed: countries, live service prices, US WhatsApp markup, general SMS markup, and secret isolation.');

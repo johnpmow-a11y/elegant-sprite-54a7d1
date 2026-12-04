@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const ui=readFileSync(new URL('../public/funding-overrides.js',import.meta.url),'utf8');
+const fn=readFileSync(new URL('../netlify/functions/composio-ads.mjs',import.meta.url),'utf8');
+const workspace=ui.slice(ui.indexOf('window.openAamAdWorkspace='),ui.indexOf('window.refreshAamAdConnection='));
+const connection=ui.slice(ui.indexOf('window.refreshAamAdConnection='),ui.indexOf('window.refreshAamAdAccounts='));
+const submit=ui.slice(ui.indexOf('window.submitAamAdStage='),ui.indexOf('window.refreshAamAdUnlock='));
+assert.ok(!workspace.includes('aamAdUnlockArea')&&!workspace.includes('UNLOCK AD CREATION'),'Platform connection page must not show an unlock payment prompt');
+assert.ok(!connection.includes('refreshAamAdUnlock()'),'Checking account connection must not trigger the unlock UI');
+assert.ok(submit.includes('if(finalAd)'),'Unlock must be checked at final ad creation, not account connection');
+assert.ok(submit.includes('window.openAamAdUnlock()'),'Final ad step must present unlock when not paid');
+assert.ok(submit.includes("sessionStorage.setItem('aamPendingFinalAd'"),'Final ad details must be saved before redirecting to Paystack');
+assert.ok(ui.includes('window.resumePendingAamAd=async function(button)'),'Successful unlock must allow the saved final ad step to resume');
+assert.ok(ui.includes('https://adsmanager.facebook.com/adsmanager/manage/campaigns')&&ui.includes('https://ads.tiktok.com/')&&ui.includes('https://ads.snapchat.com/'),'Customer must continue to the platform to pay its own ad budget');
+assert.ok(fn.includes("if(finalAdAction&&!(await unlockIsPaid(s.customer_id)))"),'Server must enforce unlock for final ad creation');
+assert.ok(fn.includes("'METAADS_CREATE_AD'")&&fn.includes("'TIKTOK_ADS_CREATE_AD'")&&fn.includes("'SNAPCHAT_CREATE_ADS'"),'Meta, TikTok and Snapchat final ad actions must be protected');
+assert.ok(ui.includes('This ₦3,000 unlock fee plus ₦50 Paystack transaction fee is separate from your advertising budget.'),'Unlock fee must be clearly separate from platform ad budget');
+console.log('Advertising unlock timing and server-side final-ad enforcement passed.');

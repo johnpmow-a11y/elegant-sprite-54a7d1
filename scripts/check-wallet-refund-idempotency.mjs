@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const sql=fs.readFileSync(new URL('../supabase/migrations/20261204010000_wallet_refund_idempotency_hardening.sql',import.meta.url),'utf8');
+for (const name of ['bt_rediprofiles_refund_order','bt_nexotp_refund_order','bt_dansms_refund_order','bt_shadowotp_update_sms_order','bt_shadowotp_update_email_order']) assert.ok(sql.includes(`function public.${name}`),`${name} migration missing`);
+assert.match(sql,/external_customer_ref\|\|'-refund'[\s\S]*?exists\(select 1 from public\.wallet_transactions where reference=v_ref\)/);
+assert.match(sql,/v_already := v_order\.refunded_at is not null or exists\(select 1 from public\.wallet_transactions where reference=v_ref\)/);
+assert.match(sql,/if not v_already then[\s\S]*?update public\.wallet_balances[\s\S]*?insert into public\.wallet_transactions/);
+assert.match(sql,/if v_order\.refunded_at is null and not exists\(select 1 from public\.wallet_transactions where reference=v_ref\)/);
+assert.match(sql,/if v\.status in \('failed','cancelled','completed'\) and p_status is not null and p_status <> v\.status then/);
+assert.match(sql,/v\.status in \('supplier_pending','waiting','refund_pending'\)/);
+assert.match(sql,/v\.status='received' and p_status in \('failed','cancelled'\)/);
+assert.match(sql,/v_status in \('cancelled','failed'\) and v_order\.status in \('supplier_pending','waiting','refund_pending'\)/);
+assert.match(sql,/refund-'\|\|v_order\.wallet_reference/);
+assert.match(sql,/revoke all on function public\.bt_shadowotp_update_sms_order/);
+assert.match(sql,/grant execute on function public\.bt_shadowotp_update_email_order/);
+console.log('Wallet refund idempotency and terminal-state SQL contract passed.');

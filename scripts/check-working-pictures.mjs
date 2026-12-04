@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const api=readFileSync(new URL('../netlify/functions/professional-working-pictures.mjs',import.meta.url),'utf8');
+const pay=readFileSync(new URL('../netlify/functions/paystack-service-create.mjs',import.meta.url),'utf8');
+assert.ok(html.includes('id="workingPictureFiles" class="aam-file-hidden" type="file"')&&html.includes('multiple'));
+assert.ok(html.includes('const concurrency=Math.min(5,files.length)'));
+assert.ok(html.includes('Each picture must be 20 MB or smaller.'));
+assert.ok(html.includes('Each picture costs <strong>₦14,100</strong>'));
+assert.ok(html.includes("service:'Professional Working Picture'"));
+assert.ok(api.includes("price_ngn:14100,status:'published'"));
+assert.ok(api.includes('professional_working_pictures?select=id,public_url,original_name,price_ngn,created_at'));
+assert.ok(pay.includes("if(service==='Professional Working Picture')"));
+assert.ok(pay.includes('Number(rows[0].price_ngn)===14100?14100:null'));
+console.log('Professional Working Pictures supports batch admin uploads, paginated customer gallery and fixed ₦14,100 per-picture checkout.');

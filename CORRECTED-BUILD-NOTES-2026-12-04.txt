@@ -1,0 +1,47 @@
+ALL ADS MANAGER — CORRECTED BUILD NOTES
+Date: 4 December 2026
+
+SOURCE AND PRESERVATION
+- Built from the supplied original All Ads Manager project, not from the prior incomplete build.
+- Existing management dashboard sections, Netlify functions, social/chat/video features, payment flows, supplier endpoints, and account history were retained.
+- Dashboard data loading now uses independent settled requests so one unavailable data section does not automatically hide the whole dashboard. An expired session still returns to secure sign-in.
+
+DASHBOARD 2
+- Dashboard 2 is the same full management dashboard layout and sections, with its own heading and a Dashboard 1 return control.
+- Dashboard 2 adds three separate direct shipment actions:
+  1. Create Shipment with National Way Delivery
+  2. Create Shipment with DHL Delivery
+  3. Create Shipment with FedEx Delivery
+- Shipments created from Dashboard 2 use the free management creation path.
+- Each carrier opens its own shipment portal and tracking records.
+
+SHIPPING AND TRACKING
+- National Way, DHL, and FedEx use distinct carrier presentation.
+- National Way keeps the National Way logo and route-map tracking layout.
+- DHL uses the DHL red/yellow identity.
+- FedEx uses the FedEx purple/orange identity.
+- Tracking pages display a route map, shipment status, route details, and shipment history.
+- Customer shipment creation remains behind the ₦5,000 Paystack verification flow; the tracking code/link is only issued after successful verification.
+- These are independent branded shipment workflows, not live DHL/FedEx carrier API integrations.
+
+TOOLS AND CATALOGUES
+- Exactly 35 service buttons are present in the Tools page, each with an icon.
+- Clothes Changer has been removed.
+- Visual Verification Number 1, Visual Verification Number 2, Visual Verification Number 3, Visual Verification Number, and Email OTP use the requested labels.
+- Car key service is labelled Send Car Keys to a Country and includes a destination-country field.
+- Twitter Ads has its own icon and uses the existing secure Twitter/X account authorization flow. Ads API approval is still required for campaign execution.
+- Social Media Accounts shows a single button per platform (including Instagram, TikTok, Facebook, and VPN accounts). Each platform view combines matching listings while preserving supplier-specific purchase routing.
+- All service buttons are rendered and reachable on mobile; the long Tools list uses normal page scrolling rather than hiding or clipping buttons.
+- The yellow sign-in control is labelled LOGIN and does not display the prohibited account-role wording.
+
+DATABASE
+- The shipping migration SQL files are included for reference.
+- The two shipping migrations were previously reported as successfully applied. Do not run them again if they are already applied to the same Supabase project.
+- The shipping server functions require the existing Netlify environment variables SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, plus the Paystack secret key for paid customer checkout. Never expose the service-role key in the browser.
+
+VALIDATION PERFORMED
+- All 64 project script checks passed.
+- All JavaScript and Netlify function modules passed Node syntax checks.
+- Inline scripts in the changed HTML pages passed Node syntax checks.
+- Focused checks passed for all 35 tool buttons, icon presence, merged supplier categories, Dashboard 2, three carrier actions, free management creation, paid customer verification, tracking map markup, and dashboard recovery.
+- No live deployment, live Paystack transaction, live supplier API call, physical iPhone rendering, or external carrier API integration was performed in this build session.

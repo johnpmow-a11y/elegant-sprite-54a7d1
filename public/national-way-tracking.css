@@ -1,0 +1,421 @@
+
+/* Tracking presentation only: preserve all existing behavior and controls. */
+.nslTrackShell{padding:14px 12px 28px}
+.nslTrackCard{width:min(1040px,100%);border-radius:20px;background:#071a32;box-shadow:0 24px 65px rgba(0,0,0,.38)}
+.nslTrackTop{padding:15px 18px;border-bottom:1px solid rgba(255,255,255,.12)}
+.nslTrackBrand img{width:42px;height:42px}
+.nslTrackBack{min-height:42px;border-radius:10px}
+.nslTrackSummary{padding:18px 20px 16px;position:relative}
+.nslTrackCode{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b8d7ff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);padding:6px 9px;border-radius:8px}
+.nslTrackTitle{font-size:clamp(24px,4.5vw,38px);margin:10px 0 9px;letter-spacing:-.02em}
+.nslTrackStatus{box-shadow:0 4px 16px rgba(18,184,119,.08)}
+.nslRouteCard{margin:0 18px 18px;border-radius:16px;box-shadow:0 10px 28px rgba(16,35,61,.12)}
+.nslRouteHead{padding:13px 15px}
+.nslMapRow{gap:0!important;background:#fff}
+.nslMapCanvas{height:270px!important;min-height:270px!important;padding:0!important;margin:0!important;overflow:hidden;background:#dbe8f5}
+.nslMapCanvas .leaflet-container{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important}
+.nslMapCanvas .leaflet-pane,.nslMapCanvas .leaflet-map-pane{margin:0!important}
+.nslVehicleAside{border:0!important;border-left:1px solid #dce4ef!important;border-radius:0!important;min-height:410px!important;box-shadow:none!important}
+.nslMapMeta{padding:11px 13px 13px;gap:8px;background:#fff}
+.nslPoint{border-radius:10px;padding:9px 10px}
+.nslTrackDetails{padding:0 18px 18px;gap:9px}
+.nslDetail{background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.13);padding:12px;border-radius:12px}
+.nslMapHint{left:12px;bottom:10px}
+@media(max-width:700px){
+  .nslTrackShell{padding:6px 6px 22px}
+  .nslTrackTop{padding:12px 13px}
+  .nslTrackSummary{padding:15px 14px}
+  .nslRouteCard{margin:0 8px 12px;border-radius:14px}
+  .nslMapRow{gap:0!important}
+  .nslMapCanvas{height:230px!important;min-height:230px!important}
+  .nslVehicleAside{min-height:92px!important;border-left:0!important;border-top:1px solid #dce4ef!important}
+  .nslTrackDetails{padding:0 8px 14px}
+}
+
+
+/* Final reference layout: customer site stays a normal full-screen web page, never a phone mockup. */
+html,body,#home{width:100%;max-width:100%;margin:0;padding:0;overflow-x:hidden}
+.nslCustomerBrand{position:relative;display:flex;align-items:center;gap:10px}
+.fastPrivateDot{position:static!important;flex:0 0 24px!important;width:24px!important;height:24px!important;margin-left:8px!important;padding:2px!important;border:1px solid rgba(255,255,255,.38)!important;border-radius:7px!important;background:#ffd43b!important;box-shadow:0 2px 8px rgba(0,0,0,.22)!important;opacity:1!important;display:grid!important;place-items:center!important;z-index:10!important}
+.fastPrivateDot img{width:18px!important;height:18px!important;object-fit:contain!important;filter:none!important;display:block!important}
+.fastPrivateDot:active{transform:scale(.96)!important}
+
+/* Tracking result follows the supplied reference: readable, full-width, compact and phone-safe. */
+.nslReferenceTracking{background:#fff!important;color:#173c69!important;border-radius:0!important;max-width:100%!important;width:100%!important;box-shadow:none!important}
+.nslRefHeader{height:74px;background:linear-gradient(135deg,#05285e,#0b5cff);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;box-sizing:border-box}
+.nslRefBrand{display:flex;align-items:center;gap:9px;min-width:0}
+.nslRefBrand img{width:45px;height:45px;object-fit:contain;filter:brightness(0) invert(1)}
+.nslRefBrand div{display:flex;flex-direction:column;line-height:.92}
+.nslRefBrand strong{font-size:19px;letter-spacing:.06em}
+.nslRefBrand span{font-size:11px;letter-spacing:.2em;margin-top:6px}
+.nslRefMenu{width:42px;height:42px;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:27px;line-height:1;display:grid;place-items:center;touch-action:manipulation}
+.nslRefHero{background:linear-gradient(160deg,#062d70,#0b62d8);color:#fff;padding:22px 20px 18px}
+.nslRefEyebrow{font-size:28px;font-weight:950;letter-spacing:.01em}
+.nslRefHero h1{font-size:17px;margin:3px 0 15px;font-weight:700}
+.nslRefSearch{min-height:62px;border:1px solid rgba(255,255,255,.34);border-radius:17px;background:rgba(4,28,62,.72);display:flex;align-items:center;justify-content:space-between;padding:8px 15px;box-sizing:border-box}
+.nslRefSearch small{display:block;color:#a9c8ec;font-size:12px;margin-bottom:3px}
+.nslRefSearch strong{display:block;color:#fff;font-size:19px;letter-spacing:.02em;word-break:break-all}
+.nslRefSearch>span{font-size:35px;line-height:1;color:#fff;margin-left:12px}
+.nslRefMapSection{background:#fff}
+.nslRefMap{height:340px;width:100%;min-width:0;background:#dceaf5;position:relative;overflow:hidden}
+.nslRefMap .leaflet-container{width:100%!important;height:100%!important;border-radius:0!important}
+.nslRefVehicleStrip{min-height:112px;background:linear-gradient(180deg,#061a31,#0b2d4e);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 20px 10px;box-sizing:border-box;overflow:hidden}
+.nslRefTruck{width:min(260px,62vw);height:90px;display:flex;align-items:center;flex:0 0 auto}
+.nslRefTruck svg{width:100%;height:100%;display:block;filter:drop-shadow(0 7px 9px rgba(0,0,0,.35))}
+.nslRefMoving{min-width:145px;border:1px solid rgba(22,199,132,.7);border-radius:24px;background:rgba(4,32,39,.82);color:#fff;padding:10px 13px;display:grid;grid-template-columns:13px 1fr;column-gap:7px;align-items:center;box-sizing:border-box}
+.nslRefMoving .nslVehicleDot{grid-row:1 / span 2;width:12px;height:12px;margin-top:2px}
+.nslRefMoving strong{font-size:14px;line-height:1.1}.nslRefMoving small{font-size:11px;color:#cfe8dd;margin-top:3px}
+.nslRefTimeline{background:#fff;padding:15px 15px 7px}
+.nslRefTimelineTitle{font-size:20px;font-weight:950;color:#0a3f7d;margin:0 0 8px}
+.nslRefStep{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:66px;border-bottom:1px solid #e7eef6;position:relative}
+.nslRefStep:last-child{border-bottom:0}
+.nslRefStepIcon{width:31px;height:31px;border-radius:50%;background:#cbd7e5;color:#fff;display:grid;place-items:center;font-weight:950;font-size:14px;position:relative;z-index:2}
+.nslRefStep.isActive .nslRefStepIcon{background:#147be8}.nslRefStep:first-of-type.isActive .nslRefStepIcon{background:#18b878}
+.nslRefStep.isCurrent .nslRefStepIcon{box-shadow:0 0 0 6px rgba(20,123,232,.12)}
+.nslRefStepBody{min-width:0}.nslRefStepBody strong{display:block;color:#143e70;font-size:14px;line-height:1.15}.nslRefStepBody span{display:block;color:#66809e;font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nslRefStepDate{text-align:right;white-space:nowrap}.nslRefStepDate strong{display:block;color:#4f6884;font-size:12px}.nslRefStepDate span{display:block;color:#6f849b;font-size:11px;margin-top:3px}
+.nslRefBottom{margin:8px 15px 15px;border:1px solid #cfe4f7;border-radius:16px;background:#eaf6ff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px;padding:13px 14px}
+.nslRefBottom small{display:block;color:#4d739b;font-size:11px;font-weight:800}.nslRefBottom strong{display:block;color:#0b4f8f;font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Make the existing map's current vehicle visible on the map, matching the reference's route vehicle. */
+.nslTrackingScreen .vehicleMarker{background:transparent!important;border:0!important;box-shadow:none!important;width:42px!important;height:42px!important;border-radius:0!important}
+.nslTrackingScreen .nslCurrentFlag{font-size:10px!important;padding:3px 6px!important}
+
+/* Mobile: no zooming, no sideways overflow, readable controls and full-screen web layout. */
+@media(max-width:700px){
+  .nslCustomerHeroContent{padding-left:14px;padding-right:14px}
+  .nslCustomerBrand{gap:8px;margin-bottom:28px}
+  .nslCustomerBrand strong{font-size:21px}.nslCustomerBrand span{font-size:11px}
+  .fastPrivateDot{margin-left:5px!important;width:22px!important;height:22px!important;flex-basis:22px!important}
+  .fastPrivateDot img{width:16px!important;height:16px!important}
+  .nslRefHeader{height:68px;padding:9px 13px}.nslRefBrand img{width:39px;height:39px}.nslRefBrand strong{font-size:17px}.nslRefBrand span{font-size:10px}.nslRefMenu{width:39px;height:39px;font-size:25px}
+  .nslRefHero{padding:18px 14px 15px}.nslRefEyebrow{font-size:25px}.nslRefHero h1{font-size:16px;margin-bottom:13px}.nslRefSearch{min-height:58px;padding:7px 12px}.nslRefSearch strong{font-size:18px}.nslRefSearch>span{font-size:31px}
+  .nslRefMap{height:300px!important;min-height:300px!important}
+  .nslRefVehicleStrip{min-height:100px;padding:6px 12px}.nslRefTruck{width:min(220px,57vw);height:82px}.nslRefMoving{min-width:126px;padding:8px 10px}.nslRefMoving strong{font-size:12px}.nslRefMoving small{font-size:10px}
+  .nslRefTimeline{padding:13px 12px 5px}.nslRefTimelineTitle{font-size:19px}.nslRefStep{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;min-height:62px}.nslRefStepIcon{width:29px;height:29px}.nslRefStepBody strong{font-size:13px}.nslRefStepBody span{font-size:11px}.nslRefStepDate strong{font-size:11px}.nslRefStepDate span{font-size:10px}
+  .nslRefBottom{margin:7px 12px 12px;padding:12px;gap:10px}.nslRefBottom strong{font-size:12px}
+}
+
+/* Dashboard: fit the existing selected dashboard cleanly to phone width. */
+@media(max-width:700px){
+  .adminSeparate{position:fixed;inset:0;overflow:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+  .adminSeparate>.container{width:100%;max-width:none;box-sizing:border-box;padding:0 10px 80px}
+  .nslMgmtHeader{margin:0 -10px 14px;padding:13px 12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:8px;box-sizing:border-box}
+  .nslMgmtBrand img{width:40px;height:40px}.nslMgmtBrand strong{font-size:16px}.nslMgmtBrand span{font-size:9px;margin-top:4px}.nslMgmtWelcome{margin:0!important;min-width:0}.nslMgmtWelcome h1{font-size:17px;margin:0}.nslMgmtWelcome p{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nslMgmtOnline{font-size:10px;white-space:nowrap}
+  #adminUnlock,#adminClose,#adminSettings{min-height:40px!important;padding:7px 9px!important;font-size:12px!important}
+  #adminUnlock{grid-column:1/-1;width:100%}.nslMgmtHeader #adminClose,.nslMgmtHeader #adminSettings{grid-row:3}
+  .nslDashWelcome{min-height:155px;padding:18px;border-radius:18px}.nslDashWelcome h2{font-size:23px}.nslDashWelcome p{font-size:13px}.nslDashWelcomeArt{width:110px;font-size:49px}.nslDashWelcomeArt b{font-size:38px}
+  .nslDashStat{min-height:96px}.nslDashStat strong{font-size:23px}.nslDashSectionHead h3{font-size:18px}.nslManagePanel{padding:13px}
+}
+
+
+.nslReferenceLoading{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:linear-gradient(145deg,#05285e,#0b5cff 58%,#061d42)}
+.nslTrackLoadingCard{width:min(430px,100%);background:#fff;border-radius:24px;padding:28px 24px;text-align:center;color:#123f76;box-shadow:0 20px 55px rgba(0,0,0,.24);box-sizing:border-box}
+.nslLoadingLogo{width:68px;height:68px;object-fit:contain;margin:0 auto 8px}.nslLoadingEyebrow{font-size:11px;letter-spacing:.16em;font-weight:950;color:#0b5cff}.nslTrackLoadingCard h2{font-size:25px;margin:9px 0 6px;color:#0a3f7d}.nslTrackLoadingCard p{font-size:15px;color:#617a96;margin:0 0 18px}.nslTrackLoadingCard small{display:block;color:#70849a;margin-top:10px;font-weight:700}.nslLoadingTrack{height:8px;background:#e6eef7;border-radius:999px;overflow:hidden}.nslLoadingTrack span{display:block;width:32%;height:100%;background:linear-gradient(90deg,#0b5cff,#24a6ff);border-radius:999px;animation:nslRefLoadingMove 1.2s ease-in-out infinite}@keyframes nslRefLoadingMove{0%{transform:translateX(-120%)}100%{transform:translateX(420%)}}
+.nslRouteVehicleIcon{background:transparent!important;border:0!important;box-shadow:none!important;width:42px!important;height:42px!important}.nslRouteVehicleIcon .vehicleMarker{background:transparent!important;border:0!important;box-shadow:none!important;width:42px!important;height:42px!important}
+@media(max-width:700px){.nslReferenceLoading{padding:18px 12px}.nslTrackLoadingCard{padding:25px 20px;border-radius:20px}.nslLoadingLogo{width:60px;height:60px}.nslTrackLoadingCard h2{font-size:23px}}
+
+
+.nslVehicleTop{margin:0 18px 10px;padding:11px 13px 10px;border:1px solid #d9e6f2;border-radius:14px;background:linear-gradient(180deg,#ffffff,#f7fbff);box-shadow:0 7px 20px rgba(16,35,61,.08)}
+.nslVehicleTopHead{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px;color:#10233d;margin-bottom:7px}.nslVehicleTopHead span{color:#07804f;font-weight:800}
+.nslVehicleRoute{display:flex;align-items:center;gap:5px;height:45px}.nslVehicleStart,.nslVehicleEnd{flex:0 0 auto;width:11px;height:11px;border-radius:50%;background:#0b5cff;border:2px solid #fff;box-shadow:0 0 0 2px #0b5cff}.nslVehicleEnd{background:#0f9f68;box-shadow:0 0 0 2px #0f9f68;border-radius:2px;transform:rotate(45deg)}
+.nslVehicleTrack{position:relative;flex:1;height:24px}.nslVehicleGreenLine{position:absolute;left:0;right:0;top:11px;height:4px;border-radius:99px;background:#18a66a;animation:nslGreenBlink 1.1s ease-in-out infinite}.nslVehicleCar{position:absolute;top:-4px;transform:translateX(-50%);z-index:2;animation:nslVehicleNudge 1.8s ease-in-out infinite}.nslVehicleCar svg{display:block;width:58px;height:36px;filter:drop-shadow(0 4px 6px rgba(16,35,61,.2))}.nslVehicleArrow{position:absolute;right:1%;top:0px;font-size:24px;font-weight:900;color:#168a5a;animation:nslArrowMove 1.2s linear infinite}
+.nslVehicleLabels{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start;font-size:9px;color:#64748b}.nslVehicleLabels strong{text-align:center;color:#07804f}.nslVehicleLabels span:last-child{text-align:right}
+.nslRouteFactsBeforeMap{margin:0 18px 8px!important}
+@keyframes nslGreenBlink{0%,100%{opacity:.35}45%,70%{opacity:1}}
+@media(max-width:700px){.nslVehicleTop{margin:0 8px 8px;padding:9px 10px}.nslVehicleTopHead{font-size:11px}.nslVehicleRoute{height:40px}.nslVehicleCar svg{width:52px;height:32px}.nslVehicleLabels{font-size:8px}.nslRouteFactsBeforeMap{margin:0 8px 6px!important}}
+
+
+/* Keep the map geographically labelled at its initial fitted zoom; Voyager tiles include place labels at overview scales. */
+.nslTrackingScreen .nslMapCanvas{background:#dceefa!important;border:2px solid #69b9ff!important;box-shadow:0 0 0 3px rgba(14,165,233,.16),0 8px 22px rgba(4,30,75,.14)!important;border-radius:16px!important;overflow:hidden!important}
+.nslTrackingScreen .leaflet-tile{filter:saturate(1.08) contrast(1.02)}
+.nslTrackingScreen .nslMapRow{border:2px solid #10b981!important;box-shadow:0 0 0 2px rgba(16,185,129,.2)!important;animation:nslMapFrameBlink 1.15s ease-in-out infinite}
+@keyframes nslMapFrameBlink{0%,100%{border-color:#00d879;box-shadow:0 0 0 2px rgba(0,216,121,.22)}50%{border-color:#07894f;box-shadow:0 0 0 4px rgba(0,216,121,.42)}}
+.nslTrackNow{animation:nslTrackNowBlink .82s ease-in-out infinite!important;box-shadow:0 0 0 3px rgba(15,92,255,.16),0 0 20px rgba(15,92,255,.55)!important}
+@keyframes nslTrackNowBlink{0%,100%{filter:brightness(1);box-shadow:0 0 0 3px rgba(15,92,255,.16),0 0 16px rgba(15,92,255,.42)}50%{filter:brightness(1.18);box-shadow:0 0 0 5px rgba(15,92,255,.25),0 0 27px rgba(15,92,255,.7)}}
+.nslLanguageBox select,body.nslLanguageGateOpen select{animation:nslLanguagePulse .72s ease-in-out infinite!important;border:2px solid #12b981!important}
+@keyframes nslLanguagePulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.22)}50%{box-shadow:0 0 0 5px rgba(16,185,129,.38)}}
+.nslTrackingScreen .nslVehicleDynamic.nslVehicle-airplane{width:clamp(78px,22vw,104px)!important;max-width:104px!important;transform:scale(.94)!important;filter:drop-shadow(0 4px 4px rgba(8,34,68,.25))!important}
+@media(prefers-reduced-motion:reduce){.nslTrackingScreen .nslMapRow,.nslTrackNow,.nslLanguageBox select,body.nslLanguageGateOpen select{animation-duration:2.5s!important}}
+
+
+.nslTrackingScreen .nslCustomerTrackingCode{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 11px;margin:0 0 10px;border:1px solid rgba(125,190,255,.55);border-radius:12px;background:rgba(5,31,70,.58);box-shadow:0 0 0 1px rgba(60,170,255,.12)}
+.nslTrackingScreen .nslCustomerTrackingLabel{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#c5ddff}
+.nslTrackingScreen .nslCustomerTrackingValue{font-size:clamp(14px,3.5vw,18px);color:#fff;overflow-wrap:anywhere;flex:1;min-width:0;letter-spacing:.035em}
+.nslTrackingScreen .nslCopyIconButton,.nslTinyCopyTracking{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #7dc7ff;border-radius:9px;background:#fff;color:#064e9f;padding:7px 9px;min-height:36px;font-weight:800;cursor:pointer;box-shadow:0 0 0 0 rgba(0,174,255,.5);animation:nslCopyButtonGlow 1.8s ease-in-out infinite}
+.nslTrackingScreen .nslCopyIconButton svg,.nslTinyCopyTracking svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.nslTrackingScreen .nslCopyIconButton{flex:0 0 auto}
+.nslTinyCopyTracking .nslCopyText{font-size:11px}
+@keyframes nslCopyButtonGlow{0%,100%{box-shadow:0 0 0 0 rgba(0,174,255,.05)}50%{box-shadow:0 0 0 4px rgba(0,174,255,.2)}}
+.nslTrackingScreen .nslTrackArrivalPulse{position:relative;isolation:isolate;border:1px solid transparent!important;border-radius:12px!important;overflow:hidden;background:rgba(255,255,255,.09)!important}
+.nslTrackingScreen .nslTrackArrivalPulse:before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;padding:2px;background:conic-gradient(from 0deg,#16d9ff,#54f27b,#ffdc3b,#ff55cc,#8c72ff,#16d9ff);animation:nslDateBorderSpin 2.1s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+@keyframes nslDateBorderSpin{to{transform:rotate(360deg)}}
+.nslTrackingScreen .nslSenderNamePulse,.nslTrackingScreen .nslTrackStatus,.nslTrackingScreen .nslLiveTag{animation:nslTrackReadablePulse 1.7s ease-in-out infinite}
+@keyframes nslTrackReadablePulse{0%,100%{filter:brightness(1);text-shadow:0 0 0 transparent}50%{filter:brightness(1.18);text-shadow:0 0 9px rgba(65,190,255,.38)}}
+.nslTrackingScreen button,.nslTrackingScreen .btn{animation:nslTrackingButtonBlink 1.8s ease-in-out infinite}
+@keyframes nslTrackingButtonBlink{0%,100%{box-shadow:0 0 0 0 rgba(40,170,255,.1)}50%{box-shadow:0 0 0 4px rgba(40,170,255,.24)}}
+.nslTrackingScreen .nslLeafletRoute{stroke-dasharray:10 7!important;animation:nslMapRouteLight 1.8s linear infinite}
+@keyframes nslMapRouteLight{to{stroke-dashoffset:-34}}
+.nslTrackingScreen.nslShipmentOnHold .nslLeafletRoute,.nslTrackingScreen .nslVehicleTop.nslVehicleOnHold .nslVehicleGreenLine{animation:none!important}
+@media(prefers-reduced-motion:reduce){.nslTrackingScreen .nslCustomerTrackingCode,.nslTrackingScreen button,.nslTrackingScreen .btn,.nslTrackingScreen .nslTrackArrivalPulse:before,.nslTrackingScreen .nslSenderNamePulse,.nslTrackingScreen .nslTrackStatus,.nslTrackingScreen .nslLiveTag,.nslTrackingScreen .nslLeafletRoute,.nslTinyCopyTracking{animation:none!important}}
+@media(max-width:520px){.nslTrackingScreen .nslCustomerTrackingCode{gap:6px;padding:8px}.nslTrackingScreen .nslCustomerTrackingLabel{width:100%}.nslTrackingScreen .nslCustomerTrackingValue{font-size:15px}.nslTrackingScreen .nslCopyIconButton{min-height:34px}}
+
+
+/* National Way branded imagery: assets bundled locally so no external image host is required. */
+.nslDashWelcome{
+  background-image:linear-gradient(90deg,rgba(8,49,29,.88) 0%,rgba(10,74,42,.62) 56%,rgba(8,39,25,.24) 100%),url('/nw-dashboard-bg.jpg')!important;
+  background-size:cover!important;background-position:center!important;border:1px solid rgba(221,242,222,.35)!important;
+  min-height:210px!important;box-shadow:0 12px 32px rgba(10,55,32,.15)!important
+}
+.nslDashWelcome:after{pointer-events:none!important}
+.nslTrackingScreen{
+  background-image:linear-gradient(145deg,rgba(8,37,24,.88),rgba(11,75,42,.72)),url('/nw-tracking-bg.jpg')!important;
+  background-position:center top!important;background-size:cover!important;background-attachment:fixed!important
+}
+.nslTrackCard.nslTrackLoading{
+  background:linear-gradient(135deg,rgba(5,39,24,.90),rgba(14,84,47,.78)),url('/nw-loading-bg.jpg') center/cover no-repeat!important;
+  color:#fff!important;border:1px solid rgba(202,235,210,.45)!important;box-shadow:0 18px 48px rgba(0,0,0,.24)!important
+}
+.nslTrackCard.nslTrackLoading h2,.nslTrackCard.nslTrackLoading p,.nslTrackCard.nslTrackLoading small{color:#fff!important}
+.nslTrackCard.nslTrackLoading .nslLoadingRing{border-color:rgba(255,255,255,.28)!important;border-top-color:#f0f5d4!important}
+.nslTrackCard.nslTrackLoading .nslLoadingBar{background:rgba(255,255,255,.2)!important}
+.nslTrackCard.nslTrackLoading .nslLoadingBar span{background:#c6e85b!important}
+.nslTrackingScreen .nslTrackCard:not(.nslTrackLoading){border-color:rgba(201,229,205,.8)!important}
+.nslTrackingScreen .nslTrackSummary{background:rgba(255,255,255,.96)!important}
+.nslRegisterPhotoField{background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(233,246,235,.92)),url('/nw-registration-bg.jpg') center/cover no-repeat!important;border-radius:14px!important}
+.nslTrackingScreen .nslTrackEntryHead{background:linear-gradient(110deg,rgba(9,67,38,.96),rgba(20,119,65,.86)),url('/nw-brand-panel.jpg') right center/auto 100% no-repeat!important;color:#fff!important;border-radius:14px!important;padding:16px!important}
+.nslTrackingScreen .nslTrackEntryHead h2,.nslTrackingScreen .nslTrackEntryHead p{color:#fff!important}
+.nwMapImageStage{width:100%!important;max-width:100%!important;aspect-ratio:1402/1122!important;min-height:210px!important;max-height:none!important;height:auto!important;overflow:hidden!important;border-radius:0 0 12px 12px!important}
+.nwMapZoomLayer{inset:0!important;max-width:100%!important;max-height:100%!important}
+.nwBundledMapImage{object-fit:contain!important;background:#e8f0df!important}
+.nwMapRouteOverlay{object-fit:fill!important}
+.nwMapZoomControls button{min-width:30px!important;min-height:28px!important;padding:3px 7px!important}
+.nwMapLabels{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.nwMapLabels>div{min-width:0!important;overflow-wrap:anywhere!important}
+.nwMapLabels strong{display:block!important;line-height:1.35!important}
+@media(max-width:600px){
+ .nslDashWelcome{min-height:185px!important;padding:20px!important;background-position:58% center!important}
+ .nwMapImageStage{min-height:200px!important;max-height:none!important;height:auto!important}
+ .nwMapLabels{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:8px!important;gap:6px!important}
+ .nwMapLabels>div{padding:7px!important}
+ .nwMapLabels strong{font-size:11px!important}
+}
+
+.nslTrackingScreen .nslMapCanvas{position:relative!important;overflow:hidden!important;touch-action:pan-x pan-y!important}.nslGeoPin,.nslGeoVehicle{background:transparent!important;border:0!important}.nslRealMapTiles{z-index:1}.nslRealMapTop,.nslRealMapAttribution{z-index:500}.nslTrackingScreen .leaflet-control-zoom{margin-top:52px!important;margin-left:8px!important}.nslTrackingScreen .leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important}.nslTrackingScreen .leaflet-container{font:inherit}
+
+/* Compact the upper tracking cards so more of the map appears immediately on mobile. */
+@media (max-width: 650px) {
+ .nslTrackingScreen .nslTrackTop{padding:8px 10px!important;min-height:58px!important}
+ .nslTrackingScreen .nslTrackBrand{gap:7px!important;font-size:15px!important}
+ .nslTrackingScreen .nslTrackBrand img{width:34px!important;height:34px!important}
+ .nslTrackingScreen .nslTrackBack{padding:6px 10px!important;font-size:13px!important}
+ .nslTrackingScreen .nslTrackSummary{padding:6px 8px 8px!important}
+ .nslTrackingScreen .nslTrackCodeLuggageRow{grid-template-columns:68px minmax(0,1fr) 58px!important;gap:7px!important;margin:0 0 5px!important}
+ .nslTrackingScreen .nslTrackCodeLuggageRow .nslTrackLuggage{width:68px!important;height:68px!important;flex-basis:68px!important}
+ .nslTrackingScreen .nslTrackCodeLuggageRow .nslParcelNote{padding:7px 8px!important;font-size:clamp(14px,3.8vw,18px)!important;line-height:1.18!important}
+ .nslTrackingScreen .nslTrackParcelInfo{gap:5px!important}
+ .nslTrackingScreen .nslTrackParcelInfo .nslTrackStatus{min-height:27px!important;padding:5px 7px!important;font-size:10px!important;line-height:1.15!important}
+ .nslTrackingScreen .nslTrackSenderCompact{font-size:9px!important;padding-left:5px!important}
+ .nslTrackingScreen .nslTrackSenderCompact strong{font-size:11px!important}
+ .nslTrackingScreen .nslTrackExpected{margin:4px 0 0!important;padding:5px 8px!important;gap:3px 5px!important;font-size:11px!important;line-height:1.25!important}
+ .nslTrackingScreen .nslCustomerNotice{margin:5px 7px 6px!important;padding:9px 11px!important;font-size:clamp(13px,3.5vw,16px)!important;line-height:1.32!important;border-radius:12px!important}
+ .nslTrackingScreen .nslRouteFactsBeforeMap{margin:0 7px 5px!important;gap:6px!important}
+ .nslTrackingScreen .nslRouteFactsBeforeMap>div{padding:8px 9px!important;border-radius:11px!important}
+ .nslTrackingScreen .nslRouteFactsBeforeMap small{font-size:9px!important;line-height:1.15!important}
+ .nslTrackingScreen .nslRouteFactsBeforeMap strong{font-size:clamp(12px,3.3vw,15px)!important;line-height:1.2!important;margin-top:3px!important}
+ .nslTrackingScreen .nslVehicleTop{margin:0 7px 6px!important;padding:6px 8px!important;border-radius:11px!important}
+ .nslTrackingScreen .nslVehicleTopHead{font-size:10px!important;margin-bottom:3px!important}
+ .nslTrackingScreen .nslVehicleRoute{height:29px!important}
+ .nslTrackingScreen .nslVehicleCar svg{width:43px!important;height:27px!important}
+ .nslTrackingScreen .nslVehicleLabels{font-size:9px!important;line-height:1.15!important;gap:5px!important}
+ .nslTrackingScreen .nslRouteCard{margin:0 7px 9px!important;border-radius:12px!important}
+ .nslTrackingScreen .nslRouteHead{padding:7px 10px!important}
+ .nslTrackingScreen .nslRouteHead strong{font-size:13px!important}
+ .nslTrackingScreen .nslLiveTag{font-size:9px!important;padding:4px 6px!important}
+ .nslTrackingScreen .nslMapRow{padding:0!important;margin:0!important}
+ .nslTrackingScreen .nslMapCanvas{height:clamp(310px,82vw,430px)!important;min-height:310px!important;max-height:430px!important;aspect-ratio:auto!important;width:100%!important}
+}
+
+
+/* Final mobile layout pass: reduce vertical bulk above the map without removing shipment details. */
+.nslTrackingScreen .nslTrackShell{padding:4px 6px 16px!important}
+.nslTrackingScreen .nslTrackTop{padding:8px 10px!important;min-height:0!important}
+.nslTrackingScreen .nslTrackSummary{padding:7px 9px 8px!important}
+.nslTrackingScreen .nslTrackCodeLuggageRow{margin:0 0 5px!important;gap:7px!important}
+.nslTrackingScreen .nslTrackCodeLuggageRow .nslTrackLuggage{width:64px!important;height:64px!important;flex-basis:64px!important}
+.nslTrackingScreen .nslTrackCodeLuggageRow .nslTrackLuggage img{width:100%;height:100%;object-fit:cover}
+.nslTrackingScreen .nslTrackParcelInfo .nslParcelNote{font-size:clamp(14px,3.7vw,18px)!important;line-height:1.2!important;padding:5px 7px!important}
+.nslTrackingScreen .nslTrackArrival{font-size:12px!important;line-height:1.3!important;margin-top:4px!important;padding:4px 0!important}
+.nslTrackingScreen .nslCustomerNotice{margin:5px 7px 7px!important;padding:9px 10px!important;gap:8px!important;font-size:clamp(12px,3.3vw,14px)!important;line-height:1.32!important;border-radius:12px!important}
+.nslTrackingScreen .nslNoticeDot{flex-basis:8px!important;width:8px!important;height:8px!important;margin-top:4px!important}
+.nslTrackingScreen .nslRouteFactsBeforeMap{margin:0 7px 5px!important;gap:6px!important}
+.nslTrackingScreen .nslRouteFactsBeforeMap>div{padding:7px 8px!important;border-radius:10px!important;min-width:0!important}
+.nslTrackingScreen .nslRouteFactsBeforeMap small{font-size:9px!important;line-height:1.15!important}
+.nslTrackingScreen .nslRouteFactsBeforeMap strong{font-size:clamp(11px,3.1vw,14px)!important;line-height:1.22!important;margin-top:3px!important;overflow-wrap:anywhere!important}
+.nslTrackingScreen .nslVehicleTop{margin:0 7px 5px!important;padding:5px 8px!important;border-radius:10px!important}
+.nslTrackingScreen .nslVehicleTopHead{font-size:10px!important;margin-bottom:3px!important;gap:6px!important}
+.nslTrackingScreen .nslVehicleRoute{height:31px!important}
+.nslTrackingScreen .nslVehicleCar svg{width:48px!important;height:29px!important}
+.nslTrackingScreen .nslVehicleLabels{font-size:9px!important;line-height:1.2!important}
+.nslTrackingScreen .nslRouteCard{margin:0 7px 8px!important;border-radius:12px!important}
+.nslTrackingScreen .nslRouteHead{padding:6px 9px!important;min-height:0!important}
+.nslTrackingScreen .nslRouteHead strong{font-size:12px!important}
+.nslTrackingScreen .nslLiveTag{font-size:9px!important;padding:3px 6px!important}
+.nslTrackingScreen .nslMapRow{display:block!important;grid-template-columns:minmax(0,1fr)!important;padding:0!important}
+.nslTrackingScreen .nslMapCanvas{height:clamp(250px,38vh,340px)!important;min-height:250px!important;max-height:340px!important;width:100%!important;overflow:hidden!important;touch-action:pan-x pan-y!important}
+.nslTrackingScreen .nslMapCanvas .leaflet-container{width:100%!important;height:100%!important;min-height:0!important;touch-action:pan-x pan-y!important}
+@media(max-width:380px){
+ .nslTrackingScreen .nslTrackCodeLuggageRow{grid-template-columns:58px minmax(0,1fr) 48px!important}
+ .nslTrackingScreen .nslTrackCodeLuggageRow .nslTrackLuggage{width:58px!important;height:58px!important;flex-basis:58px!important}
+ .nslTrackingScreen .nslRouteFactsBeforeMap strong{font-size:11px!important}
+ .nslTrackingScreen .nslMapCanvas{height:250px!important}
+}
+@media(prefers-reduced-motion:reduce){.nslTrackingScreen .nslCustomerNotice,.nslTrackingScreen .nslNoticeDot,.nslTrackingScreen .nslTrackStatus,.nslTrackingScreen .nslLiveTag{animation-duration:3s!important}}
+
+
+/* Compact only the panels above the map; preserve all route/map content and behaviour. */
+@media (max-width: 700px) {
+  .nslTrackingScreen .nslCustomerNotice {
+    margin: 4px 7px 5px !important;
+    padding: 7px 9px !important;
+    gap: 7px !important;
+    font-size: clamp(12px, 3.25vw, 14px) !important;
+    line-height: 1.28 !important;
+  }
+  .nslTrackingScreen .nslRouteFactsBeforeMap { margin: 0 7px 4px !important; gap: 5px !important; }
+  .nslTrackingScreen .nslRouteFactsBeforeMap > div { padding: 6px 7px !important; }
+  .nslTrackingScreen .nslRouteFactsBeforeMap small { font-size: 8.5px !important; }
+  .nslTrackingScreen .nslRouteFactsBeforeMap strong { font-size: clamp(10px, 3vw, 13px) !important; line-height: 1.18 !important; }
+  .nslTrackingScreen .nslVehicleTop { margin: 0 7px 4px !important; padding: 4px 7px !important; }
+  .nslTrackingScreen .nslVehicleTopHead { margin-bottom: 2px !important; }
+  .nslTrackingScreen .nslVehicleRoute { height: 31px !important; }
+  /* Keep the vehicle strip compact, but make the AIRPLANE graphic itself prominent. */
+  .nslTrackingScreen .nslVehicleCar .nslVehicleDynamic.nslVehicle-airplane {
+    width: clamp(118px, 34vw, 148px) !important;
+    max-width: 148px !important;
+    position: relative !important;
+    z-index: 5 !important;
+    transform: scale(1.12) !important;
+    transform-origin: center center !important;
+  }
+  .nslTrackingScreen .nslVehicleCar .nslVehicleDynamic.nslVehicle-airplane svg {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 72px !important;
+  }
+  /* Keep the route map single and full-width; its existing Leaflet tiles/labels remain in place. */
+  .nslTrackingScreen .nslMapCanvas { margin-top: 0 !important; }
+}
+@media (min-width: 701px) {
+  .nslTrackingScreen .nslVehicleCar .nslVehicleDynamic.nslVehicle-airplane {
+    width: 148px !important; max-width: 148px !important; transform: scale(1.12) !important;
+  }
+  .nslTrackingScreen .nslVehicleCar .nslVehicleDynamic.nslVehicle-airplane svg {
+    max-height: 76px !important; width: 100% !important; height: auto !important;
+  }
+}
+
+
+/* Focused update: brighter existing indicators outside the map; map DOM and styles are untouched. */
+.nslTrackingScreen .nslTrackStatus:not(.isHold),
+.nslTrackingScreen .nslCustomerNotice:not(.isHold),
+.nslTrackingScreen .nslRouteFactsBeforeMap > div {
+  animation: nslCustomerIndicatorPulse .72s ease-in-out infinite !important;
+}
+.nslTrackingScreen .nslCustomerNotice.isHold,
+.nslTrackingScreen.nslShipmentOnHold .nslTrackStatus {
+  animation: nslCustomerHoldPulse .72s ease-in-out infinite !important;
+}
+.nslTrackingScreen .nslVehicleTop {
+  animation: nslCustomerBorderPulse .85s ease-in-out infinite !important;
+}
+@keyframes nslCustomerIndicatorPulse {0%,100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(0,200,117,.20)}50%{filter:brightness(1.15);box-shadow:0 0 0 5px rgba(0,200,117,.28)}}
+@keyframes nslCustomerHoldPulse {0%,100%{filter:brightness(1)}50%{filter:brightness(1.08);box-shadow:0 0 0 4px rgba(220,38,38,.22)}}
+@keyframes nslCustomerBorderPulse {0%,100%{box-shadow:0 0 0 0 rgba(22,167,101,.10)}50%{box-shadow:0 0 0 4px rgba(22,167,101,.26)}}
+@media (prefers-reduced-motion:reduce){.nslTrackingScreen .nslTrackStatus,.nslTrackingScreen .nslCustomerNotice,.nslTrackingScreen .nslRouteFactsBeforeMap > div,.nslTrackingScreen .nslVehicleTop{animation-duration:2s!important}}
+
+
+.nslTrackingScreen .nslMapRow{display:block!important;width:100%!important;overflow:visible!important;padding:0 10px 14px!important;box-sizing:border-box!important}
+.nslTrackingScreen .nslMapCanvas{display:block!important;width:min(100%,520px)!important;height:520px!important;min-height:520px!important;max-height:none!important;aspect-ratio:auto!important;margin:0 auto!important;overflow:hidden!important;position:relative!important;background:#dbe8f5!important}
+.nslTrackingScreen .nslMapCanvas .leaflet-container{display:block!important;width:100%!important;height:100%!important;min-height:0!important}
+.nslTrackingScreen .nslShipmentPhotoCard img{display:block!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important}
+@media(max-width:700px){.nslTrackingScreen .nslMapCanvas{width:100%!important;height:420px!important;min-height:420px!important}.nslTrackingScreen .nslMapRow{padding-left:10px!important;padding-right:10px!important}}
+
+
+.nslTrackCompactTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 0 8px}
+.nslTrackCompactInfo{min-width:0;flex:1}
+.nslTrackArrival{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:12px;color:#dbe9f8}
+.nslTrackArrival strong{font-size:13px;color:#fff}
+.nslTrackLuggage{flex:0 0 72px;width:72px;height:58px;border-radius:9px;overflow:hidden;background:#fff;border:2px solid rgba(255,255,255,.75);box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.nslTrackLuggage img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+.nslTrackingScreen .nslTrackCard{overflow:visible!important}
+.nslTrackingScreen .nslMapRow{overflow:visible!important}
+body.adminModalOpen #modalRoot .adminActionFullscreen .nslAdminSaveBar{position:static!important;top:auto!important;bottom:auto!important;z-index:auto!important;background:#fff!important}
+body.adminModalOpen #modalRoot .adminActionFullscreen .modal{overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important}
+.adminSeparate .tableWrap{max-height:none!important;overflow-x:auto!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch!important}
+@media(max-width:700px){.nslTrackLuggage{flex-basis:64px;width:64px;height:52px}.nslTrackCompactTop{gap:8px}.nslTrackArrival{font-size:10px}.nslTrackArrival strong{font-size:11px}.nslTrackingScreen{overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important}}
+
+
+/* National Way Delivery Logistics: compact, readable customer tracking layout. */
+.nslTrackingScreen .nslTrackShell{padding:8px 8px 24px!important}
+.nslTrackingScreen .nslTrackCard{overflow:visible!important}
+.nslTrackingScreen .nslTrackTop{padding:12px 14px!important;gap:10px!important}
+.nslTrackingScreen .nslTrackBrand{min-width:0;gap:9px!important}
+.nslTrackingScreen .nslTrackBrand img{width:46px!important;height:46px!important;object-fit:contain!important;background:#fff!important}
+.nslTrackingScreen .nslTrackBrand span{font-size:clamp(15px,4vw,21px)!important;font-weight:850!important}
+.nslTrackingScreen .nslTrackSummary{padding:12px!important}
+.nslTrackingScreen .nslTrackCodeLuggageRow{align-items:center!important;margin-bottom:8px!important}
+.nslTrackingScreen .nslTrackCode{font-size:clamp(12px,3.2vw,16px)!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+.nslTrackingScreen .nslTrackTitle{margin:8px 0 10px!important;line-height:1.08!important}
+.nslTrackingScreen .nslTrackStatus,.nslTrackingScreen .nslTrackArrival,.nslTrackingScreen .nslTrackExpected,.nslTrackingScreen .nslTrackSender,.nslTrackingScreen .nslRouteFactsBeforeMap .nslPoint,.nslTrackingScreen .nslRouteFactsBeforeMap .nslDetail{animation:nslGentleBlink 2.1s ease-in-out infinite}
+.nslTrackingScreen .nslCustomerNotice{margin:8px 10px 10px!important;padding:14px!important;line-height:1.5!important;font-size:clamp(14px,3.8vw,18px)!important;overflow-wrap:anywhere!important}
+.nslTrackingScreen .nslRouteFactsBeforeMap{margin:8px 10px 10px!important;gap:8px!important}
+.nslTrackingScreen .nslRouteFactsBeforeMap>*{min-width:0!important;overflow-wrap:anywhere!important}
+.nslTrackingScreen .nslVehicleCard,.nslTrackingScreen .nslVehiclePanel{margin:8px 10px 10px!important}
+.nslTrackingScreen .nslVehicleTrack{min-height:58px!important}
+.nslTrackingScreen .nslVehicleDynamic{filter:drop-shadow(0 4px 5px rgba(15,35,65,.28))!important}
+.nslTrackingScreen .nslVehicleDynamic.nslVehicle-airplane svg{overflow:visible!important}
+.nslTrackingScreen .nslVehicleArrow,.nslTrackingScreen .nslVehicleEnd,.nslTrackingScreen .nslVehicleStart{animation:nslGentleBlink 1.8s ease-in-out infinite}
+.nslTrackingScreen .nslMapRow{display:block!important;width:100%!important;overflow:visible!important;padding:0 10px 14px!important;box-sizing:border-box!important}
+.nslTrackingScreen .nslMapCanvas{display:block!important;width:100%!important;height:min(92vw,440px)!important;min-height:300px!important;max-height:440px!important;margin:0 auto!important;overflow:hidden!important;border-radius:14px!important}
+.nslTrackingScreen .nslMapCanvas .leaflet-container{width:100%!important;height:100%!important;min-height:300px!important}
+.nslTrackingScreen .nslTrackNotFound{text-align:center;padding:28px 18px!important}
+.nslTrackingScreen .nslTrackNotFound h2{color:#a61b1b!important;font-size:clamp(22px,5vw,30px)!important}
+.nslTrackingScreen .nslTrackNotFound p{color:#24364d!important;font-size:16px!important;line-height:1.5!important}
+@keyframes nslGentleBlink{0%,100%{opacity:1;filter:brightness(1)}50%{opacity:.82;filter:brightness(1.12)}}
+@media(max-width:560px){.nslTrackingScreen .nslTrackLuggage{flex-basis:92px!important;width:92px!important;height:76px!important}.nslTrackingScreen .nslTrackSummary{padding:10px!important}.nslTrackingScreen .nslTrackTop{padding:10px!important}.nslTrackingScreen .nslMapCanvas{height:min(96vw,420px)!important;min-height:300px!important}}
+
+
+.nslTrackingScreen .nslMapRow{display:block!important;width:100%!important;padding:0 10px 10px!important;overflow:hidden!important;box-sizing:border-box!important}
+.nslTrackingScreen .nslMapCanvas{position:relative!important;display:block!important;width:100%!important;max-width:none!important;height:clamp(300px,72vw,480px)!important;min-height:300px!important;max-height:480px!important;aspect-ratio:auto!important;margin:0!important;overflow:hidden!important;touch-action:pan-x pan-y!important;border:2px solid #b8d7f7!important;border-radius:16px!important;background:#dceaf5!important;isolation:isolate!important}
+.nslTrackingScreen .nslMapCanvas .leaflet-container{width:100%!important;height:100%!important;min-height:0!important;touch-action:pan-x pan-y!important}
+.nslLeafletPinWrap{background:transparent!important;border:0!important}.nslLeafletPin{width:28px;height:32px;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 2px 8px #17385d66;color:#fff;font-size:14px;font-weight:900;animation:nslMapPinPulse 1.15s ease-in-out infinite}.nslLeafletPin>*{transform:rotate(45deg)}.nslOriginPin{background:#119b66}.nslDestinationPin{background:#e53945}.nslLeafletVehicleWrap{background:transparent!important;border:0!important}.nslLeafletVehicle{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:3px solid #fff;background:#0b5cff;color:#fff;font-size:23px;box-shadow:0 2px 10px #10233d66;animation:nslMapVehiclePulse 1.1s ease-in-out infinite}.nslLeafletVehicle.isHold{background:#dc2626}.nslLeafletMapBadge{position:absolute;z-index:500;left:10px;bottom:10px;max-width:calc(100% - 20px);padding:7px 11px;border-radius:999px;background:#fff;color:#0b4e9a;border:1px solid #9bc9ff;font-weight:900;font-size:12px;box-shadow:0 2px 8px #10233d22;pointer-events:none}.nslLeafletRoute{animation:nslLeafletRouteDash 1.2s linear infinite}@keyframes nslLeafletRouteDash{to{stroke-dashoffset:-36}}@keyframes nslMapPinPulse{0%,100%{filter:drop-shadow(0 0 0 #fff)}50%{filter:drop-shadow(0 0 5px #fff)}}@keyframes nslMapVehiclePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}.nslTrackingScreen.nslShipmentOnHold .nslLeafletRoute{stroke:#dc2626!important}@media(max-width:650px){.nslTrackingScreen .nslMapCanvas{height:clamp(290px,82vw,410px)!important;min-height:290px!important;max-height:410px!important}.nslTrackingScreen .nslMapRow{padding-left:8px!important;padding-right:8px!important}}
+
+
+/* Map-only repair: keep the live, labelled OpenStreetMap layer full-width on phones. */
+.nslTrackingScreen .nslMapRow{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;padding:0!important;margin:0!important;overflow:hidden!important;box-sizing:border-box!important}
+.nslTrackingScreen .nslMapCanvas{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;min-width:0!important;height:clamp(280px,68vw,440px)!important;min-height:280px!important;max-height:440px!important;aspect-ratio:auto!important;padding:0!important;margin:0!important;overflow:hidden!important;box-sizing:border-box!important;touch-action:pan-x pan-y!important;overscroll-behavior:contain!important}
+.nslTrackingScreen .nslMapCanvas .leaflet-container{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-width:100%!important;box-sizing:border-box!important;overflow:hidden!important;touch-action:pan-x pan-y!important}
+.nslTrackingScreen .nslMapCanvas .leaflet-pane,.nslTrackingScreen .nslMapCanvas .leaflet-tile-container{max-width:none!important}
+.nslTrackingScreen .nslMapCanvas .leaflet-tile{max-width:none!important;max-height:none!important}
+.nslTrackingScreen .nslMapCanvas .leaflet-control-container{pointer-events:none}
+.nslTrackingScreen .nslMapCanvas .leaflet-control{pointer-events:auto}
+.nslTrackingScreen .nslMapCanvas .leaflet-control-attribution{font-size:9px!important}
+@media(max-width:650px){.nslTrackingScreen .nslMapCanvas{height:clamp(280px,76vw,390px)!important;min-height:280px!important;max-height:390px!important}}
+
+/* Customer tracking only: clear green map frame and visible, usable button pulse. */
+.nslTrackingScreen .nslVehicleTop .nslVehicleDynamic.nslVehicle-airplane{width:clamp(66px,19vw,88px)!important;max-width:88px!important}
+.nslTrackingScreen .nslVehicleTop .nslVehicleDynamic.nslVehicle-airplane svg{width:100%!important;max-width:100%!important;height:auto!important}
+.nslTrackingScreen .nslRouteCard{border:3px solid #00c875!important;border-radius:18px!important;box-shadow:0 0 0 3px rgba(0,200,117,.18)!important;animation:nslFastMapFramePulse 1.05s ease-in-out infinite!important}
+.nslTrackingScreen .nslRouteHead .nslLiveTag{color:#00894f!important;background:#e2fff0!important;border-radius:999px!important;padding:6px 10px!important;animation:nslFastGreenBlink .85s ease-in-out infinite!important}
+.nslTrackingScreen .nslTrackStatus:not(.isHold),.nslTrackingScreen .nslTrackBack,.nslTrackingScreen .nslRouteFactsBeforeMap .nslPoint{animation:nslFastGreenBlink 1.1s ease-in-out infinite!important}
+.nslTrackingScreen.nslShipmentOnHold .nslTrackStatus,.nslTrackingScreen .nslCustomerNotice.isHold{animation:none!important}
+@keyframes nslFastGreenBlink{0%,100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(0,200,117,.28)}50%{filter:brightness(1.08);box-shadow:0 0 0 5px rgba(0,200,117,.18)}}
+@keyframes nslFastMapFramePulse{0%,100%{border-color:#00bd6b;box-shadow:0 0 0 2px rgba(0,200,117,.12)!important}50%{border-color:#00ef83;box-shadow:0 0 0 5px rgba(0,239,131,.24)!important}}
+@media(prefers-reduced-motion:reduce){.nslTrackingScreen .nslRouteCard,.nslTrackingScreen .nslRouteHead .nslLiveTag,.nslTrackingScreen .nslTrackStatus,.nslTrackingScreen .nslTrackBack,.nslTrackingScreen .nslRouteFactsBeforeMap .nslPoint{animation:none!important}}
+
+.nslTrackTimeline{display:grid;gap:12px}.nslTimelineItem{border-left:3px solid #13864d;padding:2px 0 8px 13px;display:grid;gap:4px}.nslTimelineItem strong{color:#164b34}.nslTimelineItem small{color:#56675d;line-height:1.4}.nslTrackFooter{padding:12px 18px 18px;color:#e8f3e9;font-size:12px}.nslMapFallback{padding:28px 16px;color:#465647;text-align:center;font-size:13px}.nslTrackCarrierMark{display:grid;place-items:center;min-width:60px;height:38px;padding:0 9px;border-radius:8px;background:#fff;color:#0b5b36;font-weight:1000;font-size:16px}
+
+.nslTimeline{display:grid;gap:12px}.nslTimelineItem{border-left:3px solid #13864d;padding:2px 0 8px 13px;display:grid;gap:4px}.nslTimelineItem strong{color:#164b34}.nslTimelineItem small{color:#56675d;line-height:1.4}
+
+.nslMapVehicleIcon{font-size:26px;line-height:34px;text-align:center;background:#fff;border:2px solid #13864d;border-radius:50%;box-shadow:0 3px 12px #0003}

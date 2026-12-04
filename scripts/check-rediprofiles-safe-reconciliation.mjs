@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../netlify/functions/rediprofiles-order.mjs',import.meta.url),'utf8');
+const block=source.slice(source.indexOf('if (!supplierResult.response.ok)'),source.indexOf('const order = unwrapOrder'));
+assert.ok(block.includes('const found = await reconcile(externalRef, apiKey).catch(() => null)'));
+assert.ok(block.includes('const definitiveReject = [400, 401, 403, 422].includes(statusCode)'));
+assert.ok(block.includes("p_status: 'pending'"));
+assert.ok(block.includes('Supplier confirmation is pending. Your wallet debit is held safely'));
+assert.ok(!block.includes('if (supplierResult.response.status >= 500 || supplierResult.response.status === 408)'));
+console.log('RediProfiles non-success responses reconcile before refunds.');

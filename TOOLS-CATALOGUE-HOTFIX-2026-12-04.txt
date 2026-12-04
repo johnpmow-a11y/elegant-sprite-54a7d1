@@ -1,0 +1,26 @@
+TOOLS & SERVICES CATALOGUE HOTFIX — 2026-12-04
+
+Root cause:
+public/index.html defines the full serviceButtons() catalogue. However, public/funding-overrides.js later assigned window.serviceButtons to a shorter legacy list. Because funding-overrides.js loads after the inline application script, that assignment replaced the full catalogue at runtime. This is why only about 20 buttons appeared even though the longer list existed in the HTML source.
+
+Fix:
+- Removed only the legacy window.serviceButtons override from public/funding-overrides.js.
+- Preserved the rest of funding-overrides.js (payment and ad account functionality).
+- Kept the complete serviceButtons() implementation in public/index.html as the single source of truth.
+- Updated funding-overrides.js and social.js query versions.
+- Bumped the service worker cache name so clients fetch the corrected assets.
+- Kept the independent Tools panel scroll CSS.
+
+Verification performed:
+- Executed the actual serviceButtons() function from public/index.html in Node with the page's actual adPlatformButton() function.
+- The returned HTML contains exactly 59 distinct button elements and 59 unique button labels.
+- Confirmed the three shipment buttons: National Way, DHL, FedEx.
+- Confirmed RediProfiles and 247Boostr supplier catalogue buttons.
+- Confirmed Twitter Ads.
+- Confirmed public/funding-overrides.js no longer assigns/replaces serviceButtons.
+- Confirmed the Tools panel CSS has its own vertical overflow scrolling and overscroll containment.
+- node --check passed for public/funding-overrides.js, public/social.js, delivery-orders.mjs and delivery-track.mjs.
+- ZIP integrity checked after packaging.
+
+Limitations:
+A live Netlify deployment and real iPhone tap test were not possible from this build environment. Deploy this ZIP to the existing Netlify site to receive the fix. After deployment, refresh the site; the service worker cache version is bumped to request the updated assets.

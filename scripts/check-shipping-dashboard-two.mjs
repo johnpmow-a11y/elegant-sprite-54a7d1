@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const root=new URL('../public/',import.meta.url);
+const hub=readFileSync(new URL('shipping-hub.html',root),'utf8');
+const portal=readFileSync(new URL('shipping-portal.html',root),'utf8');
+const track=readFileSync(new URL('shipment-track.html',root),'utf8');
+const backend=readFileSync(new URL('../netlify/functions/shipping-portal.mjs',import.meta.url),'utf8');
+for(const label of ['Create Shipment with National Way Delivery','Create Shipment with DHL Delivery','Create Shipment with FedEx Delivery']) assert.ok(hub.includes(label),`Missing Dashboard 2 option: ${label}`);
+assert.ok(hub.includes('Dashboard 2'));
+assert.ok(hub.includes("u.searchParams.set('admin','1')"));
+assert.ok(portal.includes("const adminMode=qs.get('admin')==='1' && !!sessionStorage.getItem('btAdminToken')"));
+assert.ok(portal.includes("$('saveShipmentBtn').textContent='Create Shipment · FREE'"));
+assert.ok(backend.includes("if(action==='manager_create')"));
+assert.ok(backend.includes('free_admin_creation:true'));
+assert.ok(backend.includes('amount_kobo:500000'));
+assert.ok(track.includes('renderMap(s,origin,current,destination)'));
+assert.ok(track.includes('L.tileLayer'));
+assert.ok(track.includes('body[data-carrier="dhl"]'));
+assert.ok(track.includes('body[data-carrier="fedex"]'));
+console.log('Dashboard 2, three separate shipment actions, free privileged creation, paid customer verification, and carrier tracking map checks passed.');
+
+const portalApi=readFileSync(new URL('../netlify/functions/shipping-portal.mjs',import.meta.url),'utf8');
+const trackingPage=readFileSync(new URL('../public/shipment-track.html',import.meta.url),'utf8');
+assert.ok(portalApi.includes('/^[a-f0-9]{48}$/i.test(token)'), 'Public tracking lookup must require the 192-bit shipment token.');
+assert.ok(!portalApi.includes('tracking_code=eq.${encodeURIComponent(code)}'), 'A short display tracking code must not expose another customer shipment.');
+assert.ok(!/q\.get\(['\"]code['\"]\)/.test(trackingPage), 'The public shipment page must not accept tracking-code-only lookup.');

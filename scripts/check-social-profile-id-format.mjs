@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const migration=readFileSync(new URL('../supabase/migrations/20261128190000_social_phone_style_profile_ids.sql',import.meta.url),'utf8');
+const discover=readFileSync(new URL('../netlify/functions/social-discover.mjs',import.meta.url),'utf8');
+assert.ok(migration.includes("'0803'||lpad(nextval('public.aam_social_public_profile_id_seq')::text,7,'0')"));
+assert.ok(migration.includes('legacy_public_profile_id'));
+assert.ok(migration.includes('alter column public_profile_id type text'));
+assert.ok(discover.includes('legacy_public_profile_id=eq.'));
+assert.ok(discover.includes('public_profile_id=eq.'));
+console.log('Phone-shaped 11-digit profile IDs and legacy-ID lookup compatibility checks passed.');

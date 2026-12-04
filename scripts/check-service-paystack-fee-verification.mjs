@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const verify = fs.readFileSync(new URL('../paystack-service-verify.mjs', import.meta.url), 'utf8');
+const create = fs.readFileSync(new URL('../netlify/functions/paystack-service-create.mjs', import.meta.url), 'utf8');
+assert.match(verify, /select=customer_id,amount_kobo,fee_kobo,status,service,details/);
+assert.match(verify, /Number\(tx\.amount\)===Number\(rows\[0\]\.amount_kobo\)\+Number\(rows\[0\]\.fee_kobo\|\|0\)/);
+assert.match(verify, /tx\.metadata\?\.service_payment_reference/);
+assert.match(verify, /tx\.metadata\?\.transaction_fee_kobo/);
+assert.match(verify, /tx\.metadata\?\.customer_id/);
+assert.match(create, /transaction_fee_kobo:feeKobo/);
+console.log('Direct service Paystack amount/fee verification contract passed.');

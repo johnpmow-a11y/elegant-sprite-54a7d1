@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const migration=readFileSync(new URL('../supabase/migrations/20261204070000_supplier_terminal_state_hardening.sql',import.meta.url),'utf8');
+const nexotp=readFileSync(new URL('../netlify/functions/nexotp-order-status.mjs',import.meta.url),'utf8');
+const dansms=readFileSync(new URL('../netlify/functions/dansms-order-status.mjs',import.meta.url),'utf8');
+assert.match(migration,/lower\(coalesce\(v_order\.status,''\)\) in \('completed','received','success','successful'\)/);
+assert.match(migration,/v_order\.otp_code is not null/);
+assert.match(migration,/v_order\.status in \('completed','partial','refunded'\)/);
+assert.match(migration,/SUPPLIER_ORDER_ID_CONFLICT/);
+assert.match(nexotp,/\['completed','received','success','successful','failed','refunded','rejected','expired','cancelled'\]/);
+assert.match(nexotp,/\['REJECTED','EXPIRED','FAILED','CANCELLED'\]/);
+assert.match(dansms,/refunded:!!order\.refunded_at/);
+console.log('NexOTP, DanSMS and 247Boostr terminal-state refund protection passed.');

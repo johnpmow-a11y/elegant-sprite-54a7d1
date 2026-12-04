@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const api=readFileSync(new URL('../netlify/functions/media-edit-orders.mjs',import.meta.url),'utf8');
+const pay=readFileSync(new URL('../netlify/functions/paystack-service-create.mjs',import.meta.url),'utf8');
+const service=html.slice(html.indexOf('function serviceButtons()'),html.indexOf('function carKeyCardArt'));
+for(const label of ['CLOTHES REMOVER · ₦10,000','CLOTHES REMOVER +18 · ₦10,000','FACE SWAP · ₦3,950','TEXT TO IMAGE · ₦300 / IMAGE','IMAGE TO VIDEO · ₦10,000','KISSING IMAGE · ₦500'])assert.ok(service.includes(label),`missing ${label}`);
+assert.ok(!service.includes(' AI'));
+assert.ok(!service.includes('CLOTHES CHANGER'));
+for(const [key,price] of [['clothes-remover',10000],['clothes-remover-18',10000],['swap-face',3950],['text-to-image',300],['image-to-video',10000],['kissing-image',500]]){assert.ok(html.includes(`'${key}':{service:`));assert.ok(html.includes(`price:${price}`));}
+assert.ok(html.includes('c.consent&&!document.getElementById(\'mediaToolConsent\')?.checked'));
+assert.ok(!html.includes("'clothes-changer':{service:"));
+assert.ok(api.includes("'Swap Face','Text to Image','Image to Video','Kissing Image'"));
+assert.ok(api.includes('details.photo_paths'));
+assert.ok(html.includes('href="/styles.css?v=20261129-google-pricing-branding"'));
+assert.ok(html.includes('class="media-consent"'));
+assert.ok(pay.includes("if(service==='Clothes Remover +18')return paths.length===1&&d.adult_fictional_character_confirmed===true"));
+assert.ok(pay.includes("if(service==='Clothes Changer')return paths.length===1&&d.safe_outfit_change_only===true"));
+assert.ok(api.includes("'image/jpeg':'jpg'"));
+assert.ok(api.includes("'video/mp4':'mp4'"));
+assert.ok(html.includes('uploadMediaEditResult'));
+assert.ok(html.includes('Your finished image'));
+console.log('Current media tool buttons, consent checks, private multi-photo uploads, image/video results and History delivery contracts passed. Clothes Changer is removed from the customer catalogue.');

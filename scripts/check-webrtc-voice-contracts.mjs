@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const source=readFileSync(new URL('../public/aam-webrtc-voice.js',import.meta.url),'utf8');
+assert.ok(source.includes('@soundtouchjs/formant-correction-worklet@2.1.1'));
+assert.ok(source.includes('FormantCorrectionNode.register(context,FORMANT_PROCESSOR)'));
+assert.ok(source.includes('shifter.formantStrength.setTargetAtTime(1'));
+assert.ok(source.includes('female:{pitch:4.5'));
+assert.ok(source.includes('male:{pitch:-3.5'));
+assert.ok(source.includes("await session.replaceTrack('audio',outputTrack)"));
+assert.ok(source.includes("await session.replaceTrack('audio',originalTrack)"));
+const callUi=readFileSync(new URL('../public/social.js',import.meta.url),'utf8');
+assert.ok(callUi.includes("aam-webrtc-voice.js?v=20261128formantvoice1"));
+assert.ok(callUi.includes('createAamWebRtcVoiceChanger({session:aamWebRtcSession,localStream:aamLocalCallStream,mode})'));
+assert.ok(callUi.includes(`select.innerHTML='<option value="natural">Voice: Original</option><option value="female">Female style</option><option value="male">Male style</option>`));
+assert.ok(callUi.includes('aamCallVoiceController.setMode(mode)'));
+console.log('WebRTC male/female pitch-shift, formant-preservation and live call-control integration contracts passed. Real-device audio testing is still required.');

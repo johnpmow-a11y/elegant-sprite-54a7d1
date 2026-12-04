@@ -1,0 +1,4 @@
+.media-consent{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #d1d5db;border-radius:12px;background:#f8fafc;font-size:13px;line-height:1.45}.media-consent input{flex:0 0 auto;margin-top:2px;width:18px;height:18px}
+
+.google-signin-btn{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff!important;color:#1f2937!important;border:1px solid #d1d5db!important;box-shadow:0 1px 2px rgba(0,0,0,.06);font-weight:700}.google-signin-btn:hover{background:#f9fafb!important}.google-signin-logo{width:22px;height:22px;flex:0 0 22px}
+.btn.google-signin-btn{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f2937;border:1px solid #d1d5db;box-shadow:0 1px 2px rgba(0,0,0,.06)}.btn.google-signin-btn:hover{background:#f9fafb}.entry-actions .google-signin-btn{grid-column:1/-1}

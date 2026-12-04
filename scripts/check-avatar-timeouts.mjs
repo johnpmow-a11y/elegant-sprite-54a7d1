@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const js=readFileSync(new URL('../public/aam-webrtc-avatar.js',import.meta.url),'utf8');
+assert.match(js,/function withTimeout\(/);
+assert.match(js,/withTimeout\(import\(THREE_URL\),20000/);
+assert.match(js,/withTimeout\(import\(VISION_URL\),20000/);
+assert.match(js,/withTimeout\(vision\.FilesetResolver\.forVisionTasks\(WASM_URL\),20000/);
+assert.match(js,/withTimeout\(landmarker\(vision\.FaceLandmarker[\s\S]*?30000/);
+assert.match(js,/withTimeout\(video\.play\(\),8000/);
+assert.match(js,/new THREE\.WebGLRenderer[\s\S]*?could not start the avatar graphics renderer/);
+console.log('Avatar graphics, camera startup and essential face tracking now have bounded startup times and safe camera cleanup paths.');

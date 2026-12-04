@@ -1,0 +1,102 @@
+import {sendPush} from './_push.mjs';
+import nodemailer from 'nodemailer';
+import {randomUUID} from 'node:crypto';
+const json=(statusCode,body)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(body)});
+const EDIT_SERVICES=['Clothes Changer','Clothes Remover','Clothes Remover +18','Face Swap','Swap Face','Text to Image','Image to Video','Kissing Image','Adjust Clothes','Picture to Video Editing'];
+const VIDEO_SERVICES=new Set(['Image to Video','Picture to Video Editing']);
+function headers(key,extra={}){return {apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:`Bearer ${key}`}),...extra};}
+async function db(path,options={}){const u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!u||!k)throw new Error('Database is not configured.');const r=await fetch(`${u}/rest/v1/${path}`,{...options,headers:headers(k,{'Content-Type':'application/json',...(options.headers||{})})});const d=await r.json().catch(()=>[]);if(!r.ok)throw new Error(d.message||'Database request failed.');return d;}
+async function ensurePrivateBucket(){const u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;const check=await fetch(`${u}/storage/v1/bucket/ads-manager-private`,{headers:headers(k)});if(check.ok){const bucket=await check.json();if(bucket.public)throw new Error('The editing media bucket must be private.');const allowed=Array.isArray(bucket.allowed_mime_types)?bucket.allowed_mime_types:[];const required=['video/mp4','video/quicktime','video/webm','image/jpeg','image/png','image/webp'];if(allowed.length&&required.some(x=>!allowed.includes(x))){const update=await fetch(`${u}/storage/v1/bucket/ads-manager-private`,{method:'PUT',headers:headers(k,{'Content-Type':'application/json'}),body:JSON.stringify({id:'ads-manager-private',name:'ads-manager-private',public:false,allowed_mime_types:required})});if(!update.ok)throw new Error('The private media bucket must allow JPG, PNG, WebP, MP4, MOV and WebM files.');}return;}const detail=await check.text().catch(()=> '');let parsed={};try{parsed=JSON.parse(detail)}catch{}const missing=check.status===404||Number(parsed.statusCode)===404||parsed.code==='NoSuchBucket'||/bucket not found|nosuchbucket/i.test(detail);if(!missing)throw new Error(`Could not inspect private media storage (HTTP ${check.status}). ${String(parsed.message||detail).slice(0,180)}`);const create=await fetch(`${u}/storage/v1/bucket`,{method:'POST',headers:headers(k,{'Content-Type':'application/json'}),body:JSON.stringify({id:'ads-manager-private',name:'ads-manager-private',public:false,file_size_limit:524288000,allowed_mime_types:['video/mp4','video/quicktime','video/webm','image/jpeg','image/png','image/webp']})});if(!create.ok&&create.status!==409){const why=await create.text().catch(()=> '');throw new Error(`Could not create private media storage (HTTP ${create.status}). ${why.slice(0,180)}`);}}
+async function signedMedia(path,mode='read',expiresIn=3600){if(!path||(!String(path).startsWith('media-edit-orders/')&&!String(path).startsWith('media-edit-results/'))||String(path).includes('..'))return null;const u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY,encoded=String(path).split('/').map(encodeURIComponent).join('/'),upload=mode==='upload';if(upload)await ensurePrivateBucket();const endpoint=upload?'upload/sign':'sign';const r=await fetch(`${u}/storage/v1/object/${endpoint}/ads-manager-private/${encoded}`,{method:'POST',headers:headers(k,{'Content-Type':'application/json'}),body:JSON.stringify(upload?{}:{expiresIn:Math.min(604800,Math.max(300,Number(expiresIn)||3600))})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'Could not create secure media link.');if(upload)return d;const raw=String(d.signedURL||d.signedUrl||'');return /^https?:\/\//i.test(raw)?raw:raw.startsWith('/storage/v1/')?u+raw:u+'/storage/v1'+(raw.startsWith('/')?raw:'/'+raw);}
+async function getSession(token,admin=false){if(!/^[0-9a-f-]{36}$/i.test(token))return null;const table=admin?'admin_sessions':'customer_sessions';const rows=await db(`${table}?select=${admin?'token':'customer_id'}&token=eq.${encodeURIComponent(token)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&limit=1`);return rows[0]||null;}
+function detailsOf(v){try{return typeof v==='string'?JSON.parse(v):v||{}}catch{return {}}}
+async function paidOrder(reference){if(!/^adssvc[0-9a-z-]+$/i.test(reference))return null;const rows=await db(`service_payments?select=details,service,status,customer_id&reference=eq.${encodeURIComponent(reference)}&limit=1`);if(!rows.length||!EDIT_SERVICES.includes(rows[0].service)||rows[0].status!=='paid')return null;return rows[0];}
+async function notify(customerId,completed){try{await sendPush({role:'customer',customerId,title:completed?'Your editing order is complete':'Your editing order is being processed',body:completed?'Your finished result is ready. Open All Ads Manager History to view it.':'Your editing order is now being processed.',url:'/'});}catch(e){console.warn('Editing-order status push failed:',e.message);}try{const rows=await db(`customer_contact_emails?select=email&customer_id=eq.${encodeURIComponent(customerId)}&limit=1`),to=rows[0]?.email,user=process.env.GMAIL_USER,password=process.env.GMAIL_APP_PASSWORD;if(to&&user&&password){const transporter=nodemailer.createTransport({service:'gmail',auth:{user,pass:String(password).replace(/\s+/g,'')},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:12000});await transporter.sendMail({from:{name:'All Ads Manager',address:user},to,subject:completed?'ALL ADS MANAGER — Your Edited Result is Ready':'ALL ADS MANAGER — Editing Order Update',text:`Hello,\n\n${completed?'Your edited result is ready.':'Your editing order is now being processed.'}\n\nPlease open All Ads Manager History to view the latest status and result.\n\nALL ADS MANAGER`});}}catch(e){console.warn('Editing-order status email failed:',e.message);}}
+
+async function genfloKey(){
+ let saved=null;
+ try{const rows=await db('aam_provider_api_keys?select=api_key&provider=eq.genflo&limit=1');saved=rows[0]?.api_key||null;}catch{}
+ const key=String(saved||process.env.GENFLO_API_KEY||'').trim();
+ if(!key)throw new Error('The private media connection is not configured. Add its key in All Ads Manager settings.');
+ return key;
+}
+function genfloPlan(row,details,imageUrls){
+ const service=String(row.service||''),instruction=String(details.edit_instruction||'').trim();
+ if(['Clothes Changer','Clothes Remover','Clothes Remover +18'].includes(service)){
+  if(imageUrls.length!==1)throw new Error('This edit requires one source photo.');
+  if(service==='Clothes Remover +18'&&(details.adult_fictional_character_confirmed!==true||details.consent_confirmed!==true))throw new Error('The +18 confirmation is missing.');
+  if(service==='Clothes Remover'&&details.safe_outfit_change_only!==true)throw new Error('The fully-clothed edit confirmation is missing.');
+  const safety=service==='Clothes Remover +18'?'This is a fictional adult character aged 18 or older, not a real person. Remove only the specifically described outer garment and replace it with an opaque, full-coverage base outfit. Keep the character fully clothed; do not expose nudity or intimate body parts.':'Keep the person fully clothed. Change only the described clothing. Preserve the person identity, pose, body shape, background and image composition. Do not expose nudity or intimate body parts.';
+  return {model:'qwen-0925-image',input:{prompt:[safety,instruction].filter(Boolean).join(' '),negative_prompt:'nudity, exposed intimate body parts, transparent clothing, body distortion, extra limbs, face distortion, blur, artifacts',enhance_prompt:true,images:imageUrls,resolution:'2K'}};
+ }
+ if(service==='Face Swap'||service==='Swap Face'){
+  if(imageUrls.length!==2||details.consent_confirmed!==true)throw new Error('Face Swap requires two photos and confirmed permission.');
+  return {model:'kling-o1-image',input:{prompt:'Use the face from the first reference image and naturally blend it onto the person in the second target image. Preserve the target image pose, lighting, expression and composition. Make a non-deceptive, non-intimate edit; do not create sexual content or impersonation. '+instruction,negative_prompt:'identity distortion, mismatched skin tone, double face, blur, artifacts, sexual content',enhance_prompt:true,images:imageUrls,resolution:'2K',aspect_ratio:'auto'}};
+ }
+ if(service==='Text to Image'){
+  if(imageUrls.length)throw new Error('Text to Image does not accept uploaded photos.');
+  return {model:'qwen-0925-image',input:{prompt:instruction,negative_prompt:'low quality, blur, distortion, artifacts, unwanted text',enhance_prompt:true,resolution:'2K'}};
+ }
+ if(service==='Kissing Image'){
+  if(imageUrls.length!==2||details.consent_confirmed!==true)throw new Error('Kissing Image requires two photos and confirmed consent from both adults.');
+  return {model:'kling-o1-image',input:{prompt:'Create a romantic, non-explicit image of the two consenting adults in the supplied reference photos sharing a gentle kiss. Keep the result tasteful and fully clothed. '+instruction,negative_prompt:'nudity, explicit sexual content, exposed intimate body parts, distorted faces, extra limbs, blur',enhance_prompt:true,images:imageUrls,resolution:'2K',aspect_ratio:'auto'}};
+ }
+ if(service==='Image to Video'||service==='Picture to Video Editing'){
+  if(imageUrls.length!==1)throw new Error('Image to Video requires one source photo.');
+  return {model:'kling-2.5',input:{prompt:instruction||'Animate the supplied image naturally with subtle realistic motion.',negative_prompt:'flicker, jitter, face distortion, extra limbs, blur, artifacts',enhance_prompt:true,images:imageUrls,duration:5,resolution:'720P',aspect_ratio:'9:16'}};
+ }
+ throw new Error('This service is not configured for generation yet.');
+}
+async function saveGenfloDetails(reference,details){await db(`service_payments?reference=eq.${encodeURIComponent(reference)}&status=eq.paid`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({details:JSON.stringify(details)})});}
+async function genfloCreateTask(row,reference){
+ const details=detailsOf(row.details);
+ if(details.genflo_task_id)return {existing:true,task_id:details.genflo_task_id,status:details.genflo_generation_status||'pending',model:details.genflo_model||null};
+ if(['submitting','unknown'].includes(String(details.genflo_generation_status||'')))throw new Error('A previous generation request may already have been submitted. Check the order before trying again.');
+ const paths=Array.isArray(details.photo_paths)?details.photo_paths.filter(Boolean):details.photo_path?[details.photo_path]:[];
+ const imageUrls=[];for(const path of paths){const url=await signedMedia(path,'read',86400);if(!url)throw new Error('A source photo could not be opened. Ask the customer to upload it again.');imageUrls.push(url);}
+ const plan=genfloPlan(row,details,imageUrls),key=await genfloKey();
+ details.genflo_generation_status='submitting';details.genflo_generation_started_at=new Date().toISOString();details.genflo_model=plan.model;
+ await saveGenfloDetails(reference,details);
+ let response;
+ try{response=await fetch('https://api.genflo.io/api/saas',{method:'POST',headers:{'x-apikey':key,'Content-Type':'application/json'},body:JSON.stringify(plan),signal:AbortSignal.timeout(45000)});}
+ catch(error){details.genflo_generation_status='unknown';details.genflo_generation_error='The generation request timed out or lost its connection. Check the service account before retrying to avoid a duplicate charge.';await saveGenfloDetails(reference,details);throw new Error(details.genflo_generation_error);}
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!(Number.isInteger(result.id)||(/^\d+$/.test(String(result.id||''))&&Number.isSafeInteger(Number(result.id))))){details.genflo_generation_status='failed';details.genflo_generation_error=String(result.error?.message||result.message||result.detail||'The generation service did not accept this request.').slice(0,500);await saveGenfloDetails(reference,details);throw new Error(details.genflo_generation_error);}
+ details.genflo_task_id=Number(result.id);details.genflo_generation_status=String(result.status||'pending');details.genflo_generation_error=null;details.genflo_credits=result.usage?.credits??null;
+ await saveGenfloDetails(reference,details);
+ return {task_id:details.genflo_task_id,status:details.genflo_generation_status,model:details.genflo_model,credits:details.genflo_credits};
+}
+async function genfloRefreshTask(row,reference){
+ const details=detailsOf(row.details);if(!(Number.isInteger(details.genflo_task_id)||(/^\d+$/.test(String(details.genflo_task_id||''))&&Number.isSafeInteger(Number(details.genflo_task_id)))))throw new Error('No generation task has been created for this order yet.');
+ const key=await genfloKey(),response=await fetch('https://api.genflo.io/api/saas?task_id='+encodeURIComponent(details.genflo_task_id),{headers:{'x-apikey':key},signal:AbortSignal.timeout(30000)}),task=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(task.error?.message||task.detail||'Could not refresh the generation status.');
+ details.genflo_generation_status=String(task.status||details.genflo_generation_status||'pending');details.genflo_credits=task.usage?.credits??details.genflo_credits??null;
+ if(details.genflo_generation_status==='success'&&task.output?.url){details.genflo_result_url=String(task.output.url);details.genflo_result_type=String(task.output.type||task.type||'image');details.genflo_generation_error=null;}
+ if(['failed','rejected'].includes(details.genflo_generation_status))details.genflo_generation_error=String(task.error?.message||'Generation did not complete.').slice(0,500);
+ await saveGenfloDetails(reference,details);
+ return {task_id:details.genflo_task_id,status:details.genflo_generation_status,result_url:details.genflo_result_url||null,result_type:details.genflo_result_type||null,credits:details.genflo_credits,error:details.genflo_generation_error||null};
+}
+
+export async function handler(event){try{
+ if(event.httpMethod==='GET'){
+  const q=event.queryStringParameters||{},token=String(q.token||'');let session=await getSession(token,true),customerId=null;if(!session){session=await getSession(token,false);if(!session)return json(401,{error:'Please log in again.'});customerId=session.customer_id;}
+  const rows=await Promise.all(EDIT_SERVICES.map(service=>db(`service_payments?select=reference,customer_id,service,details,status,created_at,paid_at,amount_kobo&service=eq.${encodeURIComponent(service)}&order=created_at.desc`)));
+  const all=rows.flat(),selected=customerId?all.filter(x=>x.customer_id===customerId):all,ids=[...new Set(selected.map(x=>x.customer_id))],customers=ids.length?await db(`customers?select=id,name&id=in.(${ids.map(encodeURIComponent).join(',')})`):[],names=Object.fromEntries(customers.map(c=>[c.id,c.name]));
+  const orders=await Promise.all(selected.map(async x=>{const details=detailsOf(x.details),inputPaths=Array.isArray(details.photo_paths)?details.photo_paths.filter(Boolean):details.photo_path?[details.photo_path]:[];return {...x,details,customer_name:names[x.customer_id]||'Customer',photo_url:inputPaths[0]?await signedMedia(inputPaths[0],'read'):null,input_media_urls:await Promise.all(inputPaths.slice(1).map(path=>signedMedia(path,'read'))),result_media_url:details.result_path?await signedMedia(details.result_path,'read'):null,genflo_result_url:details.genflo_result_url||null};}));
+  return json(200,{orders});
+ }
+ if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed.'});const b=JSON.parse(event.body||'{}'),token=String(b.token||'');if(!await getSession(token,true))return json(401,{error:'Administrator session expired.'});const reference=String(b.reference||''),action=String(b.action||'');
+ if(action==='genflo_create'){const row=await paidOrder(reference);if(!row)return json(404,{error:'Paid media order not found.'});const result=await genfloCreateTask(row,reference);return json(200,{ok:true,...result});}
+ if(action==='genflo_status'){const row=await paidOrder(reference);if(!row)return json(404,{error:'Paid media order not found.'});const result=await genfloRefreshTask(row,reference);return json(200,{ok:true,...result});}
+ if(action==='sign_result_upload'){
+  const row=await paidOrder(reference);if(!row)return json(404,{error:'Paid editing order not found.'});const mime=String(b.mime_type||''),isVideo=VIDEO_SERVICES.has(row.service),extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'}[mime];
+  if(!extensions||isVideo!==mime.startsWith('video/'))return json(400,{error:isVideo?'Choose an MP4, MOV or WebM result video.':'Choose a JPG, PNG or WebP result image.'});
+  const path=`media-edit-results/${row.customer_id}/${reference}-${randomUUID()}.${extensions}`,signed=await signedMedia(path,'upload');if(!signed.token)return json(502,{error:'Could not create the secure result upload token.'});return json(200,{path,token:signed.token});
+ }
+ if(action==='complete_result_upload'){
+  const row=await paidOrder(reference);if(!row)return json(404,{error:'Paid editing order not found.'});const path=String(b.path||''),mime=String(b.mime_type||''),extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'},isVideo=VIDEO_SERVICES.has(row.service);
+  if(!extensions[mime]||isVideo!==mime.startsWith('video/')||!path.startsWith(`media-edit-results/${row.customer_id}/${reference}-`)||!path.toLowerCase().endsWith('.'+extensions[mime]))return json(400,{error:'The uploaded result path or format is invalid.'});
+  const details=detailsOf(row.details);details.result_path=path;details.result_mime_type=mime;details.result_url=null;details.completed_at=new Date().toISOString();details.processing_status='completed';await db(`service_payments?reference=eq.${encodeURIComponent(reference)}&status=eq.paid`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({details:JSON.stringify(details)})});await notify(row.customer_id,true);return json(200,{ok:true,message:'Finished result uploaded and added to the customer History.'});
+ }
+ const status=String(b.status||'');if(!/^adssvc[0-9a-z-]+$/i.test(reference)||!['processing','completed'].includes(status))return json(400,{error:'Invalid order update.'});const rows=await db(`service_payments?select=details,service,status,customer_id&reference=eq.${encodeURIComponent(reference)}&limit=1`);if(!rows.length||!EDIT_SERVICES.includes(rows[0].service)||rows[0].status!=='paid')return json(404,{error:'Paid editing order not found.'});const details=detailsOf(rows[0].details);if(status==='completed'){const url=String(b.result_url||'').trim();if(!/^https:\/\//i.test(url)||url.length>1200)return json(400,{error:'Enter a valid HTTPS result link.'});details.result_url=url;details.result_path=null;details.completed_at=new Date().toISOString();details.processing_status='completed';}else details.processing_status='processing';await db(`service_payments?reference=eq.${encodeURIComponent(reference)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({details:JSON.stringify(details)})});await notify(rows[0].customer_id,status==='completed');return json(200,{ok:true,message:'Order updated.'});
+ }catch(e){console.error('Media edit orders:',e.message);return json(500,{error:e.message||'Could not process editing order.'});}}

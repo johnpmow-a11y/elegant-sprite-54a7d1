@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const nexotp=readFileSync(new URL('../netlify/functions/nexotp-order-create.mjs',import.meta.url),'utf8');
+const dansms=readFileSync(new URL('../netlify/functions/dansms-order-create.mjs',import.meta.url),'utf8');
+const redi=readFileSync(new URL('../netlify/functions/rediprofiles-order.mjs',import.meta.url),'utf8');
+assert.match(nexotp,/!\[400,401,403,422\]\.includes\(Number\(providerError\.status\)\)/);
+assert.match(nexotp,/status:'supplier_pending'/);
+assert.match(dansms,/ACCESS_DISABLED/);
+assert.ok(!dansms.includes('TOO_MANY_REQUESTS'));
+assert.match(dansms,/status:'supplier_pending'/);
+assert.match(redi,/const definitiveReject = \[400, 401, 403, 422\]\.includes\(statusCode\)/);
+console.log('Supplier refund classification keeps ambiguous NexOTP/DanSMS/RediProfiles outcomes reserved for reconciliation.');

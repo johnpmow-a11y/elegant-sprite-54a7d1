@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const portal=readFileSync(new URL('../public/shipping-portal.html',import.meta.url),'utf8');
+const fn=readFileSync(new URL('../netlify/functions/send-shipping-email.mjs',import.meta.url),'utf8');
+const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+assert.ok(portal.includes('data-email="${s.id}"'),'Customer shipment cards need an email action.');
+assert.ok(portal.includes('data-manager-email="${s.id}"'),'Manager shipment cards need an email action.');
+assert.ok(portal.includes('openShipmentEmail'),'Both dashboards must open the editable email composer.');
+assert.ok(portal.includes('--mail-main:#d40511')&&portal.includes('--mail-accent:#ffcc00'),'DHL email needs red and yellow styling.');
+assert.ok(portal.includes('--mail-main:#4d148c')&&portal.includes('--mail-accent:#ff6200'),'FedEx email needs purple and orange styling.');
+assert.ok(portal.includes('--mail-main:#0b5cff'),'National Way email retains its blue styling.');
+assert.ok(fn.includes("['nsl','dhl','fedex']")&&fn.includes('GMAIL_USER')&&fn.includes('GMAIL_APP_PASSWORD'),'Sender validates carrier and uses server-side Gmail credentials.');
+assert.ok(fn.includes('shipping_sessions')&&fn.includes('admin_sessions'),'Email endpoint checks customer or manager session.');
+assert.ok(fn.includes("key.startsWith('sb_secret_')?{}:{Authorization:`Bearer ${key}`}"),'Supabase secret keys must not be duplicated in the Authorization header.');
+assert.ok(fn.includes('await transporter.sendMail'),'Email is sent through Nodemailer, not a mailto link.');
+assert.ok(pkg.dependencies.nodemailer,'Nodemailer dependency must be installed.');
+console.log('National Way, DHL and FedEx editable branded email flows, server-side sending and access checks passed.');

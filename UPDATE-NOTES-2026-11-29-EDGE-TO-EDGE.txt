@@ -1,0 +1,12 @@
+ALL ADS MANAGER — 29 NOVEMBER UPDATE
+
+Changes made in this source revision:
+1. Customer login/session restore now opens the Home feed, not the service dashboard.
+2. Home feed is forced to a true edge-to-edge, full-viewport black video surface on mobile and desktop. Discovery cards and local post cards each occupy one full viewport; video uses cover sizing, vertical scroll snapping and the existing intersection-based autoplay/pause/loop behavior.
+3. The five-item navigation remains visible over the black feed, with the separate Tools entry floating above it. Tools still routes through the existing WebAuthn biometric gate before opening the service dashboard.
+4. The dashboard's robot image is layered visibly above the dashboard background and behind the dashboard content. A second, larger robot image is layered behind the welcome/header area. Wallet, notifications, service buttons and history remain foregrounded in high-contrast panels.
+5. The service catalogue remains a two-column grid at narrow phone widths so buttons do not collapse into a long one-column stack or become hidden by the previous narrow-screen override.
+
+Not represented as completed: Genflo task execution and automatic result delivery. Genflo's published API requires a model-specific request and publicly fetchable image/video URLs; the current customer media flow still uploads to private storage and creates payment/manual-fulfilment orders. A key being saved is not proof that Clothes Changer, face swap, kissing-image, text-to-image or image-to-video generation is actually running. No unverified task model, price, or output is fabricated. Clothing edits keep people fully clothed.
+
+No deployment performed. This source revision requires iPhone and Android device testing before production use.

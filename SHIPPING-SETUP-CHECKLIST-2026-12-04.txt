@@ -1,0 +1,25 @@
+ALL ADS MANAGER — SHIPPING SETUP CHECKLIST (2026-12-04)
+
+The shipping code is present in this ZIP. A ZIP cannot add Netlify environment variables or apply Supabase SQL to the live project.
+
+NETLIFY FUNCTION ENVIRONMENT
+- SUPABASE_URL — project URL for the same Supabase project that hosts the app's customer/admin data.
+- SUPABASE_SERVICE_ROLE_KEY — server-only Supabase service role key (or supported sb_secret_ key). Never expose this value in browser code.
+- PAYSTACK_SECRET_KEY — live sk_live_ key required only for customer-paid shipment creation. Admin Dashboard Two creation is free.
+- GMAIL_USER and GMAIL_APP_PASSWORD — required for shipment emails and the scheduled inbound reply synchronizer.
+
+SUPABASE MIGRATIONS (CHECK HISTORY, THEN APPLY MISSING ONES IN ORDER)
+1. 20261204080000_private_shipping_portals.sql
+2. 20261204120000_shipping_payment_and_admin_create.sql
+3. 20261204130000_shipping_email_inbox.sql
+
+WHY THE CURRENT PORTAL CAN SAY “NOT CONFIGURED”
+- Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in Netlify Functions causes the server to reject shipment requests before it reaches the database.
+- Missing shipping tables/migrations causes a database relation/schema error after the server connects.
+- Missing live PAYSTACK_SECRET_KEY blocks paid customer shipment creation only; it does not block free administrator creation.
+- Missing Gmail credentials blocks email send/sync only; it does not block shipment registration.
+
+The source checks in this ZIP do not reveal or validate the user's private Netlify environment variables, Supabase migration history, live Paystack account, or Gmail login. Verify those after deployment using the Admin Dashboard and controlled test accounts.
+
+TRACKING PRIVACY
+- Each shipment's public URL contains a random 192-bit token. The tracking code is shown as an identifier but cannot be used by itself to query shipment details. Keep the unique tracking URL private and share it only with the intended recipient.

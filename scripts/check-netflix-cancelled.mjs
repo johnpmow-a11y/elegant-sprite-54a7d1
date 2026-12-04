@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+const html = read('../public/index.html');
+const payment = read('../netlify/functions/paystack-service-create.mjs');
+const funding = read('../public/funding-overrides.js');
+assert.match(html, /function serviceForm\(service\)\{if\(!guard\(\)\)return;if\(service==='Netflix Login'\)return toast\('This product has been discontinued\.'\)/);
+assert.doesNotMatch(html, /Netflix Phone\/Laptop Login Orders/);
+assert.doesNotMatch(html, /const platforms=\[[^\]]*'Netflix'/);
+assert.match(payment, /if\(service==='Netflix Login'\)return json\(410/);
+assert.doesNotMatch(payment, /expected=7100/);
+assert.match(funding, /if\(data\.service==='Netflix Login'\)return toast\('This product has been discontinued\.'\)/);
+console.log('Cancelled Netflix product is blocked in customer UI, checkout API and funding override.');

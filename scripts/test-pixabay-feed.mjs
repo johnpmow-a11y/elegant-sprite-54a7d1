@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { handler } from '../netlify/functions/social-video-discovery.mjs';
+process.env.PIXABAY_API_KEY='mock-pixabay-key';
+const calls=[];
+globalThis.fetch=async url=>{
+ const u=new URL(String(url));calls.push(u);
+ assert.equal(u.hostname,'pixabay.com');
+ return new Response(JSON.stringify({total:9,totalHits:9,hits:[{id:123456,user:'PixabayCreator',tags:'Nigerian comedy, funny skit',duration:45,videos:{small:{url:'https://cdn.pixabay.com/video/2026/01/01/123456_small.mp4',thumbnail:'https://cdn.pixabay.com/video/2026/01/01/123456_small.jpg'},tiny:{url:'https://cdn.pixabay.com/video/2026/01/01/123456_tiny.mp4'}}}]}),{status:200,headers:{'Content-Type':'application/json'}});
+};
+const result=await handler({httpMethod:'GET',queryStringParameters:{mode:'feed',category:'nigerian_comedy',limit:'8',page:'1'}});
+assert.equal(result.statusCode,200);
+const body=JSON.parse(result.body);
+assert.equal(body.providers[0].name,'Pixabay');
+assert.equal(body.providers[0].available,true);
+assert.equal(body.items[0].id,'pixabay:123456');
+assert.equal(body.items[0].source,'Pixabay');
+assert.match(body.items[0].videoUrl,/\.mp4$/);
+assert.equal(body.items[0].videoUrl,'https://cdn.pixabay.com/video/2026/01/01/123456_small.mp4');
+assert.ok(!body.items[0].embedUrl);
+assert.equal(calls.length,1);
+assert.equal(calls[0].searchParams.get('key'),'mock-pixabay-key');
+assert.equal(calls[0].searchParams.get('order'),'latest');
+assert.equal(calls[0].searchParams.get('safesearch'),'true');
+assert.equal(calls[0].searchParams.get('q'),'Nigerian comedy skit');
+assert.match(result.headers['Cache-Control'],/s-maxage=86400/);
+console.log('Pixabay-only video discovery, latest ordering, safe search, small MP4 rendition and category query passed.');

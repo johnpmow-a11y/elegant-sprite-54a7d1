@@ -1,0 +1,488 @@
+ALL ADS MANAGER — MASTER CORRECTION TRACKER
+Source of truth: All_Ads_Manager_Master_Corrections.xlsx (68 requirements) plus later explicit user instructions.
+Source baseline: latest agreed All-Ads-Manager-Fly-Deploy.zip, extracted before corrections.
+Delivery rule: do not deploy and do not create/send an interim ZIP. User deploys. One final corrected ZIP only after the remaining requirements and checks are complete and the user asks for it.
+
+STATUS KEY
+[IMPLEMENTED IN SOURCE] Code/UI/SQL source changed; not proof of live production success.
+[PARTIAL] Some code is present; another part/configuration/verification is outstanding.
+[PENDING CONFIG] Requires provider credentials, supplier price confirmation, or Supabase/Netlify setup.
+[PENDING QA] Requires real iPhone/Android/device or production integration test.
+[BLOCKED] Not included for safety or missing confirmed provider information.
+
+MASTER REQUIREMENTS — ALL 68 ITEMS
+
+01. Project identity — [IMPLEMENTED IN SOURCE]
+Use All Ads Manager / ADS naming throughout; polished mobile-app experience, never “demo”.
+
+02. Final ZIP / deployment — [NOT READY BY DESIGN]
+Start from the latest agreed source. Deliver one corrected deployable ZIP only after all corrections are complete and the user explicitly asks. User deploys; no deployment from here.
+
+03. No unnecessary deploys — [ONGOING HARD RULE]
+No Netlify deploys or interim ZIPs while requirements/corrections are still being gathered.
+
+04. Customer bottom navigation — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Home, Status, central Post (+), Inbox/Chat, Profile. Tools remains a separate service-dashboard button.
+
+05. Navigation stability — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+No shifting, shaking, overlap, covered controls or oversized icons; normal icon sizes; back navigation uses an arrow icon.
+
+06. Responsiveness — [PARTIAL; PERFORMANCE QA PENDING]
+Cached wallet balance is displayed immediately and refreshed in the background. Other actions have loading/error states. The under-one-second target still requires real-device/network profiling; it is not claimed as verified.
+
+07. Full-screen home feed — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Vertical full-screen feed, one photo/video per viewport, autoplay, swipe/scroll to next, pull-to-refresh.
+
+08. Feed controls — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Heart, comment/message and share icons inside media on the right for both customer posts and Pixabay discovery videos; external-video likes/comments persist in Supabase. No “Like”/“Comment” labels or external bottom controls.
+
+09. Feed sources — [PARTIAL; LIVE SOURCE QA PENDING]
+Dailymotion and YouTube-key-dependent feed sources are removed. The feed uses Pixabay-only discovery for Nigerian comedy, African comedy, worldwide short films, AI videos and Addictive Drama; no Dailymotion/YouTube feed dependency is present. Comedy/AI-video quality and the no-external-navigation behavior still need device/live-feed verification.
+
+10. Profile layout — [IMPLEMENTED IN SOURCE; SUPABASE MIGRATION PENDING]
+Profile IDs are converted to 11-digit phone-shaped app IDs beginning 0803; followers/following/likes appear in the profile box; bio is at the bottom. Previous numeric IDs remain searchable as legacy aliases.
+
+11. Other-user profiles — [IMPLEMENTED IN SOURCE]
+Other customers’ profiles are read-only; edit controls are not shown.
+
+12. People search — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Search icon is inside the search box. Search can find names/profile IDs even when the person is not already a friend.
+
+13. Post/Status creation — [PARTIAL; DEVICE QA PENDING]
+Caption, sound picker, text/effects and camera flows are present. Audius and Internet Archive are searched together with licence filtering and attribution. Full crop/effect workflow must still be checked on iPhone and Android before calling complete.
+
+14. Post publishing — [IMPLEMENTED IN SOURCE; SUPABASE QA PENDING]
+Customer posts are published without waiting for admin approval. Verify against the live Supabase policies before production sign-off.
+
+15. Status viewer — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Pagination supports more than 50 statuses. Image, text and video statuses auto-advance after 15 seconds. Gallery videos longer than 15 seconds are accepted; preview and Status playback stop at 15 seconds. Camera Status recording stops automatically at 15 seconds. Viewed/unviewed rings use separate green styles.
+
+16. Community groups — [IMPLEMENTED IN SOURCE; SUPABASE MIGRATION PENDING]
+Platform-managed All Ads Manager community/manager groups and automatic membership provisioning are removed. Customer-owned group records/memberships are preserved; generic “Group” labels replace “Community”. No separate group-invitation table/flow was found in this source, so invitation behavior is not verified.
+
+17. Full-screen chat — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Chat and chat-info take over the screen; back arrow only; dashboard panels, bottom navigation and floating overlays are hidden. All Ads Manager styling is used rather than WhatsApp colours.
+
+18. Chat text selection — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Chat text selection is suppressed to reduce accidental blue copy/select pop-ups.
+
+19. Chat composer — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Mic and send arrow are inside the composer; keyboard is not forced open; send remains manual.
+
+20. Voice notes — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Hold/tap mic to record, release to stop, then preview/cancel; user sends only by tapping the send arrow.
+
+21. Message states and typing — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+One red tick for sent, two blue ticks for read; typing updates are sent to recipients even when they are outside the open chat.
+
+22. Long-press actions — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+About two-second long press exposes copy/delete/edit/reaction actions. Editing is time-limited without displaying a “15 min edit” label.
+
+23. Chat media and missed calls — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Images open full-screen; missed calls appear inside the conversation with time.
+
+24. Calling stack — [SOURCE VERIFIED; REAL-DEVICE QA PENDING]
+No LiveKit SDK/runtime or LiveKit credentials are used. Calls use native WebRTC RTCPeerConnection with Supabase signaling through aam_call_signal_events (aam_call_signals is not the expected table). Legacy migration filenames containing “livekit” are historical table-creation names only; the current runtime is not LiveKit.
+
+25. Call UI — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Full-screen camera, in-call controls, participant swap/resize, red hang-up and green answer controls.
+
+26. Incoming call alerts — [PARTIAL; DEVICE/PUSH QA PENDING]
+Foreground call overlay/ringing and push notification code are present. Screen-off/background sound depends on browser/OS push permission and notification settings; test on installed iOS and Android devices before claiming reliable audible ringing.
+
+27. TURN — [PARTIAL; CONFIGURATION PENDING]
+The app uses the no-cost Metered TURN path when configured, with STUN fallback. Metered app name/API key must be present in Netlify; no paid TURN service is added. Calls may be less reliable behind restrictive NAT until free TURN is configured and tested.
+
+28. Animated call avatar — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Photo avatar path uses local face, pose and hand landmark tracking, with head/body/hand animation. Add Avatar and male/female body-style controls are present. The old avatar prototype and its third-party notice are removed; only the MediaPipe/Three.js path remains. Real camera performance and tracking quality still need device tests.
+
+29. Voice changer — [IMPLEMENTED IN SOURCE; DEVICE AUDIO QA PENDING]
+Male/female voice modes are wired into the WebRTC call microphone path using local formant-correction/pitch processing. The controller restores the original microphone on reset/end. Audio quality must be tested on two real devices; do not claim studio-quality transformation.
+
+30. Web push — [PARTIAL; DEPLOYMENT CONFIG PENDING]
+VAPID/service-worker push path is present. User confirms VAPID keys have already been added in Netlify; do not ask the user to add them again. Verify key validity, browser permission, iOS installed-PWA behavior, background delivery and sound on real devices.
+
+31. Wallet balance — [IMPLEMENTED IN SOURCE; LIVE SUPABASE QA PENDING]
+Dashboard shows cached available balance immediately and refreshes from the server in the background rather than remaining on “Loading”. Confirm actual balance against live wallet_balances on device.
+
+32. Paystack fee and minimum — [IMPLEMENTED IN SOURCE; LIVE PAYMENT QA PENDING]
+Flat ₦50 fee and minimum ₦100 Money Coin purchase are enforced in the payment source/migration. No live payment was made during development checks.
+
+33. Signup coins — [IMPLEMENTED IN SOURCE; SUPABASE MIGRATION PENDING]
+New social signups receive exactly 10 Free Coins; existing customer balances are not reduced. Free Coins cannot pay for promotions.
+
+34. Money Coins / admin calls — [IMPLEMENTED IN SOURCE; DEVICE QA PENDING]
+Money Coins are used for promotions and the call-picture feature. Admin calls are free.
+
+35. Call picture overlay price — [IMPLEMENTED IN SOURCE; SUPABASE QA PENDING]
+Call picture/avatar overlay costs 1,500 Money Coins per call. Verify the wallet debit and admin-call exemption on live Supabase.
+
+36. SMS provider separation — [IMPLEMENTED IN SOURCE; LIVE QA PENDING]
+SMS 1 remains NexOTP. SMS 2 is DanSMS with separate order table, endpoints and wallet functions. Retroster SMS was requested later and remains a separate pending provider until its API documentation/prices are confirmed.
+
+37. DanSMS API connection — [IMPLEMENTED IN SOURCE; NOT LIVE-TESTED]
+Uses https://api.dansms.com/api/v1/handler; key remains server-side as DANSMS_API_KEY. No live supplier calls were made in mock tests.
+
+38. DanSMS response parsing — [IMPLEMENTED IN SOURCE; MOCK-TESTED]
+Plain-text success/error responses and wrapped error strings are parsed before treating responses as successful.
+
+39. DanSMS provider errors — [IMPLEMENTED IN SOURCE; MOCK-TESTED]
+BAD_KEY, BAD_ACTION, BAD_SERVICE, BAD_STATUS, NO_BALANCE, NO_NUMBERS, NO_ACTIVATION, ACCESS_DISABLED, TOO_MANY_REQUESTS, ERROR_SQL and ERROR_PROVIDER have explicit mappings.
+
+40. DanSMS rate limiting — [IMPLEMENTED IN SOURCE; SUPABASE MIGRATION PENDING]
+Global provider API calls are capped at 60 per minute by an atomic Supabase rate-limit RPC. Per-order getStatus checks are blocked if less than three seconds apart. No automatic faster polling is used.
+
+41. DanSMS Telegram activation — [PARTIAL; PRICE GATE BLOCKS CUSTOMER PURCHASE]
+Generic getNumber(service=tg), getStatus and save-OTP-then-setStatus(6) flow is supported. Telegram is not customer-orderable until a confirmed Naira supplier base price is configured; no FX rate is guessed.
+
+42. DanSMS cancellation — [IMPLEMENTED SAFELY]
+Customer cancellation remains disabled until DanSMS cancellation status semantics are confirmed.
+
+43. DanSMS no-sandbox rule — [OBSERVED]
+No live supplier calls were made during development. Mock tests only; real calls can consume provider balance.
+
+44. DanSMS existing price plus markup — [PARTIAL]
+Confirmed fixed WhatsApp country prices below include +₦500. Generic services remain disabled unless a valid Naira base price is explicitly configured.
+
+45. DanSMS fixed WhatsApp prices — [IMPLEMENTED IN SOURCE; NOT LIVE-TESTED]
+US ₦6,300; Canada ₦7,500; UK ₦6,500; Germany ₦17,000; Italy ₦10,000; Denmark ₦16,200.
+
+46. DanSMS generic service pricing — [PENDING PRICE CONFIRMATION]
+Use confirmed supplier base price plus ₦500. No guessed currency conversion or invented FX. Telegram and other unpriced services remain unavailable to customers.
+
+47. DanSMS wallet safety — [IMPLEMENTED IN SOURCE; DATABASE/CONCURRENCY REVIEW PENDING]
+Atomic wallet reserve/refund functions, idempotent refund references and held-funds behavior for ambiguous supplier outcomes are present. Verify the functions against the actual project schema and test concurrent orders before production sign-off.
+
+48. NexOTP pricing — [PRESERVED IN SOURCE; REGRESSION QA PENDING]
+USA +₦1,900; Canada +₦1,500; UK +₦1,950; other countries +₦1,950. Customer UI shows final Naira price only.
+
+49. NexOTP separation — [IMPLEMENTED IN SOURCE; REGRESSION QA PENDING]
+Existing NexOTP flow remains separate from DanSMS SMS 2.
+
+50. NexOTP wallet — [IMPLEMENTED IN SOURCE; REGRESSION QA PENDING]
+Separate NexOTP reserve/refund flow retained; verify duplicate-charge/refund behavior on live Supabase.
+
+51. Temporary email — [IMPLEMENTED IN SOURCE; SUPABASE MIGRATION PENDING]
+Customer price is supplier cost plus ₦1,400. The latest migration 20261129110000_shadowotp_email_markup_1400.sql sets the order RPC markup to ₦1,400. Apply/verify the migration in the live Supabase project before production purchases.
+
+52. Netflix label and price — [IMPLEMENTED IN SOURCE]
+Customer label is exactly “Netflix Phone/Laptop Login (1 Month)” and the customer price is fixed at ₦7,100.
+
+53. RediProfiles pricing — [IMPLEMENTED IN SOURCE; LIVE CATALOGUE QA PENDING]
+Social-media accounts and VPN products add ₦700 to supplier price. Email accounts receive no markup.
+
+54. DanSMS social accounts/VPN — [PENDING PROVIDER PRODUCT API]
+Agreed markup is +₦500. Product endpoints/catalogue and delivery flow are not implemented because a verified DanSMS product API contract is not available in the source.
+
+55. Combined platform catalogue — [PARTIAL]
+Social Media Accounts page merges RediProfiles and 247Boostr products with one customer catalogue per platform. DanSMS products are not yet merged; add them only after a verified product API is supplied. VPN has a separate customer page.
+
+56. DanSMS eSIM and Netflix categories — [PARTIAL]
+Netflix is a separate service with fixed label/price. eSIM is not customer-orderable because no verified eSIM catalogue/order API and price are present. Do not mix eSIM into SMS, social accounts or VPN.
+
+57. Clothes Remover — [BLOCKED BY SAFETY]
+A tool that undresses real people is not included. The safe Clothes Changer tool is available instead; it requires the person to remain fully clothed.
+
+58. Swap Face — [IMPLEMENTED ORDER FLOW; MANUAL FULFILMENT]
+₦3,950, no “AI” label. Requires two uploaded photos and customer consent attestation; non-deceptive/non-intimate use only. Admin must manually create/upload the result.
+
+59. Clothes Changer — [IMPLEMENTED ORDER FLOW; MANUAL FULFILMENT]
+₦800, no “AI” label. One uploaded photo and instructions; clothing replacement only, no nudity/undressing. Admin manually fulfills.
+
+60. Text to Image — [IMPLEMENTED ORDER FLOW; MANUAL FULFILMENT]
+₦300 per image, no “AI” label. One image per order; text prompt required; admin manually uploads the result.
+
+61. Image to Video — [IMPLEMENTED ORDER FLOW; MANUAL FULFILMENT]
+₦10,000, no “AI” label. One uploaded photo and video instruction; admin manually uploads the finished video.
+
+62. Kissing Image — [IMPLEMENTED ORDER FLOW; MANUAL FULFILMENT]
+₦500, no “AI” label. Requires two uploaded photos and confirmation that both people are consenting adults; non-explicit romantic output only. Admin manually fulfills.
+
+63. Supabase schema verification — [PENDING LIVE PROJECT REVIEW]
+The complete migration inventory is provided in SUPABASE_MIGRATIONS_ORDER.txt. New migrations/functions still need to be compared against the actual project's tables, columns, constraints, RLS, RPC signatures and token types before production sign-off. User confirms VAPID keys are already set in Netlify.
+
+64. DanSMS wallet migration — [PENDING LIVE PROJECT REVIEW]
+Verify customers, customer_sessions, wallet_balances and wallet_transactions schemas, atomic reserve/refund behavior, idempotency and concurrency in the actual Supabase project.
+
+65. Environment variables — [PARTIAL; NETLIFY CONFIG NOT VERIFIED]
+Provider keys remain server-side. Verify DANSMS_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, Paystack settings and Metered free TURN variables in Netlify. User confirms VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are already configured in Netlify; validate at deployment/device test time without asking the user to add them again. Never expose secrets in browser code or chat.
+
+66. Automated checks — [PARTIAL; FULL SUITE STILL REQUIRED]
+Mock tests now cover 247Boostr catalogue/pricing/orders/refunds/partial refunds, DanSMS provider errors/rate limits/status retry, media tool prices/consent/result delivery, profile IDs/stats, status timing, WebRTC stack, group cleanup, feed sources and external-video likes/comments. Run the complete project syntax/build/test suite before final packaging. No live supplier/payment calls were made.
+
+67. Device checks — [PENDING]
+Test iPhone and Android layout, scrolling, camera, audio, chat, push notifications, wallet, account/growth/number purchases and media result delivery.
+
+68. Final handover — [READY WITH EXPLICIT LIMITATIONS]
+User requested the ZIP. This handover contains the current source-level corrections and passing automated checks, but is NOT a claim that all provider integrations, migrations or device tests are complete. Outstanding items are explicitly listed in FINAL_HANDOVER_LIMITATIONS.txt.
+
+LATER USER ADDITIONS — 247BOOSTR SUPPLIER 2 / INDIVIDUAL NUMBER 3
+
+247Boostr integration — [IMPLEMENTED IN SOURCE; LIVE API QA PENDING]
+Server-side API integration covers Account Marketplace (mp_categories/mp_items/mp_buy/mp_purchases), Social Media Growth (services/order/status/orders), and Virtual Numbers (vn_countries/vn_services/vn_prices/vn_buy/vn_rent_info/vn_rent/vn_status/vn_cancel/vn_extend/vn_set_auto_renew/vn_orders). API key stays server-side. Customer catalogue handles partial supplier outages and out-of-stock items; customer wallet reserve/refund and order history/status are implemented. Supplier wallet must be funded separately. No live API call was made during mock tests.
+
+247Boostr account additions — per account, on top of live supplier price:
+- Instagram +₦2,500
+- TikTok +₦3,800
+- YouTube +₦3,800
+- Facebook +₦4,500
+- X/Twitter +₦3,500
+- Gmail +₦1,000
+- Outlook +₦1,000
+- Telegram +₦1,000
+- Unlisted marketplace account categories and Supplier 2 VPN listings are withheld from customer purchase until their retail markups are explicitly approved. No default markup is guessed. This rule is enforced in both catalogue output and the purchase endpoint.
+
+247Boostr Social Media Growth additions — fixed fee once per order, added to supplier rate × quantity:
+- Instagram +₦800
+- TikTok +₦1,000
+- YouTube +₦1,000
+- Facebook +₦2,000
+- X/Twitter +₦1,100
+- Other growth services +₦500
+
+Individual Number 1 remains NexOTP; Individual Number 2 remains DanSMS; Individual Number 3 is 247Boostr — +₦4,200 per activation or rental number, on top of live supplier price. (Supersedes the earlier +₦2,000 note.) The three options are separate customer-facing buttons. Rental durations are loaded from supplier availability. Out-of-stock/unconfirmed stock cannot be purchased and returns when supplier catalogue confirms stock.
+
+247Boostr partial growth orders reconcile actual supplier charge and refund unused supplier cost to customer wallet. Definitive failures refund; uncertain supplier outcomes remain pending for reconciliation rather than risking a duplicate purchase/refund.
+
+LATER USER ADDITIONS — RETROSTER SMS
+Retroster SMS is a separate provider request. It is not connected or advertised until a verified API document, exact service list, supported country IDs, Naira supplier prices and cancellation/status rules are available. Do not guess or reuse DanSMS/NexOTP credentials.
+
+SUPABASE / DEPLOYMENT NOTES
+- Full SQL inventory: SUPABASE_MIGRATIONS_ORDER.txt.
+- Apply only missing migrations after checking the actual Supabase migration history; do not reset or rerun applied SQL.
+- Do not apply 20261113_wallet_withdrawals.sql.
+- 20261128195000_aam_tools_webauthn.sql is required for the Tools biometric gate; apply only if its two tables are absent from Supabase. The app source does not execute SQL automatically.
+- New migrations in this pass include 247Boostr customer orders, DanSMS wallet/status/rate-limit safeguards, 10 Free Coins, ₦50 Paystack fee/₦100 minimum, Shadow OTP email supplier cost +₦1,400, 247Boostr partial refunds, phone-shaped profile IDs, platform community-group cleanup and DanSMS global rate limiting.
+- Some historical migration filenames use date-only duplicate prefixes; this legacy set is maintained for SQL Editor/manual project history and is not claimed to be ready for `supabase db push` without version normalization.
+
+TESTING RULE
+Automated mock tests are not production tests. Source JavaScript syntax and 14 inline HTML script blocks passed checks; all 26 focused check/test scripts passed on 2026-11-28 after the latest pricing guard correction. Do not claim live Paystack, DanSMS, NexOTP, 247Boostr, WebRTC, push, avatar or device success until the relevant live configuration and real-device checks have been performed. No live supplier calls or deployments were made during this correction pass.
+
+ADDITIONAL RETAINED PROJECT REQUIREMENTS OUTSIDE THE 68-ROW MASTER SHEET
+
+- Dashboard robot graphic: [IMPLEMENTED IN SOURCE] Robot holding a spanner/wrench with Instagram, TikTok, YouTube, Facebook and X logos orbiting around it; displayed in the dashboard hero.
+- Professional Working Pictures: [IMPLEMENTED IN SOURCE; DEVICE/PRODUCTION QA PENDING] Admin can upload multiple pictures in batches; customer gallery shows each published picture; fixed customer price ₦14,100 per picture.
+- Consignment Box Video: [IMPLEMENTED IN SOURCE; DEVICE/PRODUCTION QA PENDING] Customer submits required consignment details/photo; admin queue handles video fulfilment; customer can view job history.
+- Car Key Designs: [PARTIAL; WEBAUTHN MIGRATION PENDING] Separate Tools service dashboard entry; biometric/passkey gate uses server-verified WebAuthn source. Its migration remains pending and must not be applied until authorized.
+- Social Creator: [IMPLEMENTED IN SOURCE; SUPABASE/DEVICE QA PENDING] Admin can publish social pictures/videos, manage creator display name/follower count, and moderate posts/comments.
+- Other existing service pages retained: [SOURCE RETAINED] Gift cards, Facebook Page/Ads, TikTok Ads/funding, Snapchat campaigns, WhatsApp Ads, Zangi Ads, Locker Card, International Gift Delivery, pizza delivery/tracking and customer support.
+- Customer-facing supplier names remain generic Account Supplier 1/2. Supplier names and API keys are not exposed to customers.
+
+
+LATEST USER REQUIREMENTS / HANDOVER NOTES
+
+- Status duration is 15 seconds (supersedes 12 seconds and earlier values). Gallery videos longer than 15 seconds must be accepted; the preview and Status player stop at 15 seconds. Status camera recording auto-stops at 15 seconds.
+- Shadow OTP temporary email markup is supplier cost + ₦1,400 (supersedes prior fixed-price/₦800 and ₦1,200 notes). Latest migration is 20261129110000_shadowotp_email_markup_1400.sql.
+- AI voice notes: 7 distinct AI male voices and 7 distinct AI female voices (14 total); genuine conversion, preview/cancel/manual send; latest customer price is 800 purchased Money Coins only after manual send; free coins are excluded; admin-to-customer conversion is free to customer; normal voice notes free. Customer conversion lifecycle and admin workflow are implemented in source; live provider gender metadata and provider conversion remain unverified.
+- User confirms VAPID keys are already configured in Netlify. Do not ask for them again. Real Android/iPhone delivery still requires device testing.
+- Call avatar must retain Crown and Hood accessories.
+- User requests final ZIP now, no deployment. This ZIP is the latest corrected source handover; see FINAL_HANDOVER_LIMITATIONS.txt for incomplete items.
+
+GENFLO API KEY MANAGER — 2026-11-29
+- Added an administrator dashboard entry for Genflo API Manager.
+- Added official Genflo account link, secure masked-key status, replacement-key input, and Save & Test flow.
+- Netlify function validates the active administrator session, checks the submitted key using a GET task-status request (not a billable generation POST), then upserts the key into the private Supabase provider-key table.
+- Saved dashboard key takes precedence over legacy GENFLO_API_KEY environment configuration, so future key changes do not require editing Netlify or redeploying.
+- Added one-time SQL migration and deployment instructions. Run only if the provider-key table is not already present.
+- Verification performed: Node syntax checks for the Netlify function and inline app JavaScript; mocked GET empty-state and POST save flow; confirmed status-check GET and database upsert paths.
+- Scope boundary: this is the secure key-management control. Customer image/video generation endpoints are not present in this source archive, so customer-facing Genflo task creation/model wiring remains a separate implementation task.
+
+VOICECHANGE KEY MANAGER — 2026-11-29 CONTINUATION
+- Added `netlify/functions/voicechange-settings.mjs` as a separate administrator-only key manager. It authenticates the current admin session, verifies a submitted key against VoiceChange `/api/v1/me`, loads `/api/v1/voices`, and stores the key in `aam_provider_api_keys` under provider `voicechange` (separate from `genflo`).
+- Added Admin Dashboard → Voice Note Settings with masked key hint, replace-key flow, live balance/held-credit display, and available voice count. It never returns the API key to the browser.
+- Key changes use the existing private provider-key table; no additional SQL migration is required if the existing Genflo provider-key table migration has already been applied. No Netlify environment variable is needed for the VoiceChange key.
+- Added `scripts/test-voicechange-settings.mjs`. Mocked tests passed for admin session validation, `/me` verification, private upsert, balance refresh, voice count, and non-disclosure of the key.
+- Historical note superseded by the 2026-11-29 Voice Changer customer lifecycle and historical Naira migrations below, now superseded by the 800 Money Coins correction. The provider key manager remains the secure admin connection page; conversion, preview, manual-send billing, and admin free-to-customer workflow are now in source, subject to live provider and Supabase verification.
+- Latest catalogue correction: two separate generic customer-facing sections (Catalogue 1 and Catalogue 2), each with one button per platform/account category actually available in that catalogue. Same platform can appear in both sections; product IDs, stock, prices, purchase endpoints and fulfilment remain separate. Supplier names are hidden from customers. `BOOSTR247_API_KEY` remains server-side. No JavaFlow/JavaFlow-labelled control was found in public or Netlify function source.
+
+
+LATEST ACCOUNT CATALOGUE PRIVACY / SEPARATION CORRECTION — 2026-11-29
+- Removed the combined customer product list. Account products are held in separate catalogue collections and routed to their matching purchase/order functions.
+- The customer screen shows generic Catalogue 1 and Catalogue 2 sections. Each section dynamically creates its own platform buttons from the live catalogue; examples include Instagram Accounts, TikTok Accounts, Facebook Accounts, X/Twitter Accounts, YouTube Accounts, Gmail Accounts and other returned categories.
+- The selected catalogue is retained through filtering and purchase routing. Orders are fetched from their own endpoints and normalized only for the shared order-history display.
+- Removed supplier-name references from customer-facing account catalogue status/error messages and order errors. Supplier IDs, API domains and credentials remain server-side/internal.
+- Added `scripts/check-account-catalogue-separation.mjs`; updated VPN separation test to assert separate account arrays.
+- Full local check run: 32 project scripts passed; 99 Netlify function module syntax checks passed; executable inline HTML JavaScript checks are recorded in HANDOVER_CHECKS_2026-11-29.txt. No live supplier calls or deployment were made.
+
+LATEST SECURITY / CATALOGUE FOLLOW-UP — 2026-11-29
+- The read-only account catalogue endpoint now requires a valid active customer or admin session. The customer app, admin dashboard and Admin Wallet pass their own session tokens. Added `scripts/test-rediprofiles-catalogue-auth.mjs` for unauthenticated/customer/admin cases.
+- Customer-facing account catalogue and purchase errors use generic wording; supplier identity remains internal.
+- Do not conflate the separately documented DS SMS HUB Social Logs API with the existing account providers or the SMS-only DanSMS integration. No DS SMS HUB endpoint has been wired into this project.
+
+- Account catalogue display strings are sanitized to remove provider names even if a supplier includes its name in a product title, category, description, or order service name. Dynamic category buttons encode supplier category strings safely before placing them in button actions.
+
+2026-11-29 IMPLEMENTATION UPDATE
+- Added Shadow OTP SMS verification-number catalogue and purchase/status endpoints, using documented supplier actions getCountries/getServices/getNumber/getStatus/setStatus. Kept the existing Temporary Email feature intact. Added live supplier price parsing, PKR→NGN conversion, country/service markup calculation, wallet reservation, refund handling for confirmed supplier failures/cancellations, customer orders UI and admin order visibility.
+- Added Shadow OTP SMS database migration 20261129150000_shadowotp_sms_numbers.sql.
+- Added Voice Changer customer endpoint, secure provider-key retrieval, customer chat conversion and polling, private output storage, preview and manual send. Added an atomic purchased-Money-Coin charge of 800 only when the converted note is sent. Added profile Settings entry and chat composer entry. Only provider voices with explicit male/female metadata are presented; the interface requires 7 verified voices in each category and does not invent labels.
+- Added migrations 20261129160000_voicechange_customer_chat.sql and 20261129170000_voicechange_audio_mime_support.sql.
+- Added test-shadowotp-sms-catalog.mjs and test-voicechange-customer.mjs.
+- Remaining production verification: apply migrations on Supabase; validate supplier/provider keys and pricing conversion; test live supplier orders, voice conversion and wallet charging; test on physical iPhone and Android. Admin voice conversion exemption and several previously recorded app-wide requirements still require a full end-to-end audit; do not certify the whole app as production-perfect from static checks alone.
+
+
+Historical erroneous follow-up: migration 20261129220000_voicechange_naira80_settings.sql briefly changed billing to Naira. It is superseded by 20261129230000_voicechange_800_money_coins.sql, which restores 800 purchased Money Coins on manual send and excludes free coins. Customer voice selection is now surfaced in customer Settings and saved to the customer preference record, applying across chats and devices; turning the setting off keeps normal voice notes free. Admins also have a free convert-preview-send voice-note workflow in each private customer message screen, using the same verified 7 male / 7 female voice list. A converted recording is previewed before the second manual send tap. Do not treat this as live-provider/device verified until a real VoiceChange key, Supabase migration, and real chat tests have passed.
+
+
+2026-11-29 DASHBOARD / BLACK UI / VOICE SETTINGS FOLLOW-UP
+- Preserved both existing dashboard robot image elements and enlarged each to half-screen width / large hero height. The dashboard stage now grows with content and scrolls instead of clipping the profile, wallet and buttons.
+- Added a final edge-to-edge black presentation layer for the dashboard, profile, Settings, chat, chat info, Tools, admin surfaces, entry surfaces, and bottom navigation docks. Removed colored dashboard-stage backgrounds and white chat surfaces.
+- Customer Settings includes Voice Changer enable/disable, gender selection, saved default voice, fixed sample sentence, preview button and audio player. Added server-side TTS sample generation and private per-voice caching. Previewing does not debit the customer ADS wallet; the first sample generation consumes provider account credits, and cached replays do not create another job.
+- Confirmed the 800 purchased Money Coins customer send path in migration `20261129230000_voicechange_800_money_coins.sql`; ordinary voice notes stay free and free coins cannot be used. Admin-to-customer conversion uses its own free-send RPC and customer wallet is not charged. Provider account credits may still be used.
+- Added `20261129210000_voicechange_sample_previews.sql` for private sample-cache records.
+- Static/mock checks added for dashboard black full-screen styling and sample-preview caching. Live VoiceChange key, provider gender metadata, Supabase migration application, and physical iPhone/Android display/audio checks remain unverified.
+- Server-side Voice Changer now verifies every selected preview/conversion voice ID against the authenticated provider catalogue and requires at least seven explicitly gender-labelled voices per gender before starting a job. Client-side labels alone cannot authorize provider credit use.
+- Admin VoiceChange connection status now reports provider voice totals and explicit male/female metadata counts, so a connected key is not mistaken for a ready 14-voice catalogue.
+
+LATEST POST CAMERA FOLLOW-UP — 2026-11-29
+- Verified the central Post (+) dock action routes to the upload flow, which immediately opens the full-screen camera overlay on entry (no LIVE tab).
+- Added explicit 10-minute, 60-second, and 15-second video recording choices to the camera overlay. The selected duration automatically stops the recorder; manual stop and camera close clear the timer.
+- Kept Status camera recording capped at 15 seconds independently of the Post camera's selectable recording duration.
+- Added `scripts/check-post-camera-recording-options.mjs` to protect this behavior from regressions.
+- Verification: 40 project scripts passed; 104 Netlify function module syntax checks passed; `public/social.js` syntax passed; focused camera contract test passed. This is source/static verification only; iPhone and Android camera behavior still requires device QA.
+
+
+2026-12-02 CONTINUATION — AD PAYMENT TIMING + TOOLS GATE
+- Removed the advertising unlock prompt from the connected-account landing page. Connecting Facebook/Instagram, TikTok or Snapchat no longer asks for the unlock payment.
+- The unlock is requested only when the customer submits the final Ad creation step. The server still independently checks the paid 20-minute unlock for final ad-creation actions.
+- The final ad form data is saved before Paystack redirect. After verified payment, the customer can resume the saved final step. The resulting ad remains paused/disabled; All Ads Manager does not charge the advertising budget. The customer is directed to the connected platform's Ads Manager billing area to pay its advertising budget directly.
+- Platform unlock remains ₦3,000 + ₦50 Paystack fee = ₦3,050 total for 20 minutes. This is separate from Meta/TikTok/Snapchat advertising spend.
+- Replaced the WebAuthn/biometric Tools prompt with a continuous 3-second press-and-hold gate. Releasing or cancelling early cancels the hold. Bottom Tools launcher uses the same gate. Removed the obsolete biometric Netlify function; historical WebAuthn migration is marked do-not-apply.
+- Fixed malformed advertising account connection status element and restored the second dashboard robot image expected by the dashboard layout.
+- Added regression scripts for final-ad unlock timing and 3-second Tools hold. All 41 project scripts pass; Netlify function, social.js, funding-overrides.js and inline JavaScript syntax checks pass. These are local source/mock checks only; no live Paystack, platform publishing, device tests or deployment were performed.
+
+
+2026-12-03 SHADOW OTP SUPPLIER-OUTCOME SAFETY CORRECTION
+- Customer SMS-number purchase no longer treats every non-ACCESS_NUMBER response as a definitive supplier rejection. Only an explicit allowlist of documented no-issue response codes marks the order failed/refundable. Unknown, malformed, or ambiguous responses remain `supplier_pending`; the customer is told funds are held and not to retry, preventing a duplicate number purchase after an uncertain supplier success.
+- Customer temporary-email purchase now distinguishes explicit rejection from ambiguous/malformed responses. Ambiguous outcomes remain `supplier_pending` rather than using the misleading `refund_pending` status; explicit known rejection can safely enter the failed/refund RPC path.
+- Administrator temporary-email purchases use `refund_pending` for ambiguous supplier outcomes instead of marking them failed and triggering an unsafe immediate refund.
+- Added `scripts/check-shadowotp-safe-reconciliation.mjs` to protect the uncertain-outcome contract. This is local source validation only; no supplier API or live wallet/database behavior has been exercised.
+
+- RediProfiles order handling now attempts reconciliation for every non-2xx supplier response, not only 5xx/408. It refunds only explicit request rejection statuses (400/401/403/404/422) when no matching external-reference order exists. Ambiguous statuses such as 409, 429, and other gateway/server responses remain pending with the wallet debit held, preventing a duplicate supplier order plus customer refund.
+- Added `scripts/check-rediprofiles-safe-reconciliation.mjs` for the non-2xx reconciliation contract.
+
+2026-12-03 NEXOTP INCOMPLETE SUPPLIER RESPONSE SAFETY CORRECTION
+- Fixed NexOTP order creation so a successful but incomplete/malformed supplier response without an order ID is marked `supplier_pending` and never automatically refunded. The supplier may have issued an order even if its response omitted the identifier.
+- Added a request-started guard so unexpected exceptions after the supplier order request begins are reconciled as pending rather than entering the generic refund path. Definitive supplier rejections remain handled by the explicit provider-error path.
+- Added `scripts/check-nexotp-uncertain-outcome.mjs`. Local source/static regression check only; no live NexOTP or wallet/Supabase transaction was performed.
+
+2026-12-03 247BOOSTR AMBIGUOUS SUPPLIER RESPONSE SAFETY CORRECTION
+- Updated account, growth, number activation, and number rental purchase paths to refund only explicit hard supplier rejections (400, 401, 403, 404, 422). Conflicts, throttling, timeouts, unknown 4xx responses, and gateway/server failures now remain pending with the wallet reservation held for reconciliation.
+- Added `scripts/check-247boostr-uncertain-outcomes.mjs`. Local source/static regression check only; no live supplier or wallet transactions were performed.
+
+2026-12-04 DAN SMS TERMINAL ORDER POLLING GUARD
+- DanSMS order-status refresh now recognizes terminal states (cancelled/canceled/refunded/failed/expired) before claiming a poll cooldown or contacting the supplier. Terminal records are returned as terminal and are not polled again, preventing stale activations from being revived and avoiding unnecessary provider calls or duplicate refund attempts. Active waiting orders remain pollable.
+- Added `scripts/check-dansms-terminal-orders.mjs` to verify terminal-state no-poll behavior and active waiting-order polling. Focused DanSMS status, contract, and terminal-order checks passed locally. No live DanSMS, Supabase, or wallet transactions were performed.
+- Follow-up UI/order-history correction: DanSMS customer history now explicitly marks received/cancelled/refunded/failed/expired orders terminal. The active polling timer stops for all terminal outcomes, terminal orders no longer show a refresh action, and wallet charge display uses the server-calculated customer_price_ngn value. Added `scripts/check-dansms-order-history-terminal.mjs`. Focused API/UI contract test and inline JavaScript syntax check passed locally.
+
+2026-12-04 WALLET REFUND IDEMPOTENCY / SHADOW OTP TERMINAL-STATE HARDENING
+- Added additive migration `20261204010000_wallet_refund_idempotency_hardening.sql` to make RediProfiles, NexOTP and DanSMS refunds consult the immutable wallet refund-ledger reference before crediting the wallet. This prevents a second balance credit if a legacy or repaired order's refunded marker is out of sync with its ledger entry.
+- Shadow OTP SMS and temporary-email refund updates now use the same ledger-first idempotency guard. Refunds are only permitted from supplier_pending, waiting, or refund_pending states; a received/completed/failed/cancelled order cannot be credited by a later stale cancel/failure update.
+- Shadow OTP SMS and temporary-email terminal orders cannot be revived by stale supplier status updates. The email update RPC also keeps received orders from being relabelled failed/cancelled and refunded.
+- Added `scripts/check-wallet-refund-idempotency.mjs`; focused SQL contract check passed. Migration is prepared only; it has not been applied to Supabase. No live wallet balance was modified and no live supplier calls were made.
+
+
+2026-12-04 ADMIN WALLET SUPPLIER-OUTCOME HARDENING
+- Administrator NexOTP purchases with missing/malformed supplier order IDs now remain supplier_pending and are returned as reconciliation-required; they are no longer automatically marked failed/refunded.
+- Administrator RediProfiles purchase responses now reconcile all non-definitive HTTP failures, including 404/409/429 and other ambiguous responses, before considering any refund. Only explicit hard rejection statuses (400/401/403/422) enter the refund path.
+- Added migration 20261204020000_admin_wallet_supplier_state_hardening.sql. The admin wallet RPC now treats completed, failed, and refunded purchases as terminal, ignores stale cross-state updates, prevents a supplier order ID from being replaced, and retains ledger-based refund idempotency.
+- Updated the consolidated wallet setup SQL with the same guarded RPC definition. Local source and SQL contract tests are included; migration is not applied to live Supabase.
+
+2026-12-04 REDIPROFILES TERMINAL-STATE HARDENING
+- Customer RediProfiles completion RPC now locks the order and prevents stale supplier polls from changing a completed/refunded order into failed/pending before the refund function runs. Conflicting supplier order IDs are rejected.
+- Customer RediProfiles HTTP 404 responses are now treated as ambiguous and reconciled/pended rather than automatically refunded; explicit rejection allowlist is 400/401/403/422.
+- Added additive migration 20261204030000_rediprofiles_terminal_state_hardening.sql and regression check scripts/check-rediprofiles-terminal-state.mjs. Migration is not applied to live Supabase.
+
+LATEST 2026-12-04 LOCAL VERIFICATION
+- 42/42 project check scripts passed after the latest supplier wallet and RediProfiles terminal-state changes.
+- 8/8 mock integration tests passed.
+- 174/174 JavaScript/MJS files passed Node syntax checks.
+- These are local checks only. Supabase migrations are prepared but not applied; no live supplier, Paystack, or device transactions were performed.
+
+2026-12-04 PAYSTACK CALLBACK ORIGIN HARDENING
+- Added shared netlify/functions/_site-origin.mjs which builds callback origins only from Netlify DEPLOY_PRIME_URL/URL, requires HTTPS, and rejects embedded credentials.
+- Updated customer wallet, administrator wallet, direct service purchase, social coin, administrator Apple, and advertising unlock payment initialization to use the trusted configured origin instead of browser-controlled Origin/Host headers.
+- Added scripts/check-paystack-callback-origin.mjs. No live Paystack payment was initiated.
+
+2026-12-04 DIRECT SERVICE PAYSTACK RETURN VERIFICATION FIX
+- Fixed a mismatch where service checkout charged the ₦50 Government/transaction fee but the browser-return verification compared Paystack's gross amount against only the service amount. The return flow now checks amount plus recorded fee and verifies reference, NGN currency, customer, product, service-payment reference, service amount and fee metadata before marking paid.
+- Added scripts/check-service-paystack-fee-verification.mjs. No real payment was made.
+
+2026-12-04 PAYSTACK WEBHOOK METADATA VALIDATION
+- Strengthened signed Paystack webhook processing to match each payment to its recorded product/customer/reference and exact credited amount plus ₦50 fee metadata for customer wallet deposits, Admin Wallet deposits, social coins, direct service purchases, and administrator Apple purchases.
+- Strengthened the administrator Apple browser-return verifier with product, item, credited amount, fee and reference checks to match webhook validation.
+- Added scripts/check-paystack-webhook-metadata.mjs. No Paystack transaction was initiated or credited.
+
+2026-12-04 DAILY SUBSCRIPTION PAYMENT REPLACEMENT
+- Replaced the customer-facing weekly bank-transfer selector with all 1–14 daily options at ₦100/day plus ₦50 Government Charges. Customer checkout now starts a server-initialized Paystack payment and redirects to the subscription return verifier.
+- Added subscription payment table/RPCs in 20261204040000_daily_subscription_payments.sql. Activation verifies amount, fee, NGN currency, customer, reference, duration and product metadata; successful activation extends from the later of the current expiry and now, clears the locked flag, and updates both legacy expiry column names when both exist.
+- Added signed Paystack webhook subscription processing and a separate administrator extension workflow for 15–365 days with a mandatory reason and an audit row.
+- Replaced administrator weekly request display with subscription payment history and 15–365 day extension controls.
+- The migration is additive and prepared only; it has not been applied to Supabase. Production payment activation remains unverified until the migration is applied and a Paystack test transaction is completed.
+
+
+2026-12-04 PIXABAY-ONLY HOME VIDEO FEED
+- Replaced PeerTube discovery with Pixabay Videos API only. PIXABAY_API_KEY remains server-side; requests use latest ordering and safe search, prefer small MP4 renditions, filter non-MP4/live/long clips, and use 24-hour CDN caching with explicit refresh bypass.
+- Added five feed categories: Nigerian Comedy, African Comedy, World Comedy, AI Videos, and Addictive Drama. Search and pagination now carry category selection.
+- Discovery cards no longer embed third-party players or share third-party video URLs; share actions share the All Ads Manager app instead. Existing in-app like/comment/share rail remains.
+- Added 20261204050000_pixabay_feed_source.sql to switch interaction RPC validation to Pixabay IDs while preserving existing PeerTube interaction history.
+- Added mock test scripts/test-pixabay-feed.mjs. Real Pixabay availability still requires PIXABAY_API_KEY in Netlify and a deployed request.
+
+2026-12-04 SEPARATE TEXT-TO-VOICE CHAT FEATURE
+- Added a dedicated Text-to-Voice button in the chat composer, separate from voice recording and the paid Voice Changer settings.
+- Customers can enter up to 1,200 characters, choose among verified voices, generate/listen to a preview, cancel it, and manually tap Send voice message. No message is sent automatically and no Money Coins are deducted.
+- Added secure customer-owned job records, adult-confirmation checks, private audio storage, cancellation, and an atomic send RPC that prevents duplicate sending. Chat recipients receive a normal voice-note message and notification.
+- Added additive migration 20261204060000_text_to_voice_chat.sql and check scripts/check-text-to-voice.mjs. Live provider synthesis and Supabase migration remain unverified until configured/deployed.
+
+2026-12-04 FINAL CONTINUATION VERIFICATION SNAPSHOT
+- 47/47 project check scripts passed.
+- 10/10 mock integration tests passed, including daily subscription Paystack checkout and Pixabay feed discovery.
+- 185/185 JavaScript/MJS files passed Node syntax checks.
+- Inline scripts in both index.html and public/index.html passed syntax checks.
+- These are local static/mock checks only. The six new additive migrations (20261204010000 through 20261204060000) are not applied to live Supabase. No live Paystack, Pixabay, VoiceChange, supplier, WebRTC, push, or physical-device tests were performed.
+
+2026-12-04 CUSTOMER SUPPLIER REFUND CLASSIFICATION
+- NexOTP customer orders now auto-refund only explicit hard supplier rejections (HTTP 400/401/403/422). 404, rate limits, timeouts, server errors and other ambiguous outcomes stay supplier_pending with funds held for reconciliation.
+- DanSMS TOO_MANY_REQUESTS is no longer treated as a definitive no-number response; it remains pending for reconciliation. Definitive provider no-issue codes remain refundable.
+- Added scripts/check-supplier-refund-classification.mjs.
+
+2026-12-04 SUPPLIER TERMINAL-STATE REFUND PROTECTION
+- Hardened NexOTP and DanSMS refund RPCs so late failure/cancellation responses cannot refund an order after an OTP has been received or the order has completed. Refunds remain idempotent by ledger reference.
+- Hardened 247Boostr completion updates so completed, partial and refunded orders cannot be downgraded by stale supplier responses; supplier order IDs cannot be replaced.
+- NexOTP status polling now stops for terminal orders and refunds explicit supplier REJECTED/EXPIRED/FAILED/CANCELLED outcomes through the guarded RPC. DanSMS history now reports refunded only when the order actually has refunded_at.
+- Added migration 20261204070000_supplier_terminal_state_hardening.sql and scripts/check-supplier-terminal-state.mjs. Migration is not applied to live Supabase.
+
+- Added a token-validated administrator account-lock RPC for the new subscription workflow. Locking invalidates the customer's active and restricted subscription sessions; unlocking is only available through the audited 15–365 day extension flow.
+
+2026-12-04 UPDATED LOCAL VERIFICATION AFTER DAILY SUBSCRIPTION, PIXABAY, TEXT-TO-VOICE AND SUPPLIER TERMINAL-STATE WORK
+- 49/49 project check scripts passed.
+- 10/10 mock integration tests passed.
+- 187/187 JavaScript/MJS files passed Node syntax checks.
+- Inline JavaScript in both root and public index.html passed syntax checks.
+- Live Supabase migrations remain unapplied; no live supplier, Paystack, Pixabay, VoiceChange, WebRTC, push or physical-device tests were performed.
+
+2026-12-04 ADVERTISING UNLOCK WEBHOOK ACTIVATION
+- Added Paystack webhook processing for the separate ₦3,000 advertising unlock plus ₦50 Government Charges. It validates customer, attempt, platform, product, exact gross amount, currency and fee metadata, then activates the 20-minute window from Paystack's paid_at timestamp.
+- Duplicate webhook delivery cannot extend the window again; an already-paid unlock is acknowledged without another update. Browser-return verification remains available as a fallback.
+
+2026-12-04 POST CAMERA EFFECTS
+- Added Natural, Beauty, Soft and Glow choices to the full-screen Post camera. Live preview and captured photos use the selected subtle filter. Video recording uses a processed canvas capture stream with the original microphone audio track, so the selected look is baked into the recorded video where supported. Browsers without canvas captureStream explicitly fall back to Natural for video rather than silently claiming the effect was applied.
+- Added scripts/check-post-camera-effects.mjs. Physical iPhone/Android recording and audio-sync tests remain required.
+
+2026-12-04 AVATAR STARTUP SAFETY
+- Added bounded startup timeouts for Three.js, MediaPipe imports, WASM/model setup, essential face tracking, camera preview and uploaded avatar image loading. Late optional pose/hand trackers close themselves if the avatar has already stopped.
+- Added safe cleanup paths for renderer, face tracker, camera video element and capture stream failures so a failed avatar setup does not leave an orphaned hidden camera element running.
+- Added scripts/check-avatar-timeouts.mjs. Real-device startup/performance still needs iPhone and Android testing.
+
+2026-12-04 LATEST LOCAL TEST SNAPSHOT
+- 51/51 project check scripts passed.
+- 10/10 mock integration tests passed.
+- 189/189 JavaScript/MJS files passed Node syntax checks.
+- Inline scripts in root and public index.html passed syntax checks.
+- No live Supabase migrations, payments, suppliers, media providers, push delivery or physical-device tests were performed.
+
+2026-12-04 PRE-RELEASE VERIFICATION
+- 51/51 project check scripts passed.
+- 10/10 mock integration tests passed.
+- 189/189 JavaScript/MJS files passed Node syntax checks.
+- Inline JavaScript in root index.html and public/index.html passed syntax checks.
+- Release archive contains source corrections and additive Supabase migrations. The app has not been deployed; migrations have not been applied to live Supabase; live provider/payment/device tests have not been performed.

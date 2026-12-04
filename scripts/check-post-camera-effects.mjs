@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const js=readFileSync(new URL('../public/social.js',import.meta.url),'utf8');
+assert.match(js,/AAM_POST_CAMERA_FILTERS=\{natural:'none',beauty:/);
+assert.match(js,/soft:'brightness\(1\.05\)/);
+assert.match(js,/glow:'brightness\(1\.10\)/);
+assert.match(js,/id="aamPostCameraEffect"/);
+assert.match(js,/context\.filter=AAM_POST_CAMERA_FILTERS\[aamPostCameraEffect\]/);
+assert.match(js,/createPostCameraEffectStream\(\)/);
+assert.match(js,/canvas\.captureStream\(30\)/);
+assert.match(js,/new MediaRecorder\(aamPostEffectStreamState\.stream/);
+assert.match(js,/for\(const track of aamPostCameraStream\.getAudioTracks\(\)\)stream\.addTrack\(track\)/);
+assert.match(js,/This browser cannot record camera effects in video/);
+console.log('Post camera Beauty/Soft/Natural/Glow effects are applied to photo capture and processed video recording with original audio; unsupported browsers fall back explicitly.');

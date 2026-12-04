@@ -1,0 +1,31 @@
+ALL ADS MANAGER — HOME-FIRST / TOOLS FINGERPRINT UPDATE
+Date: 2026-11-29
+
+Customer launch flow
+- Customer login and session restoration call openCustomerHome(), which opens AAMSocial.open('home').
+- The Home feed is the customer landing screen; the Dashboard/Profile is a separate screen reached only when the customer chooses Profile.
+- Home feed videos use IntersectionObserver and call play() muted when the video is at least 65% visible. Off-screen videos are paused.
+- Service catalogue buttons remain inside the device-verification-gated Tools & Services screen, not on the Dashboard.
+
+Tools security flow
+- On first Tools entry, the app checks for an existing registered WebAuthn credential.
+- If none exists, iPhone shows Set up Face ID and Android shows Add fingerprint; the app uses navigator.credentials.create() to register a device passkey.
+- On later Tools entries, iPhone shows Verify with Face ID and Android shows Verify fingerprint; the app uses navigator.credentials.get() to authenticate.
+- The server verifies the signed challenge; biometric data is not uploaded to All Ads Manager.
+- Returning to Profile closes the Tools gate so the next Tools visit requires verification again.
+
+Validation performed
+- 32 project check/test scripts passed.
+- public/social.js syntax check passed.
+- Both executable inline JavaScript blocks in public/index.html passed Node syntax checking (the import map is excluded).
+- The tests are source/contract and mocked tests. They are not live Supabase/provider tests and do not replace real iPhone/Android hardware testing.
+
+Important device limitation
+- Browser WebAuthn can request a platform authenticator and user verification, but it cannot force a particular biometric modality. The device/OS chooses the available method. A device with Touch ID/fingerprint hardware can prompt for fingerprint; an iPhone model using Face ID may show Face ID instead. A web app cannot force an iPhone without a fingerprint sensor to display a fingerprint prompt. Confirm real-device behavior before release. Android devices without an available fingerprint authenticator may use the device-supported screen-lock method.
+
+This is the latest corrected source snapshot. It can be deployed for the included source corrections, but the incomplete items listed in FINAL_HANDOVER_LIMITATIONS.txt must not be treated as production-ready; complete the required provider, migration and device checks before enabling those features.
+
+LATEST PLATFORM BIOMETRIC LABEL CORRECTION
+- iPhone user agents display Face ID for Tools setup and verification. Android user agents display fingerprint setup and verification. Other devices use generic device verification.
+- WebAuthn still requests a platform authenticator with user verification required; the OS decides the actual biometric and may offer its supported device passcode fallback.
+- Automated contract test: scripts/check-home-first-and-fingerprint-flow.mjs. Physical iPhone Face ID and Android fingerprint tests remain pending.

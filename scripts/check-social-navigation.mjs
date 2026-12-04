@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const js=readFileSync(new URL('../public/social.js',import.meta.url),'utf8');
+const css=readFileSync(new URL('../public/social.css',import.meta.url),'utf8');
+const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+for(const label of ["['home','⌂','Home']","['status','◉','Status']","['upload','＋','Post']","['chat','▤','Inbox']","['profile','●','Profile']"])assert.ok(js.includes(label));
+assert.ok(js.includes("tools.id='aamSocialToolsDock'"));
+assert.ok(js.includes('AAMSocial.openTools()'));
+assert.ok(js.includes("ensureDock:(active='profile')=>dock(active)"));
+assert.ok(html.includes("ensureDock?.('profile')"));
+assert.ok(css.includes('#aamSocialToolsDock{position:fixed'));
+assert.ok(!css.includes('#aamSocialToolsDock{display:none!important}'));
+assert.ok(css.includes('#aamSocialDock .aam-dock-item:active{transform:none!important}'));
+console.log('Customer 5-button bottom navigation and separate Tools dashboard button contracts passed.');

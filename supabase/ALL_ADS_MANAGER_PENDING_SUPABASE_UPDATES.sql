@@ -1,0 +1,14 @@
+-- RETIRED CONSOLIDATED SQL SNAPSHOT — DO NOT EXECUTE.
+-- This file contains an older collection of SQL changes and does not match the
+-- current migration inventory or the current 11-digit phone-shaped profile ID.
+-- Running it may reapply historical functions or restore obsolete schema defaults.
+--
+-- Use SUPABASE_MIGRATIONS_ORDER.txt as the complete migration inventory.
+-- Compare it with the connected Supabase project's migration history and apply
+-- only missing individual files, in dependency order.
+--
+-- The only migration explicitly marked PENDING ONLY is:
+-- supabase/migrations/20261128195000_aam_tools_webauthn.sql
+-- It must not be applied until the user explicitly authorizes it.
+--
+-- Never apply supabase/migrations/20261113_wallet_withdrawals.sql.

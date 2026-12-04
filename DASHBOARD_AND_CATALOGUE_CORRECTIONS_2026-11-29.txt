@@ -1,0 +1,12 @@
+ALL ADS MANAGER — ADDITIONAL CORRECTIONS IN THIS BUILD
+
+1. Dashboard robot composition: changed the robot from a small/dim inline mascot to a large visible background across the dashboard welcome, wallet balance, notifications, service buttons and history. Text and controls sit above it in high-contrast translucent panels.
+2. Social account catalogue (latest correction): the two supplier catalogues remain separate in source data and purchase routing. Customers see two generic sections, Catalogue 1 and Catalogue 2, with a distinct button for every platform/account category actually returned by that catalogue (for example Instagram Accounts and TikTok Accounts). The same platform may appear in both sections, but stock, prices, product IDs, order endpoints and delivery records remain separate. Supplier names are not displayed to customers. Catalogue entries remain live supplier data; no fake products are added.
+3. Home feed: retained full-screen vertical feed and autoplay/loop behavior; hid the manual “Load more” footer because scrolling loads additional videos.
+4. History: if the cloud refresh times out, the History screen now proceeds with locally saved activity instead of remaining stuck on its loading screen. The app still attempts the authenticated cloud refresh.
+
+IMPORTANT LIMITATIONS
+- “Clothes Remover +18” that undresses a real person is not provided. The safe Clothes Changer only replaces clothing while the person remains fully clothed.
+- Swap Face, Kissing Image and Image to Video buttons currently submit paid media-edit requests for manual admin fulfilment. The existing Genflo key-status check does not prove a working generation endpoint, and the current source does not contain a verified Genflo task/API contract for these jobs. No API endpoint or output is fabricated.
+- Face swap requires consent; kissing image is restricted to consenting adults and non-explicit romantic output.
+- Real device verification, live supplier fulfilment, Supabase migration application, iOS/Android notifications, and real Genflo generation remain unverified.
