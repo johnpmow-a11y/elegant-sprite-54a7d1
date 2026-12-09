@@ -36,7 +36,7 @@ Keep both values server-side; never use `NEXT_PUBLIC_`. The existing Netlify fun
 - The administrator dashboard includes **Drama Video Converter & Episode Library** controls in `public/index.html`.
 - The API validates the existing `admin_sessions` token before allowing episode creation, signed upload, conversion, playback links or publishing.
 - Episode metadata is stored in the existing `public.aam_drama_episodes` table.
-- Converted MP4 files are stored in the existing private `aam-social-media` Supabase bucket under `admin/episodes/` by default, or in the configured private R2 bucket under the same object prefix when R2 is enabled.
+- HLS segments (`video/mp2t`) and the playlist (`application/vnd.apple.mpegurl`) are stored in the existing private `aam-social-media` Supabase bucket under `admin/episodes/<media-id>/` by default, or in the configured private R2 bucket under the same object prefix when R2 is enabled. The dashboard and ChatGPT bridge rewrite playlists with individually signed segment URLs. A single-file MP4 download is not available for HLS-only episodes on the current Supabase Free storage setup.
 - Publishing creates an admin video post in `aam_social_posts` and links it back to the episode. Signed playback URLs are generated for the private media.
 
 ## Endpoints and media limits
