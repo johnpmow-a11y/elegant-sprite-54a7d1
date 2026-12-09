@@ -48,13 +48,13 @@ test('Movie Studio MCP initializes and advertises the embedded player resource',
     assert.equal(player.securitySchemes,undefined);
     assert.equal(tools.some(x=>x.name==='publish_movie_episode'),true);
     assert.deepEqual(tools.find(x=>x.name==='publish_movie_episode')._meta.securitySchemes,[{type:'oauth2',scopes:['openid','email','profile']}]);
-    assert.deepEqual(tools.find(x=>x.name==='approve_movie_episode')._meta.ui.visibility,['app']);
-    assert.deepEqual(tools.find(x=>x.name==='publish_movie_episode')._meta.ui.visibility,['app']);
+    assert.equal(tools.find(x=>x.name==='approve_movie_episode')._meta.ui,undefined);
+    assert.equal(tools.find(x=>x.name==='publish_movie_episode')._meta.ui,undefined);
     assert.equal(tools.some(x=>x.name==='import_movie_screenplay'),true);
     assert.equal(tools.some(x=>x.name==='create_movie_project'),true);
     assert.equal(tools.some(x=>x.name==='create_movie_episode'),true);
     assert.equal(tools.some(x=>x.name==='get_movie_episode_download'),true);
-    assert.deepEqual(tools.find(x=>x.name==='get_movie_episode_download')._meta.ui.visibility,['app']);
+    assert.equal(tools.find(x=>x.name==='get_movie_episode_download')._meta.ui,undefined);
     assert.equal(tools.some(x=>x.name==='preflight_movie_production'),true);
     assert.equal(tools.some(x=>x.name==='queue_movie_production'),true);
     const resource=await handler(event({jsonrpc:'2.0',id:3,method:'resources/read',params:{uri:'ui://movie-studio/episode-player-v1.html'}}));
@@ -232,7 +232,7 @@ test('Movie Studio OAuth resource metadata points ChatGPT to the existing Supaba
     assert.deepEqual(data.authorization_servers,['https://project.supabase.co/auth/v1']);
     assert.deepEqual(data.bearer_methods_supported,['header']);
     assert.deepEqual(data.scopes_supported,['openid','email','profile']);
-    assert.equal(data.resource_documentation,'https://studio.example/docs/movie-studio-chatgpt-app.md');
+    assert.equal(data.resource_documentation,'https://studio.example/docs/movie-studio-claude-connector.md');
   }finally{
     if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;
     if(old.supabase===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=old.supabase;
