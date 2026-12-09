@@ -111,8 +111,13 @@ async function signedHlsPlaylist(episodeId, playlistPath, expiresIn = 3600) {
   for (const line of lines) {
     const value = line.trim();
     if (!value || value.startsWith('#')) { rewritten.push(line); continue; }
-    if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('/') || value.includes('\\\\') ||
-    if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('/') || value.includes('\\') ||
+    if (
+      /^[a-z][a-z0-9+.-]*:/i.test(value) ||
+      value.startsWith('/') ||
+      value.includes('\\\\') ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(value) ||
+      value === '.' || value === '..'
+    ) {
       throw new Error('The HLS playlist contains an unsafe media segment reference.');
     }
     const segmentUrl = await signSegment(value);
