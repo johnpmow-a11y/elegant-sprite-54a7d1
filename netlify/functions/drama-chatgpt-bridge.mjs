@@ -182,8 +182,10 @@ async function episodeStatus(episodeId, { download = false } = {}) {
           ? await signR2Get(encodeR2Path(decodeR2Path(episode.media_path).Key.replace(/[^/]+$/, 'subtitles.vtt')), 3600)
           : await signSupabaseObject(subtitlePath, 3600);
       } catch { subtitleUrl = null; }
-      // HLS is a streaming playlist, not a single MP4 download. Do not label it as one.
-      downloadUrl = null;
+      if (download) {
+        const prepared = await callEpisodeLibrary('download_url', { episode_id: episode.id });
+        downloadUrl = String(prepared.download_url || '') || null;
+      }
     } else if (isR2Path(episode.media_path)) {
       videoUrl = await signR2Get(episode.media_path, 3600);
       if (download) downloadUrl = await signR2Get(episode.media_path, 3600, downloadFilename);
@@ -210,7 +212,8 @@ async function episodeStatus(episodeId, { download = false } = {}) {
       subtitle_url: subtitleUrl,
       download_url: downloadUrl,
       download_filename: download ? downloadFilename : null,
-      download_available: !String(episode.media_path || '').toLowerCase().endsWith('.m3u8'),
+      download_available: !String(episode.media_path || '').toLowerCase().endsWith('.m3u8') ||
+        Boolean(process.env.DRAMA_VIDEO_CONVERTER_URL && process.env.DRAMA_VIDEO_CONVERTER_SECRET),
       video_url_expires_in_seconds: videoUrl ? 3600 : null
     }
   });
