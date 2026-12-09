@@ -78,6 +78,19 @@ function converterTicket(sourcePath) {
   const signature = createHmac('sha256', secret).update(payload).digest('base64url');
   return `${payload}.${signature}`;
 }
+function converterDownloadTicket(mediaPath, filename) {
+  const secret = String(process.env.DRAMA_VIDEO_CONVERTER_SECRET || '');
+  if (Buffer.byteLength(secret, 'utf8') < 32) throw new Error('Drama video converter secret is not configured.');
+  const payload = Buffer.from(JSON.stringify({
+    source_path: mediaPath,
+    purpose: 'download',
+    filename,
+    exp: Math.floor(Date.now() / 1000) + 300
+  })).toString('base64url');
+  const signature = createHmac('sha256', secret).update(payload).digest('base64url');
+  return payload + '.' + signature;
+}
+
 async function signedHlsMedia(episodeId, playlistPath, expiresIn = 3600) {
   const r2 = isR2Path(playlistPath);
   let original, base, signSegment;
@@ -263,8 +276,40 @@ export async function handler(event) {
 
     const action = String(body.action || '');
     if (chatgptApp && !['approve', 'publish'].includes(action)) return json(403, { error: 'The ChatGPT Movie Studio app credential can only review and publish episodes.' });
-    if (internal && !['projects_list', 'project_create', 'project_update', 'list', 'create', 'opening_frame_list'].includes(action)) {
+    if (internal && !['projects_list', 'project_create', 'project_update', 'list', 'create', 'opening_frame_list', 'download_url'].includes(action)) {
       return json(403, { error: 'This private service credential cannot perform that Episode Library action.' });
+    }
+
+    if (action === 'download_url') {
+      const episodeId = String(body.episode_id || '');
+      if (!UUID.test(episodeId)) return json(400, { error: 'Choose a valid episode.' });
+      const rows = await db('aam_drama_episodes?select=id,episode_number,title,status,production_status,media_path&id=eq.' + episodeId + '&limit=1');
+      const episode = rows[0];
+      if (!episode || !['ready', 'published'].includes(String(episode.status)) || !episode.media_path) {
+        return json(409, { error: 'This episode is not ready for download.' });
+      }
+      const safeTitle = String(episode.title || 'movie').replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 70);
+      const filename = 'episode-' + String(episode.episode_number || 'video') + '-' + safeTitle + '.mp4';
+      if (String(episode.media_path).toLowerCase().endsWith('.m3u8')) {
+        const converterUrl = String(process.env.DRAMA_VIDEO_CONVERTER_URL || '').replace(/\/$/, '');
+        if (!converterUrl.startsWith('https://')) {
+          return json(503, { error: 'Temporary MP4 downloads are not configured. HLS streaming remains available.' });
+        }
+        const ticket = converterDownloadTicket(episode.media_path, filename);
+        return json(200, {
+          ok: true, filename,
+          download_url: converterUrl + '/internal/drama-video-download?ticket=' + encodeURIComponent(ticket),
+          expires_in_seconds: 300,
+          note: 'The MP4 is remuxed temporarily from private HLS segments and is not stored as another Supabase object.'
+        });
+      }
+      if (isR2Path(episode.media_path)) {
+        return json(200, { ok: true, filename, download_url: await signR2Get(episode.media_path, 300, filename), expires_in_seconds: 300 });
+      }
+      const signed = await signedMedia(episode.media_path, 300);
+      const downloadTarget = new URL(signed);
+      downloadTarget.searchParams.set('download', filename);
+      return json(200, { ok: true, filename, download_url: downloadTarget.toString(), expires_in_seconds: 300 });
     }
 
     if (action === 'supabase_usage') {
