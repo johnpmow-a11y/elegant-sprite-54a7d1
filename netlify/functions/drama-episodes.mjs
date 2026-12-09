@@ -541,6 +541,9 @@ export async function handler(event) {
       const episodes = await Promise.all(rows.map(async row => ({
         ...row,
         playback_url: row.media_path ? await signedMedia(row.media_path).catch(() => null) : null,
+        subtitle_url: String(row.media_path || '').toLowerCase().endsWith('.m3u8')
+          ? await signedMedia(String(row.media_path).replace(/[^/]+$/, 'subtitles.vtt')).catch(() => null)
+          : null,
         download_available: !String(row.media_path || '').toLowerCase().endsWith('.m3u8') ||
           (String(process.env.DRAMA_VIDEO_CONVERTER_URL || '').startsWith('https://') &&
             Buffer.byteLength(String(process.env.DRAMA_VIDEO_CONVERTER_SECRET || ''), 'utf8') >= 32)
