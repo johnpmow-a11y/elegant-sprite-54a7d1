@@ -104,7 +104,7 @@ async function signedHlsMedia(episodeId, playlistPath, expiresIn = 3600) {
     throw new Error('The stored HLS playlist is invalid or too large.');
   }
   const rewritten = [];
-  for (const line of original.split(/\\r?\\n/)) {
+  for (const line of original.split(/\r?\n/)) {
     const value = line.trim();
     if (!value || value.startsWith('#')) { rewritten.push(line); continue; }
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(value) || value === '.' || value === '..') {
@@ -118,7 +118,7 @@ async function signedHlsMedia(episodeId, playlistPath, expiresIn = 3600) {
     throw new Error('The HLS playlist has no playable media segments.');
   }
   const playbackPath = `admin/episodes/${episodeId}/playback.m3u8`;
-  const payload = rewritten.join('\\n');
+  const payload = rewritten.join('\n');
   if (r2) {
     const object = encodeR2Path(playbackPath);
     await putR2Object(playbackPath, payload, 'application/vnd.apple.mpegurl');
