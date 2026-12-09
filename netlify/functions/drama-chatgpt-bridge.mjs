@@ -106,13 +106,13 @@ async function signedHlsPlaylist(episodeId, playlistPath, expiresIn = 3600) {
     signSegment = value => signSupabaseObject(base + '/' + value, expiresIn);
   }
   if (original.length > 100000 || !original.startsWith('#EXTM3U')) throw new Error('The stored HLS playlist is invalid or too large.');
-  const lines = original.split(/\\r?\\n/);
+  const lines = original.split(/\r?\n/);
   const rewritten = [];
   for (const line of lines) {
     const value = line.trim();
     if (!value || value.startsWith('#')) { rewritten.push(line); continue; }
     if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('/') || value.includes('\\\\') ||
-        value.split('/').some(part => !part || part === '.' || part === '..')) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('/') || value.includes('\\') ||
       throw new Error('The HLS playlist contains an unsafe media segment reference.');
     }
     const segmentUrl = await signSegment(value);
@@ -121,7 +121,7 @@ async function signedHlsPlaylist(episodeId, playlistPath, expiresIn = 3600) {
   }
   if (!rewritten.some(line => line.startsWith('https://'))) throw new Error('The HLS playlist has no playable media segments.');
   const playbackKey = 'admin/episodes/' + episodeId + '/playback.m3u8';
-  const payload = rewritten.join('\\n');
+  const payload = rewritten.join('\n');
   if (r2) {
     const playbackPath = encodeR2Path(playbackKey);
     await putR2Object(playbackKey, payload, 'application/vnd.apple.mpegurl');
