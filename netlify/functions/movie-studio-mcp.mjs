@@ -236,7 +236,7 @@ async function invokeTool(name, args) {
   }
   if (name === 'list_movie_projects') return await callBridge('?projects=1');
   if (name === 'get_movie_project') return await callBridge('?project_id=' + encodeURIComponent(String(args.project_id || '')));
-  if (name === 'get_movie_episode_download') return await callBridge('?episode_id=' + encodeURIComponent(String(args.episode_id || '')) + '&download=1');
+  if (name === 'get_movie_episode_download') {\n    const data = await callBridge('?episode_id=' + encodeURIComponent(String(args.episode_id || '')) + '&download=1');\n    if (!data.episode?.download_url) throw new Error('This episode is stored as HLS segments because the current Supabase plan cannot hold the full MP4 as one file. Streaming playback is available, but a single MP4 download needs storage that supports a larger file.');\n    return data;\n  }
   if (name === 'get_movie_episode_status' || name === 'show_movie_episode_player') {
     const data = await callBridge('?episode_id=' + encodeURIComponent(String(args.episode_id || '')));
     if (name === 'show_movie_episode_player' && !data.episode?.video_url) throw new Error('This episode is not ready for playback. The finished MP4 has not been registered yet.');
@@ -329,7 +329,7 @@ export async function handler(event) {
       const result=await invokeTool(name,args);
       if(name==='show_movie_episode_player') {
         const { video_url: privateVideoUrl, ...publicEpisode } = result.episode || {};
-        return send(200,rpcResult(id,textResult('The completed episode is ready in the embedded Movie Studio player.',{episode:publicEpisode},{'openai/outputTemplate':RESOURCE_URI,'ui/resourceUri':RESOURCE_URI,privateContent:{episode:{video_url:privateVideoUrl}}})));
+        return send(200,rpcResult(id,textResult('The completed episode is ready in the embedded Movie Studio player.',{episode:publicEpisode},{'openai/outputTemplate':RESOURCE_URI,'ui/resourceUri':RESOURCE_URI,privateContent:{episode:{video_url:privateVideoUrl,download_available:Boolean(result.episode?.download_available)}}})));
       }
       if(name==='get_movie_episode_download') return send(200,rpcResult(id,textResult('A secure temporary download is ready for the player.',{filename:result.episode?.download_filename},{privateContent:{download_url:result.episode?.download_url}})));
       return send(200,rpcResult(id,textResult(JSON.stringify(result, (key, value) => typeof value === 'string' ? value.replace(/https?:\/\/[^\s"\\]+/g, '[private media URL]') : value),result)));
