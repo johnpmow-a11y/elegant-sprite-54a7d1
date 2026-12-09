@@ -54,21 +54,7 @@ test('Movie Studio MCP initializes and exposes Claude-compatible tools',async()=
     assert.equal(tools.find(x=>x.name==='get_movie_episode_download')._meta.ui,undefined);
     assert.equal(tools.some(x=>x.name==='preflight_movie_production'),true);
     assert.equal(tools.some(x=>x.name==='queue_movie_production'),true);
-    const resource=await handler(event({jsonrpc:'2.0',id:3,method:'resources/read',params:{uri:'ui://movie-studio/episode-player-v1.html'}}));
-    const html=JSON.parse(resource.body).result.contents[0].text;
-    assert.match(html,/<video id="player" controls playsinline/);
-    assert.match(html,/hls\.js@1\.7\.4/);
-    assert.match(html,/Hls\.isSupported\(\)/);
-    assert.match(html,/The temporary MP4 download service is not configured yet/);
-    assert.match(html,/Save video/);
-    const widgetMeta=JSON.parse(resource.body).result.contents[0]._meta;
-    assert.ok(widgetMeta.ui.csp.resourceDomains.includes('https://cdn.jsdelivr.net'));
-    assert.match(html,/Publish to Home feed/);
-    assert.match(html,/ui\/initialize/);
-    assert.match(html,/ui\/notifications\/initialized/);
-    assert.match(html,/ui\/notifications\/tool-result/);
-    assert.match(html,/request\('tools\/call'/);
-    assert.doesNotMatch(html,/api\?\.callTool/);
+    assert.equal(JSON.parse(init.body).result.capabilities.resources,undefined);
   } finally { if(old===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old; }
 });
 test('Claude-compatible playback tool returns a short-lived signed link as ordinary tool output',async()=>{
@@ -186,7 +172,7 @@ test('project and episode creation route through the existing Studio bridge',asy
  }finally{globalThis.fetch=originalFetch;if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;}
 });
 
-test('download URL is returned only as structured player data',async()=>{
+test('download URL is returned as ordinary Claude tool output',async()=>{
  const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL};const originalFetch=globalThis.fetch;
  process.env.DRAMA_CHATGPT_API_KEY=secret;process.env.URL='https://studio.example';
  globalThis.fetch=async url=>{
