@@ -75,8 +75,8 @@ test('Movie Studio MCP initializes and advertises the embedded player resource',
   } finally { if(old===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old; }
 });
 test('ready episode is returned through server-derived internal auth when no separate bridge key exists',async()=>{
-  const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL,service:process.env.SUPABASE_SERVICE_ROLE_KEY};const originalFetch=globalThis.fetch;
-  delete process.env.DRAMA_CHATGPT_API_KEY;process.env.URL='https://studio.example';
+  const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL,service:process.env.SUPABASE_SERVICE_ROLE_KEY,scheduler:process.env.DRAMA_SCHEDULER_SECRET};const originalFetch=globalThis.fetch;
+  delete process.env.DRAMA_CHATGPT_API_KEY;delete process.env.DRAMA_SCHEDULER_SECRET;process.env.URL='https://studio.example';
   const serviceKey='server-only-service-role-key-for-mcp-test';
   process.env.SUPABASE_SERVICE_ROLE_KEY=serviceKey;
   const internal=createHmac('sha256',serviceKey).update('all-ads-manager/movie-studio/scheduled-screenplay/v1').digest('hex');
@@ -97,6 +97,7 @@ test('ready episode is returned through server-derived internal auth when no sep
     if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;
     if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;
     if(old.service===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=old.service;
+    if(old.scheduler===undefined)delete process.env.DRAMA_SCHEDULER_SECRET;else process.env.DRAMA_SCHEDULER_SECRET=old.scheduler;
   }
 });
 test('Movie Studio app never publishes without explicit confirmation and completed review',async()=>{
