@@ -818,3 +818,57 @@ test('private Movie Studio bridge credentials cannot approve or publish episodes
     else process.env.SUPABASE_SERVICE_ROLE_KEY = oldKey;
   }
 });
+
+test('admin episode list signs every private HLS segment before returning a playable playlist', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalUrl = process.env.SUPABASE_URL;
+  const originalKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+  const projectId = '22222222-2222-4222-8222-222222222222';
+  const episodeId = '55555555-5555-4555-8555-555555555555';
+  let rewrittenPlaylist = '';
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes('/rest/v1/admin_sessions')) {
+      return new Response(JSON.stringify([{ token: TOKEN }]), { status: 200 });
+    }
+    if (target.includes('/rest/v1/aam_drama_episodes?select=*')) {
+      return new Response(JSON.stringify([{
+        id: episodeId, movie_project_id: projectId, episode_number: 1,
+        title: 'Test Episode', status: 'ready', production_status: 'quality_check',
+        media_path: 'admin/episodes/' + episodeId + '/index.m3u8'
+      }]), { status: 200 });
+    }
+    if (target.includes('/storage/v1/object/aam-social-media/admin/episodes/') && options.method !== 'POST') {
+      return new Response(['#EXTM3U', '#EXTINF:6.000,', 'segment_00000.ts', '#EXT-X-ENDLIST'].join(String.fromCharCode(10)), { status: 200 });
+    }
+    if (target.includes('/storage/v1/object/sign/aam-social-media/')) {
+      const signed = target.includes('segment_00000.ts') ? 'signed-segment' : 'signed-playlist';
+      return new Response(JSON.stringify({ signedURL: '/storage/v1/object/sign/aam-social-media/' + signed + '?token=temporary' }), { status: 200 });
+    }
+    if (target.includes('/storage/v1/object/aam-social-media/admin/episodes/') && options.method === 'POST') {
+      rewrittenPlaylist = String(options.body || '');
+      return new Response('{}', { status: 200 });
+    }
+    throw new Error('Unexpected fetch: ' + target);
+  };
+  try {
+    const response = await handler({
+      httpMethod: 'POST',
+      body: JSON.stringify({ token: TOKEN, action: 'list', movie_project_id: projectId })
+    });
+    const data = JSON.parse(response.body);
+    assert.equal(response.statusCode, 200);
+    assert.match(data.episodes[0].playback_url, /signed-playlist/);
+    assert.match(rewrittenPlaylist, /signed-segment/);
+    assert.equal(rewrittenPlaylist.includes('segment_00000.ts'), false);
+    assert.equal(rewrittenPlaylist.includes(String.fromCharCode(10)), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = originalUrl;
+    if (originalKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = originalKey;
+  }
+});
