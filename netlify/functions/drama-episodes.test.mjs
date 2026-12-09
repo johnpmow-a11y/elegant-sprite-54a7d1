@@ -844,7 +844,8 @@ test('admin episode list signs every private HLS segment before returning a play
       return new Response(['#EXTM3U', '#EXTINF:6.000,', 'segment_00000.ts', '#EXT-X-ENDLIST'].join(String.fromCharCode(10)), { status: 200 });
     }
     if (target.includes('/storage/v1/object/sign/aam-social-media/')) {
-      const signed = target.includes('segment_00000.ts') ? 'signed-segment' : 'signed-playlist';
+      const signed = target.includes('segment_00000.ts') ? 'signed-segment' :
+        target.includes('subtitles.vtt') ? 'signed-subtitles' : 'signed-playlist';
       return new Response(JSON.stringify({ signedURL: '/storage/v1/object/sign/aam-social-media/' + signed + '?token=temporary' }), { status: 200 });
     }
     if (target.includes('/storage/v1/object/aam-social-media/admin/episodes/') && options.method === 'POST') {
@@ -861,6 +862,7 @@ test('admin episode list signs every private HLS segment before returning a play
     const data = JSON.parse(response.body);
     assert.equal(response.statusCode, 200);
     assert.match(data.episodes[0].playback_url, /signed-playlist/);
+    assert.match(data.episodes[0].subtitle_url, /signed-subtitles/);
     assert.match(rewrittenPlaylist, /signed-segment/);
     assert.equal(rewrittenPlaylist.includes('segment_00000.ts'), false);
     assert.equal(rewrittenPlaylist.includes(String.fromCharCode(10)), true);
