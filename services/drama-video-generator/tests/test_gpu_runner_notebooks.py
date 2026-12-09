@@ -87,7 +87,10 @@ class GpuRunnerNotebookTests(unittest.TestCase):
         self.assertIn("ENABLE_DRAMA_QUEUE_WORKER = False", source)
         self.assertIn("if not ENABLE_GPU_SETUP_AND_SMOKE_TESTS:", source)
         self.assertIn("if not ENABLE_DRAMA_QUEUE_WORKER:", source)
-        self.assertIn("safety/kaggle-worker-opt-in", source)
+        self.assertIn("https://github.com/johnpmow-a11y/elegant-sprite-54a7d1.git", source)
+        self.assertIn("feat/movie-studio-chatgpt-integration", source)
+        self.assertNotIn("loquacious-dango-7cb543.git", source)
+        self.assertNotIn("safety/kaggle-worker-opt-in", source)
         self.assertNotIn("BRANCH = 'add-drama-video-converter'", source)
 
     def test_qwen_preflight_is_non_generating_and_checks_model_files(self):
