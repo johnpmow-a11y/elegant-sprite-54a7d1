@@ -872,3 +872,56 @@ test('admin episode list signs every private HLS segment before returning a play
     else process.env.SUPABASE_SERVICE_ROLE_KEY = originalKey;
   }
 });
+
+test('administrator receives a short-lived MP4 download ticket for a private HLS episode', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalEnv = {
+    url: process.env.SUPABASE_URL,
+    key: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    converterUrl: process.env.DRAMA_VIDEO_CONVERTER_URL,
+    converterSecret: process.env.DRAMA_VIDEO_CONVERTER_SECRET
+  };
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+  process.env.DRAMA_VIDEO_CONVERTER_URL = 'https://converter.example';
+  process.env.DRAMA_VIDEO_CONVERTER_SECRET = 'test-converter-secret-with-more-than-32-bytes';
+  const episodeId = '55555555-5555-4555-8555-555555555555';
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.includes('/rest/v1/admin_sessions')) {
+      return new Response(JSON.stringify([{ token: TOKEN }]), { status: 200 });
+    }
+    if (target.includes('/rest/v1/aam_drama_episodes?select=id,episode_number,title,status,production_status,media_path')) {
+      return new Response(JSON.stringify([{
+        id: episodeId, episode_number: 7, title: 'The New Road',
+        status: 'ready', production_status: 'quality_check',
+        media_path: 'admin/episodes/66666666-6666-4666-8666-666666666666/index.m3u8'
+      }]), { status: 200 });
+    }
+    throw new Error('Unexpected fetch: ' + target);
+  };
+  try {
+    const response = await handler({
+      httpMethod: 'POST',
+      body: JSON.stringify({ token: TOKEN, action: 'download_url', episode_id: episodeId })
+    });
+    const data = JSON.parse(response.body);
+    assert.equal(response.statusCode, 200);
+    assert.equal(data.filename, 'episode-7-The-New-Road.mp4');
+    assert.match(data.download_url, /^https:\/\/converter[.]example\/internal\/drama-video-download[?]ticket=/);
+    const ticket = new URL(data.download_url).searchParams.get('ticket');
+    const [payload, signature] = ticket.split('.');
+    const ticketData = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    assert.equal(signature.length > 20, true);
+    assert.equal(ticketData.purpose, 'download');
+    assert.equal(ticketData.source_path, 'admin/episodes/66666666-6666-4666-8666-666666666666/index.m3u8');
+    assert.equal(ticketData.filename, data.filename);
+    assert.ok(ticketData.exp > Math.floor(Date.now() / 1000));
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalEnv.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = originalEnv.url;
+    if (originalEnv.key === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = originalEnv.key;
+    if (originalEnv.converterUrl === undefined) delete process.env.DRAMA_VIDEO_CONVERTER_URL; else process.env.DRAMA_VIDEO_CONVERTER_URL = originalEnv.converterUrl;
+    if (originalEnv.converterSecret === undefined) delete process.env.DRAMA_VIDEO_CONVERTER_SECRET; else process.env.DRAMA_VIDEO_CONVERTER_SECRET = originalEnv.converterSecret;
+  }
+});
