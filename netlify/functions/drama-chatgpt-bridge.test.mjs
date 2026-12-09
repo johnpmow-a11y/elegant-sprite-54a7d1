@@ -34,9 +34,11 @@ test('ChatGPT bridge rejects missing or incorrect API credentials before accessi
 test('OAuth-gated Movie Studio MCP can authenticate its private bridge without a separately configured API key', async () => {
   const old = {
     key: process.env.DRAMA_CHATGPT_API_KEY,
-    service: process.env.SUPABASE_SERVICE_ROLE_KEY
+    service: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    scheduler: process.env.DRAMA_SCHEDULER_SECRET
   };
   delete process.env.DRAMA_CHATGPT_API_KEY;
+  delete process.env.DRAMA_SCHEDULER_SECRET;
   const serviceKey = 'existing-server-only-supabase-service-role-test-key';
   process.env.SUPABASE_SERVICE_ROLE_KEY = serviceKey;
   const internal = createHmac('sha256', serviceKey)
@@ -51,6 +53,8 @@ test('OAuth-gated Movie Studio MCP can authenticate its private bridge without a
     else process.env.DRAMA_CHATGPT_API_KEY = old.key;
     if (old.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     else process.env.SUPABASE_SERVICE_ROLE_KEY = old.service;
+    if (old.scheduler === undefined) delete process.env.DRAMA_SCHEDULER_SECRET;
+    else process.env.DRAMA_SCHEDULER_SECRET = old.scheduler;
   }
 });
 
