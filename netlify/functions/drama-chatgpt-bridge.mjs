@@ -70,6 +70,59 @@ function supabaseHeaders(key, extra = {}) {
   };
 }
 
+async function signSupabaseObject(path, expiresIn = 3600) {
+  const { url, key } = supabaseConfig();
+  const safePath = String(path).split('/').map(encodeURIComponent).join('/');
+  const response = await fetch(url + '/storage/v1/object/sign/' + SUPABASE_BUCKET + '/' + safePath, {
+    method: 'POST', headers: supabaseHeaders(key, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ expiresIn }), cache: 'no-store', signal: AbortSignal.timeout(15000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error('A private Movie Studio media object could not be signed.');
+  const signed = data.signedURL || data.signedUrl;
+  return signed?.startsWith('http') ? signed : signed ? url + '/storage/v1' + signed : null;
+}
+
+async function signedHlsPlaylist(episodeId, playlistPath, expiresIn = 3600) {
+  const { url, key } = supabaseConfig();
+  const safePath = String(playlistPath).split('/').map(encodeURIComponent).join('/');
+  const source = await fetch(url + '/storage/v1/object/' + SUPABASE_BUCKET + '/' + safePath, {
+    headers: supabaseHeaders(key), cache: 'no-store', signal: AbortSignal.timeout(15000)
+  });
+  if (!source.ok) throw new Error('The private HLS playlist could not be read.');
+  const original = await source.text();
+  if (original.length > 100000 || !original.startsWith('#EXTM3U')) throw new Error('The stored HLS playlist is invalid or too large.');
+  const base = String(playlistPath).split('/').slice(0, -1).join('/');
+  const lines = original.split(/\\r?\\n/);
+  const rewritten = [];
+  for (const line of lines) {
+    const value = line.trim();
+    if (!value || value.startsWith('#')) { rewritten.push(line); continue; }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('/') || value.includes('\\\\') ||
+        value.split('/').some(part => !part || part === '.' || part === '..')) {
+      throw new Error('The HLS playlist contains an unsafe media segment reference.');
+    }
+    const segmentUrl = await signSupabaseObject(base + '/' + value, expiresIn);
+    if (!segmentUrl) throw new Error('A private HLS segment could not be signed.');
+    rewritten.push(segmentUrl);
+  }
+  if (!rewritten.some(line => line.startsWith('https://'))) throw new Error('The HLS playlist has no playable media segments.');
+  const playbackPath = 'admin/episodes/' + episodeId + '/playback.m3u8';
+  const upload = await fetch(url + '/storage/v1/object/' + SUPABASE_BUCKET + '/' +
+    playbackPath.split('/').map(encodeURIComponent).join('/'), {
+    method: 'POST',
+    headers: supabaseHeaders(key, {
+      'Content-Type': 'application/vnd.apple.mpegurl',
+      'Cache-Control': 'no-store',
+      'x-upsert': 'true'
+    }),
+    body: rewritten.join('\\n'),
+    cache: 'no-store', signal: AbortSignal.timeout(15000)
+  });
+  if (!upload.ok) throw new Error('The signed playback playlist could not be prepared.');
+  return signSupabaseObject(playbackPath, expiresIn);
+}
+
 async function episodeStatus(episodeId, { download = false } = {}) {
   if (!UUID.test(episodeId)) return json(400, { error: 'Provide a valid episode_id.' });
   const { url, key } = supabaseConfig();
@@ -99,19 +152,12 @@ async function episodeStatus(episodeId, { download = false } = {}) {
     if (isR2Path(episode.media_path)) {
       videoUrl = await signR2Get(episode.media_path, 3600);
       if (download) downloadUrl = await signR2Get(episode.media_path, 3600, downloadFilename);
+    } else if (String(episode.media_path).toLowerCase().endsWith('.m3u8')) {
+      videoUrl = await signedHlsPlaylist(episode.id, episode.media_path, 3600);
+      // HLS is a streaming playlist, not a single MP4 download. Do not label it as one.
+      downloadUrl = null;
     } else {
-      const safePath = String(episode.media_path).split('/').map(encodeURIComponent).join('/');
-      const signedResponse = await fetch(url + '/storage/v1/object/sign/' + SUPABASE_BUCKET + '/' + safePath, {
-        method: 'POST',
-        headers: supabaseHeaders(key, { 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ expiresIn: 3600 }),
-        cache: 'no-store',
-        signal: AbortSignal.timeout(15000)
-      });
-      const signedData = await signedResponse.json().catch(() => ({}));
-      if (!signedResponse.ok) throw new Error('The private episode video could not be signed for playback.');
-      const signed = signedData.signedURL || signedData.signedUrl;
-      videoUrl = signed?.startsWith('http') ? signed : signed ? url + '/storage/v1' + signed : null;
+      videoUrl = await signSupabaseObject(episode.media_path, 3600);
       if (download && videoUrl) { const downloadTarget = new URL(videoUrl); downloadTarget.searchParams.set('download', downloadFilename); downloadUrl = downloadTarget.toString(); }
     }
   }
@@ -132,6 +178,7 @@ async function episodeStatus(episodeId, { download = false } = {}) {
       video_url: videoUrl,
       download_url: downloadUrl,
       download_filename: download ? downloadFilename : null,
+      download_available: Boolean(downloadUrl),
       video_url_expires_in_seconds: videoUrl ? 3600 : null
     }
   });
