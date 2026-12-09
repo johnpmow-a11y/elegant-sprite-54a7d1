@@ -349,14 +349,7 @@ export async function handler(event) {
     const origin = String(process.env.URL || process.env.DEPLOY_PRIME_URL || '').replace(/\/$/, '');
     const metadata = origin + '/.well-known/oauth-protected-resource';
     const challenge = 'Bearer resource_metadata="' + metadata + '", scope="openid email profile"';
-    // MCP clients use this tool-result metadata to open the OAuth linking flow.
-    if (request.method === 'tools/call' && id !== null) {
-      return send(200, rpcResult(id, {
-        isError:true,
-        content:[{type:'text',text:'Connect your Supabase account and confirm your existing administrator login to use Movie Studio.'}],
-        _meta:{'mcp/www_authenticate':[challenge]}
-      }));
-    }
+    // Standard HTTP 401 challenges allow Claude and other remote MCP clients to start OAuth.
     return send(401, { error:'Supabase OAuth sign-in and an active administrator session are required.' }, {
       'WWW-Authenticate': challenge
     });
@@ -380,11 +373,22 @@ export async function handler(event) {
     if (request.method === 'tools/call') {
       const name=String(params.name||''); const args=params.arguments||{};
       const result=await invokeTool(name,args);
-      if(name==='show_movie_episode_player') {
-        const { video_url: privateVideoUrl, ...publicEpisode } = result.episode || {};
-        return send(200,rpcResult(id,textResult('The completed episode is ready in the embedded Movie Studio player.',{episode:publicEpisode},{'openai/outputTemplate':RESOURCE_URI,'ui/resourceUri':RESOURCE_URI,privateContent:{episode:{video_url:privateVideoUrl,subtitle_url:result.episode?.subtitle_url||null,download_available:Boolean(result.episode?.download_available)}}})));
+      if(name==='get_movie_episode_playback_link') {
+        const url = String(result.playback_url || '');
+        const title = result.episode?.title || 'Movie Studio episode';
+        return send(200,rpcResult(id,textResult(
+          title + ' is ready to watch. This private playback link expires in about 60 minutes: ' + url,
+          result
+        )));
       }
-      if(name==='get_movie_episode_download') return send(200,rpcResult(id,textResult('A secure temporary download is ready for the player.',{filename:result.episode?.download_filename},{privateContent:{download_url:result.episode?.download_url}})));
+      if(name==='get_movie_episode_download') {
+        const url = String(result.episode?.download_url || '');
+        const filename = result.episode?.download_filename || 'movie-studio-episode.mp4';
+        return send(200,rpcResult(id,textResult(
+          url ? 'Your requested MP4 download is ready: ' + url : 'The MP4 download URL was not returned.',
+          {filename,download_url:url}
+        )));
+      }
       return send(200,rpcResult(id,textResult(JSON.stringify(result, (key, value) => typeof value === 'string' ? value.replace(/https?:\/\/[^\s"\\]+/g, '[private media URL]') : value),result)));
     }
     return send(200,rpcError(id,-32601,'Method not found.'));
