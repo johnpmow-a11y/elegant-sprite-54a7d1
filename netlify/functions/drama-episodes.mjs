@@ -537,7 +537,10 @@ export async function handler(event) {
       const rows = await db(query);
       const episodes = await Promise.all(rows.map(async row => ({
         ...row,
-        playback_url: row.media_path ? await signedMedia(row.media_path).catch(() => null) : null
+        playback_url: row.media_path ? await signedMedia(row.media_path).catch(() => null) : null,
+        download_available: !String(row.media_path || '').toLowerCase().endsWith('.m3u8') ||
+          (String(process.env.DRAMA_VIDEO_CONVERTER_URL || '').startsWith('https://') &&
+            Buffer.byteLength(String(process.env.DRAMA_VIDEO_CONVERTER_SECRET || ''), 'utf8') >= 32)
       })));
       return json(200, { ok: true, episodes });
     }
