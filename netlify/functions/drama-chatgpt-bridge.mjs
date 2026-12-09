@@ -166,10 +166,17 @@ async function episodeStatus(episodeId, { download = false } = {}) {
   }
   let videoUrl = null;
   let downloadUrl = null;
+  let subtitleUrl = null;
   const downloadFilename = 'episode-' + String(episode.episode_number || 'video') + '-' + String(episode.title || 'movie').replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 70) + '.mp4';
   if (['ready', 'published'].includes(episode.status) && episode.media_path) {
     if (String(episode.media_path).toLowerCase().endsWith('.m3u8')) {
       videoUrl = await signedHlsPlaylist(episode.id, episode.media_path, 3600);
+      const subtitlePath = String(episode.media_path).replace(/[^/]+$/, 'subtitles.vtt');
+      try {
+        subtitleUrl = isR2Path(episode.media_path)
+          ? await signR2Get(encodeR2Path(decodeR2Path(episode.media_path).Key.replace(/[^/]+$/, 'subtitles.vtt')), 3600)
+          : await signSupabaseObject(subtitlePath, 3600);
+      } catch { subtitleUrl = null; }
       // HLS is a streaming playlist, not a single MP4 download. Do not label it as one.
       downloadUrl = null;
     } else if (isR2Path(episode.media_path)) {
@@ -195,6 +202,7 @@ async function episodeStatus(episodeId, { download = false } = {}) {
       scene_counts: sceneCounts,
       scene_job_count: Object.values(sceneCounts).reduce((sum, count) => sum + count, 0),
       video_url: videoUrl,
+      subtitle_url: subtitleUrl,
       download_url: downloadUrl,
       download_filename: download ? downloadFilename : null,
       download_available: !String(episode.media_path || '').toLowerCase().endsWith('.m3u8'),
