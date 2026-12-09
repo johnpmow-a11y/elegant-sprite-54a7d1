@@ -227,7 +227,7 @@ test('ChatGPT bridge rewrites private HLS playlists with signed segments and sub
     }
     if (target.includes('/rest/v1/aam_drama_generation_jobs')) return new Response('[]', { status: 200 });
     if (target.includes('/storage/v1/object/aam-social-media/admin/episodes/') && options.method !== 'POST') {
-      return new Response('#EXTM3U\n#EXTINF:600.000,\nsegment_00000.ts\n#EXT-X-ENDLIST\n', { status: 200 });
+      return new Response(['#EXTM3U', '#EXTINF:600.000,', 'segment_00000.ts', '#EXT-X-ENDLIST'].join(String.fromCharCode(10)), { status: 200 });
     }
     if (target.includes('/storage/v1/object/sign/')) {
       const path = decodeURIComponent(target);
