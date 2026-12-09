@@ -59,7 +59,7 @@ function widgetHtml() {
 <style>
 :root{color-scheme:light dark;font:15px system-ui}body{margin:0;padding:12px;background:transparent;color:var(--color,#222)}
 .card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:16px;overflow:hidden}
-video{display:block;width:100%;max-height:72vh;background:#000;aspect-ratio:16/9}
+video{display:block;width:100%;max-height:72vh;background:#000;aspect-ratio:9/16;object-fit:contain}
 main{padding:14px}.muted{opacity:.7;font-size:13px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 button,a.button{border:0;border-radius:10px;padding:11px 15px;font:inherit;text-decoration:none;background:#2675d8;color:white;cursor:pointer}
 button.secondary,a.secondary{background:color-mix(in srgb,currentColor 12%,transparent);color:inherit}
