@@ -111,7 +111,13 @@ button:disabled{opacity:.45;cursor:not-allowed}#status{margin-top:10px;font-size
   el('title').textContent='Episode '+String(episode.episode_number||'')+': '+(episode.title||'Untitled');
   el('meta').textContent=(episode.status||'')+' · '+(episode.production_status||'')+' · '+(episode.runtime_seconds?episode.runtime_seconds+' seconds':'');
   if(episode.video_url){
-   el('player').src=episode.video_url;
+   const player=el('player');
+   player.querySelectorAll('track[data-movie-subtitle]').forEach(track=>track.remove());
+   if(privateMeta.episode?.subtitle_url){
+    const track=document.createElement('track');track.kind='subtitles';track.label='Subtitles';track.srclang='en';track.default=true;
+    track.src=privateMeta.episode.subtitle_url;track.dataset.movieSubtitle='true';player.appendChild(track);
+   }
+   player.src=episode.video_url;
    if(episode.download_available){el('save').download='episode-'+String(episode.episode_number||'video')+'.mp4';}
    else{el('save').textContent='MP4 download unavailable';el('save').setAttribute('aria-disabled','true');el('save').title='Supabase Free supports segmented playback here, but cannot store this complete episode as one MP4 file.';}
   }
