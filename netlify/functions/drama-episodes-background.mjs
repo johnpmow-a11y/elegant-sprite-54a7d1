@@ -79,7 +79,7 @@ export async function handler(event) {
         if (!value.startsWith(prefix)) return false;
         const storedPath = value.slice(prefix.length);
         const mp4 = /^([0-9a-f-]{36})\.mp4$/i.exec(storedPath);
-        const hls = /^([0-9a-f-]{36})\/index\.m3u8$/i.exec(storedPath);
+        const hls = /^([0-9a-f-]{36})[/]index[.]m3u8$/i.exec(storedPath);
         return UUID.test(mp4?.[1] || hls?.[1] || '');
       };
       const r2Bucket = String(process.env.R2_BUCKET_NAME || '').trim();
