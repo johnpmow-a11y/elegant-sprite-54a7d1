@@ -81,7 +81,7 @@ test('ready episode is returned through server-derived internal auth when no sep
   process.env.SUPABASE_SERVICE_ROLE_KEY=serviceKey;
   const internal=createHmac('sha256',serviceKey).update('all-ads-manager/movie-studio/scheduled-screenplay/v1').digest('hex');
   globalThis.fetch=async (url,options={})=>{
-    assert.match(String(url),/drama-chatgpt-bridge\\?episode_id=/);
+    assert.match(String(url),/drama-chatgpt-bridge\?episode_id=/);
     assert.equal(options.headers.Authorization,'Bearer '+internal);
     return new Response(JSON.stringify({ok:true,episode:{id:episodeId,episode_number:1,title:'Pilot',status:'ready',video_url:'https://private.example/signed.mp4',approved:false}}),{status:200});
   };
