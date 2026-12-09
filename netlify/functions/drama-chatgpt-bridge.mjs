@@ -18,7 +18,7 @@ function authorized(event) {
   const configured = String(process.env.DRAMA_CHATGPT_API_KEY || '');
   const internal = getInternalSchedulerSecret();
   const header = String(event.headers?.authorization || event.headers?.Authorization || '');
-  const supplied = header.match(/^Bearer\\s+(.+)$/i)?.[1] || '';
+  const supplied = header.match(/^Bearer\s+(.+)$/i)?.[1] || '';
   const candidate = Buffer.from(supplied);
   return [configured, internal].some(secret => {
     const expected = Buffer.from(String(secret || ''));
