@@ -181,14 +181,14 @@ async function convert(req, res) {
       throw new Error('HLS conversion did not produce a complete VOD playlist.');
     const segments = [];
     const segmentDurations = [];
-    for (const line of playlist.split(/\\r?\\n/)) {
+    for (const line of playlist.split(/\r?\n/)) {
       const value = line.trim();
       if (value.startsWith('#EXTINF:')) {
         const seconds = Number(value.slice(8).split(',')[0]);
         if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('HLS playlist contains an invalid segment duration.');
         segmentDurations.push(seconds);
       } else if (value && !value.startsWith('#')) {
-        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}\\.ts$/.test(value))
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.ts$/.test(value))
           throw new Error('HLS playlist contains an unsafe segment path.');
         const file = path.join(hlsDir, value);
         const segmentStat = await fs.stat(file);
