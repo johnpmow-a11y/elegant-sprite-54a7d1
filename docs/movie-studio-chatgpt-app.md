@@ -20,7 +20,7 @@ This integration is a separate ChatGPT MCP App, not a Custom GPT OpenAPI Action.
 
 After deploying this branch to the existing Netlify site, keep the existing server-side environment variables:
 
-- `DRAMA_CHATGPT_API_KEY`: random secret of at least 32 characters. This remains a server-to-server credential for the existing screenplay bridge and Episode Library; it is never the ChatGPT connection credential.
+- `DRAMA_CHATGPT_API_KEY`: optional server-to-server override (at least 32 characters). If it is absent, the MCP server derives separate internal bridge and approve/publish credentials from the existing `SUPABASE_SERVICE_ROLE_KEY`; no extra API-key environment variable needs to be added for the OAuth MCP app. This secret is never the ChatGPT connection credential.
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_ANON_KEY`) for verifying OAuth access tokens.
