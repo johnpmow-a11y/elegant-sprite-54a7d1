@@ -205,6 +205,57 @@ test('ChatGPT bridge reports episode progress and returns a short-lived signed p
   }
 });
 
+test('ChatGPT bridge rewrites private HLS playlists with signed segments and subtitle tracks', async () => {
+  const originalFetch = globalThis.fetch;
+  const old = {
+    key: process.env.DRAMA_CHATGPT_API_KEY,
+    url: process.env.SUPABASE_URL,
+    service: process.env.SUPABASE_SERVICE_ROLE_KEY
+  };
+  process.env.DRAMA_CHATGPT_API_KEY = apiKey;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'server-only-service-role-key-for-bridge-test';
+  const episodeId = '55555555-5555-4555-8555-555555555555';
+  let rewrittenPlaylist = '';
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes('/rest/v1/aam_drama_episodes')) {
+      return new Response(JSON.stringify([{
+        id: episodeId, episode_number: 8, title: 'A New Day', status: 'ready',
+        production_status: 'quality_check', media_path: 'admin/episodes/' + episodeId + '/index.m3u8'
+      }]), { status: 200 });
+    }
+    if (target.includes('/rest/v1/aam_drama_generation_jobs')) return new Response('[]', { status: 200 });
+    if (target.includes('/storage/v1/object/aam-social-media/admin/episodes/') && options.method !== 'POST') {
+      return new Response('#EXTM3U\\n#EXTINF:600.000,\\nsegment_00000.ts\\n#EXT-X-ENDLIST\\n', { status: 200 });
+    }
+    if (target.includes('/storage/v1/object/sign/')) {
+      const path = decodeURIComponent(target);
+      return new Response(JSON.stringify({ signedURL: '/object/sign/aam-social-media/' + (path.includes('segment_00000.ts') ? 'signed-segment' : path.includes('subtitles.vtt') ? 'signed-subtitles' : 'signed-playlist') + '?token=temporary' }), { status: 200 });
+    }
+    if (target.includes('/storage/v1/object/aam-social-media/admin/episodes/') && options.method === 'POST') {
+      rewrittenPlaylist = String(options.body || '');
+      return new Response('{}', { status: 200 });
+    }
+    throw new Error('Unexpected fetch: ' + target);
+  };
+  try {
+    const response = await handler(event('GET', '', { episode_id: episodeId }));
+    const data = JSON.parse(response.body);
+    assert.equal(response.statusCode, 200);
+    assert.match(data.episode.video_url, /signed-playlist/);
+    assert.match(data.episode.subtitle_url, /signed-subtitles/);
+    assert.equal(data.episode.download_available, false);
+    assert.match(rewrittenPlaylist, /signed-segment/);
+    assert.equal(JSON.stringify(data).includes('segment_00000.ts'), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (old.key === undefined) delete process.env.DRAMA_CHATGPT_API_KEY; else process.env.DRAMA_CHATGPT_API_KEY = old.key;
+    if (old.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = old.url;
+    if (old.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = old.service;
+  }
+});
+
 test('ChatGPT bridge does not sign episode media until the episode is ready', async () => {
   const originalFetch = globalThis.fetch;
   const old = {
