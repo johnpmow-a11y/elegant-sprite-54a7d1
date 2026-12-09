@@ -57,7 +57,7 @@ class GpuRunnerNotebookTests(unittest.TestCase):
         notebook = json.loads((ROOT / "kaggle-drama-gpu-runner.ipynb").read_text(encoding="utf-8"))
         cells = notebook["cells"]
         preflight_index = next(i for i, cell in enumerate(cells) if "SUPABASE CONNECTION VERIFIED" in "".join(cell.get("source", [])))
-        gpu_index = next(i for i, cell in enumerate(cells) if "kaggle-runtime-preflight.py" in "".join(cell.get("source", [])))
+        gpu_index = next(i for i, cell in enumerate(cells) if "subprocess.run([sys.executable, str(ENGINE/'kaggle-runtime-preflight.py')]" in "".join(cell.get("source", [])))
         self.assertLess(preflight_index, gpu_index)
         preflight = "".join(cells[preflight_index].get("source", []))
         self.assertIn("ftwhcqrtmfxdzokmudvu", preflight)
