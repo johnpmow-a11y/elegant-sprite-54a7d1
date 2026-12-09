@@ -687,3 +687,5 @@ python qwen_opening_frame_runner.py \\
 The command creates only one pending still frame. It does not approve it, queue a Wan job, render a video, publish an episode, or deploy anything. The administrator must inspect the pending frame in the Studio and explicitly approve or reject it. A matching approved frame is then selected by the existing scene queue path. The latest GitHub branch has passed its three CI workflows, and the Supabase approval table is applied. The latest Netlify function deployment and a live GPU/ComfyUI host are still unverified. The first live run still needs a visual quality check and a separate short Wan video smoke test; successful API submission alone does not prove character consistency in motion.
 
 No model downloads, GPU startup, database migration, or generation is performed by installing or importing this script.
+
+The matching public ComfyUI workflow templates are mirrored under `public/` for the Admin Studio browser preflight. Keep those copies in sync with the worker templates; the workflow validation tests verify both copies.
