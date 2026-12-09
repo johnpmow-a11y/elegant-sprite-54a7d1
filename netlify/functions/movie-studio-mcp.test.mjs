@@ -106,12 +106,11 @@ test('ready episode is returned through server-derived internal auth when no sep
     return new Response(JSON.stringify({ok:true,episode:{id:episodeId,episode_number:1,title:'Pilot',status:'ready',video_url:'https://private.example/signed.mp4',approved:false}}),{status:200});
   };
   try {
-    const r=await handler(event({jsonrpc:'2.0',id:4,method:'tools/call',params:{name:'show_movie_episode_player',arguments:{episode_id:episodeId}}},'Bearer '+internal));
+    const r=await handler(event({jsonrpc:'2.0',id:4,method:'tools/call',params:{name:'get_movie_episode_playback_link',arguments:{episode_id:episodeId}}},'Bearer '+internal));
     const data=JSON.parse(r.body).result;
     assert.equal(data.structuredContent.episode.video_url,undefined);
-    assert.equal(data._meta.privateContent.episode.video_url,'https://private.example/signed.mp4');
-    assert.match(data.content[0].text,/embedded Movie Studio player/);
-    assert.equal(JSON.stringify({content:data.content,structuredContent:data.structuredContent}).includes('https://'),false);
+    assert.equal(data.structuredContent.playback_url,'https://private.example/signed.mp4');
+    assert.match(data.content[0].text,/https:\/\/private\.example\/signed\.mp4/);
   } finally {
     globalThis.fetch=originalFetch;
     if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;
