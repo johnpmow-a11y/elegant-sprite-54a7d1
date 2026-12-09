@@ -3,11 +3,13 @@ name: Drama engine static checks
 on:
   push:
     branches:
+      - feat/movie-studio-chatgpt-integration
       - add-drama-video-converter
       - safety/kaggle-worker-opt-in
   pull_request:
     branches:
       - main
+      - feat/movie-studio-chatgpt-integration
       - add-drama-video-converter
   workflow_dispatch:
 
