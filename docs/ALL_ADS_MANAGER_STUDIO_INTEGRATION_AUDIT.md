@@ -3,7 +3,7 @@
 **Checked:** 8 December 2026  
 **Repository:** `johnpmow-a11y/elegant-sprite-54a7d1`  
 **Working branch:** `feat/movie-studio-chatgpt-integration`  
-**Pull request:** #7
+**Pull request:** #1
 
 ## Scope
 
@@ -43,14 +43,14 @@ These migrations are source-controlled. A later direct verification pass applied
 ## Live Supabase observations from the inspection
 
 - The Movie Studio tables and prior migrations existed in the connected Supabase project.
-- No movie projects, episodes, scene jobs, or worker heartbeat records were present at inspection time.
+- No movie projects, episodes, scene jobs, or persisted worker heartbeat records were present at inspection time. Important heartbeat distinction: the Kaggle notebook's Supabase preflight explicitly inserts a temporary `kaggle-preflight-*` row with status `stopped` to prove write permission, then deletes that row immediately. An empty table after that preflight is expected and does not mean the heartbeat mechanism or heartbeat-write permission is absent. The production worker has a separate persistent heartbeat: it writes `active` at startup and every 10 seconds, then writes `stopped` on shutdown.
 - The engine pause control was not paused.
 - The private `aam-social-media` bucket existed and contained 8 objects (approximately 15.25 MB).
 - The generic AI Studio job registry and provider-secret tables are now present in the live database with RLS enabled. Both currently contain zero rows.
 
 ## Production blockers still requiring real verification
 
-1. No live GPU worker heartbeat was present. The notebook's production worker path remains opt-in and must be deliberately started on a supported GPU host.
+1. The persisted remote-worker table was empty at the time of the latest database query. This is distinct from the successful temporary heartbeat-write preflight described above. A production worker session is verified by its persistent `active` row and ComfyUI reachability, not by the temporary preflight row.
 2. No real scene render or complete assembled episode was recorded in the live database at inspection time.
 3. Capacity remains unmeasured until successful real 10-second renders exist.
 4. Dialogue generation supports Kokoro's eight language families plus the optional local 9jaLingo path for Hausa, Igbo, Yoruba and Nigerian Pidgin. The worker can install 9jaLingo assets on demand and releases ComfyUI models before Nigerian-language TTS to protect VRAM. The 9jaLingo GPU smoke test and native-speaker quality review have not yet been completed. Other languages without one of these voice families can be understood by the screenplay AI, but are not yet supported as spoken TTS output.
@@ -73,3 +73,43 @@ The branch remains a draft for review. A successful static test suite is not pro
 ## Latest known hosting checks — 8 December 2026
 
 Read-only requests were made to the latest known Netlify site (`extraordinary-choux-e71984.netlify.app`) and the Fly app URL included in the uploaded 7 December package (`loquacious-dango-7cb543.fly.dev`). Both root URLs returned the All Ads Manager landing page. On the Netlify site, `/.netlify/functions/media-edit-orders` returned HTTP 401 without a session, confirming that protected endpoint is present; `/ai-studio.html`, `/.netlify/functions/drama-generation-jobs`, `/.netlify/functions/admin-ai-studio-jobs`, `/.netlify/functions/admin-ai-studio-provider-secrets`, and the new `drama-screenplay-ai-start`, `drama-screenplay-ai-background`, and `drama-screenplay-ai-status` routes returned 404. On the Fly URL, `/_healthz` and the Movie Studio/AI Studio routes returned 404. This indicates the currently observed deployments do not yet contain the complete PR #7 branch. No deployment or authenticated account access was attempted.
+
+
+## Updated verification — 9 December 2026
+
+### GitHub source and deployment boundary
+
+- Current integration branch: `feat/movie-studio-chatgpt-integration`.
+- Current branch HEAD: `d93e7629ee1ddfc5eb7342823f94a9440c7c2db7`.
+- Repository `main` remains at `b6f1d9d0e683f61d1d2450a365abeb4f4e5623e5`; the integration branch is 115 commits ahead and has no commits behind.
+- The current draft pull request is #1, titled `[skip netlify] Add Movie Studio and ChatGPT integration`. It remains open and unmerged. The PR explicitly retains `[skip netlify]` to prevent branch deploy previews/builds.
+- The production `main` branch does not contain `public/ai-movie-studio.html`, `public/drama-video-studio.html`, `netlify/functions/movie-studio-mcp.mjs`, `netlify/functions/drama-generation-jobs.mjs`, or `netlify/functions/drama-episodes.mjs`. The integration source is therefore not yet in the production branch. No merge or deployment was performed.
+- GitHub Actions on the current integration HEAD completed successfully: Drama engine static checks (run 102), Drama generator validation (run 101), and Drama converter checks (run 106). The converter workflow built its container, checked the health endpoint, and fully decoded a synthetic MP4 with audio. These are source/CI checks, not a live GPU render.
+
+### Current Supabase verification
+
+- Project `ftwhcqrtmfxdzokmudvu` is `ACTIVE_HEALTHY`.
+- The 24 Movie Studio / AI Studio / OAuth / HLS migrations are applied, including `20261209080424_movie_studio_mcp_oauth_admin_binding` and `20261209155709_aam_movie_studio_hls_storage_mime_types`.
+- The engine control row is not paused.
+- Current rows: 0 movie projects, 0 episodes, 0 scene-generation jobs, 0 persisted worker-heartbeat records, 0 AI Studio jobs, 0 encrypted provider-secret records, 0 opening frames and 0 episode deliveries.
+- Storage contains no Movie Studio MP4 episode, HLS playlist or HLS segment. The one previously observed MP4 is an older status video, not an episode.
+- RLS is enabled on the Studio tables. The six Movie Studio RPC functions inspected are not executable by `anon` or `authenticated`; the queue and private records are accessed through server-side service-role functions.
+- Supabase's current checks report no critical issues. Security warnings remain on older public-schema SECURITY DEFINER functions and leaked-password protection; those broad legacy warnings were not changed during this Movie Studio work.
+
+### Kaggle heartbeat and worker interpretation
+
+- The saved GitHub notebook contains no execution outputs; it cannot establish the state of the user's live Kaggle editor/session.
+- The notebook preflight cell performs a real service-role POST to `aam_drama_worker_heartbeats`, checks the response, and then DELETEs its unique temporary `kaggle-preflight-*` row. This is a successful heartbeat permission test and deliberately leaves no row behind.
+- The production worker uses worker ID `kaggle-movie-studio-session`, sends an initial remote `active` heartbeat and refreshes it every 10 seconds, and attempts to publish `stopped` when it exits. It also maintains a separate local heartbeat file. Do not confuse the temporary preflight, local file, Render polling, and persistent remote-worker row.
+- The GitHub notebook defaults both `ENABLE_GPU_SETUP_AND_SMOKE_TESTS` and `ENABLE_DRAMA_QUEUE_WORKER` to `False` for safety. The user has separately reported enabling the switches in the live Kaggle notebook; the saved GitHub notebook does not prove or disprove those live editor changes.
+- No verified output in the saved GitHub notebook proves that a production scene was claimed, generated, uploaded, assembled into an exact 600-second episode, or played back from private storage.
+
+### ChatGPT connection
+
+- The MCP server is routed at `/mcp` and uses Supabase OAuth plus an existing, unexpired admin session bound to the authenticated Supabase user. The server does not accept the test-only bearer-secret path in production.
+- The OAuth binding migration is applied, but the current database query found zero active OAuth-bound admin sessions. That is an authorization state, not a missing MCP source-code endpoint.
+- OpenAI's current documentation says custom MCP server connections are available to ChatGPT Business and Enterprise/Edu workspaces on the web, and cannot be created on mobile. The user's current personal Free/mobile account cannot create this custom MCP connection.
+
+### Remaining end-to-end proof
+
+The next true production milestone is not another source-code check. It is one authorized live worker session against the deployed branch, followed by evidence for: persistent worker heartbeat with ComfyUI reachable; one approved scene job claimed; scene video and dialogue audio generated; scene uploaded privately; all 111 scenes completed; exact 600-second episode assembled; final MP4/HLS stored; signed playback opened and fully decoded on the target iPhone. No deployment, paid generation job, or new worker session was started during this audit.
