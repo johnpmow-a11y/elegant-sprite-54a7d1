@@ -59,8 +59,8 @@ test('Movie Studio MCP initializes and advertises the embedded player resource',
     const resource=await handler(event({jsonrpc:'2.0',id:3,method:'resources/read',params:{uri:'ui://movie-studio/episode-player-v1.html'}}));
     const html=JSON.parse(resource.body).result.contents[0].text;
     assert.match(html,/<video id="player" controls playsinline/);
-    assert.match(html,/hls\\.js@1\\.7\\.4/);
-    assert.match(html,/Hls\\.isSupported\\(\\)/);
+    assert.match(html,/hls\.js@1\.7\.4/);
+    assert.match(html,/Hls\.isSupported\(\)/);
     assert.match(html,/The temporary MP4 download service is not configured yet/);
     assert.match(html,/Save video/);
     const widgetMeta=JSON.parse(resource.body).result.contents[0]._meta;
