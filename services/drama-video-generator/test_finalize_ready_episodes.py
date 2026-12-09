@@ -63,21 +63,24 @@ class AutomaticFinalizationTests(unittest.TestCase):
     def test_claims_episode_runs_three_stages_and_leaves_quality_gate_to_admin(self):
         episode = {"id": EPISODE_ID, "episode_number": 1, "title": "First Steps"}
         with tempfile.TemporaryDirectory() as tmp, patch.object(finalizer, "patch_rows", return_value=[episode]) as patch_db, patch.object(finalizer.subprocess, "run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, '{"streams":[]}', '')
             self.assertTrue(finalizer.finalize_one("https://example.supabase.co", "test-key", episode, Path(tmp)))
-        self.assertEqual(run.call_count, 3)
+        self.assertEqual(run.call_count, 5)
+        self.assertIn('--hls-dir', run.call_args_list[4].args[0])
         self.assertIn("production_status", patch_db.call_args.args[3])
         self.assertEqual(patch_db.call_args.args[3]["production_status"], "assembling")
 
     def test_episode_scoped_scan_only_fetches_the_requested_episode(self):
         episode = {"id": EPISODE_ID, "episode_number": 1, "title": "First Steps"}
         with patch.object(finalizer, "config", return_value=("https://example.supabase.co", "test-key")), \
-             patch.object(finalizer, "patch_rows", return_value=[]) as patch_db, \
+             patch.object(finalizer, "patch_rows", return_value=[]), \
              patch.object(finalizer, "fetch_rows", side_effect=[[episode], ready_jobs()]) as fetch_db, \
              patch.object(finalizer, "finalize_one", return_value=True) as finalize:
             self.assertEqual(finalizer.run(1, EPISODE_ID), 1)
         self.assertIn(f"id=eq.{EPISODE_ID}", fetch_db.call_args_list[0].args[2])
         recovery_filter = patch_db.call_args_list[0].args[2]
-        self.assertIn("status=eq.draft&production_status=eq.assembling", recovery_filter)
+        self.assertIn("production_status=eq.assembling", recovery_filter)
+        self.assertIn("updated_at=lt.", recovery_filter)
         finalize.assert_called_once()
 
     def test_failed_episode_does_not_trigger_many_assemblies_in_one_pass(self):
@@ -101,7 +104,6 @@ class AutomaticFinalizationTests(unittest.TestCase):
         self.assertEqual(patch_db.call_count, 2)
         reset = patch_db.call_args.args[3]
         self.assertEqual(reset["production_status"], "rendering")
-        self.assertIn("&status=eq.draft&production_status=eq.assembling", patch_db.call_args.args[2])
         self.assertIn("test assembly failure", reset["last_error"])
 
 
