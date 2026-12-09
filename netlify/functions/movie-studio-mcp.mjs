@@ -1,3 +1,4 @@
+import { getInternalSchedulerSecret } from './_lib/drama-scheduler-auth.mjs';
 const RESOURCE_URI = 'ui://movie-studio/episode-player-v1.html';
 const BASE_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -212,7 +213,11 @@ button:disabled{opacity:.45;cursor:not-allowed}#status{margin-top:10px;font-size
 async function callBridge(path, method = 'GET', body = undefined) {
   const base = String(process.env.URL || '').replace(/\/$/, '');
   if (!base.startsWith('https://')) throw new Error('Movie Studio Netlify URL is not configured.');
-  const key = String(process.env.DRAMA_CHATGPT_API_KEY || '');
+  // The MCP handler is already OAuth-authenticated. Use its server-only internal
+  // scheduler secret for the private bridge so a second manually-entered key is
+  // not required in Netlify. Keep the dedicated key as an optional override.
+  const key = String(process.env.DRAMA_CHATGPT_API_KEY || getInternalSchedulerSecret() || '');
+  if (key.length < 32) throw new Error('Movie Studio internal bridge authentication is not configured.');
   const response = await fetch(base + '/.netlify/functions/drama-chatgpt-bridge' + path, {
     method, headers: { Authorization: 'Bearer ' + key, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store', signal: AbortSignal.timeout(25000)
