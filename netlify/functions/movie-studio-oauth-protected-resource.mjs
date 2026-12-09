@@ -9,6 +9,6 @@ export async function handler(event) {
     authorization_servers: [supabase + '/auth/v1'],
     bearer_methods_supported: ['header'],
     scopes_supported: ['openid', 'email', 'profile'],
-    resource_documentation: origin + '/docs/movie-studio-chatgpt-app.md'
+    resource_documentation: origin + '/docs/movie-studio-claude-connector.md'
   }) };
 }
