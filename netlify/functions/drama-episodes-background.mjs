@@ -76,13 +76,16 @@ export async function handler(event) {
       const mediaPath = String(result.media_path || '');
       const validEpisodeObject = value => {
         const prefix = 'admin/episodes/';
-        if (!value.startsWith(prefix) || !value.endsWith('.mp4')) return false;
-        return UUID.test(value.slice(prefix.length, -4));
+        if (!value.startsWith(prefix)) return false;
+        const storedPath = value.slice(prefix.length);
+        const mp4 = /^([0-9a-f-]{36})\\.mp4$/i.exec(storedPath);
+        const hls = /^([0-9a-f-]{36})\\/index\\.m3u8$/i.exec(storedPath);
+        return UUID.test(mp4?.[1] || hls?.[1] || '');
       };
       const r2Bucket = String(process.env.R2_BUCKET_NAME || '').trim();
       const r2Prefix = r2Bucket ? `r2://${r2Bucket}/` : '';
       const validR2Path = Boolean(r2Prefix && mediaPath.startsWith(r2Prefix) && validEpisodeObject(mediaPath.slice(r2Prefix.length)));
-      if (!response.ok || !result.ok || !(validEpisodeObject(mediaPath) || validR2Path) || result.video_codec !== 'h264' || result.audio_codec !== 'aac' || !Number.isFinite(Number(result.size_bytes)) || Number(result.size_bytes) <= 0 || Number(result.size_bytes) > 100 * 1024 * 1024 || !Number(result.width) || !Number(result.height)) {
+      if (!response.ok || !result.ok || !(validEpisodeObject(mediaPath) || validR2Path) || result.video_codec !== 'h264' || result.audio_codec !== 'aac' || !Number.isFinite(Number(result.size_bytes)) || Number(result.size_bytes) <= 0 || Number(result.size_bytes) > 500 * 1024 * 1024 || !Number(result.width) || !Number(result.height)) {
         throw new Error(result.error || 'Video conversion failed.');
       }
       await db(`aam_drama_episodes?id=eq.${episodeId}`, {
