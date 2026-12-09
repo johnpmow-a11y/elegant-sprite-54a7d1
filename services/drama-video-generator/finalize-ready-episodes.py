@@ -7,7 +7,7 @@ Admin Studio's quality-check gate; an administrator must still play and approve 
 from __future__ import annotations
 
 import argparse
-import math
+import json
 import os
 import subprocess
 import sys
@@ -76,7 +76,7 @@ def ready_scene_batch(jobs: list[dict]) -> bool:
             duration = float(job.get("output_duration_seconds"))
         except (TypeError, ValueError):
             return False
-        if isinstance(job.get("output_duration_seconds"), bool) or not math.isfinite(duration) or not 0 < duration <= 30:
+        if not 0 < duration <= 30:
             return False
     total = sum(float(row["output_duration_seconds"]) for row in ordered)
     return abs(total - 600.0) <= 1.0
@@ -109,9 +109,39 @@ def finalize_one(url: str, key: str, episode: dict, work_root: Path) -> bool:
                  "--target-seconds", "600", "--tolerance-seconds", "1"],
                 check=True, capture_output=True, text=True, timeout=7200,
             )
+            # Store the finished episode as short HLS transport-stream objects.
+            # This keeps every Supabase Storage object below its 50 MiB Free-plan cap
+            # without reducing the approved MP4's video bitrate or visual quality.
+            hls_dir = output_dir / "hls"
+            hls_dir.mkdir(parents=True, exist_ok=True)
+            playlist = hls_dir / "index.m3u8"
+            subprocess.run(
+                ["ffmpeg", "-nostdin", "-y", "-i", str(video),
+                 "-map", "0:v:0", "-map", "0:a:0", "-c", "copy",
+                 "-f", "hls", "-hls_time", "6", "-hls_list_size", "0",
+                 "-hls_playlist_type", "vod", "-hls_flags", "independent_segments",
+                 "-hls_segment_filename", str(hls_dir / "segment_%05d.ts"),
+                 str(playlist)],
+                check=True, capture_output=True, text=True, timeout=1800,
+            )
+            # Preserve the first embedded subtitle track as a separate WebVTT
+            # sidecar so the HLS player can display captions without losing them.
+            subtitle_probe = subprocess.run(
+                ["ffprobe", "-v", "error", "-select_streams", "s",
+                 "-show_entries", "stream=index", "-of", "json", str(video)],
+                check=True, capture_output=True, text=True, timeout=60,
+            )
+            subtitle_streams = json.loads(subtitle_probe.stdout).get("streams", [])
+            if subtitle_streams:
+                subprocess.run(
+                    ["ffmpeg", "-nostdin", "-y", "-i", str(video), "-map", "0:s:0",
+                     "-c:s", "webvtt", str(hls_dir / "subtitles.vtt")],
+                    check=True, capture_output=True, text=True, timeout=300,
+                )
             subprocess.run(
                 [sys.executable, str(HERE / "register-assembled-episode.py"),
-                 "--episode-id", episode_id, "--video", str(video), "--manifest", str(manifest)],
+                 "--episode-id", episode_id, "--video", str(video), "--manifest", str(manifest),
+                 "--hls-dir", str(hls_dir)],
                 check=True, capture_output=True, text=True, timeout=1800,
             )
         print(f"FINALIZATION_COMPLETE episode_id={episode_id}; status=quality_check")
@@ -122,7 +152,7 @@ def finalize_one(url: str, key: str, episode: dict, work_root: Path) -> bool:
             message = (exc.stderr or exc.stdout or message)[-2500:]
         patch_rows(
             url, key,
-            f"aam_drama_episodes?id=eq.{quote(episode_id)}&status=eq.draft&production_status=eq.assembling",
+            f"aam_drama_episodes?id=eq.{quote(episode_id)}&production_status=eq.assembling",
             {"production_status": "rendering", "last_error": f"Automatic assembly failed: {message}"[:4000],
              "updated_at": datetime.now(timezone.utc).isoformat()},
         )
@@ -136,11 +166,11 @@ def run(max_episodes: int = 1, episode_id: str | None = None) -> int:
     work_root.mkdir(parents=True, exist_ok=True)
 
     # Recover a finalization claim left behind by a worker that was terminated
-    # for more than five hours. Normal assembly is protected from being stolen.
-    stale_before = (datetime.now(timezone.utc) - timedelta(hours=5)).isoformat()
+    # for more than three hours. Normal assembly is protected from being stolen.
+    stale_before = (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat()
     patch_rows(
         url, key,
-        f"aam_drama_episodes?status=eq.draft&production_status=eq.assembling&updated_at=lt.{quote(stale_before, safe='')}",
+        f"aam_drama_episodes?production_status=eq.assembling&updated_at=lt.{quote(stale_before, safe='')}",
         {"production_status": "rendering", "last_error": "Recovered an expired automatic-assembly claim.",
          "updated_at": datetime.now(timezone.utc).isoformat()},
     )
