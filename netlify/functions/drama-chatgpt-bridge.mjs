@@ -178,7 +178,7 @@ async function episodeStatus(episodeId, { download = false } = {}) {
       video_url: videoUrl,
       download_url: downloadUrl,
       download_filename: download ? downloadFilename : null,
-      download_available: Boolean(downloadUrl),
+      download_available: !String(episode.media_path || '').toLowerCase().endsWith('.m3u8'),
       video_url_expires_in_seconds: videoUrl ? 3600 : null
     }
   });
