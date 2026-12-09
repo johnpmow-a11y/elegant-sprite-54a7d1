@@ -133,9 +133,8 @@ async function signedHlsMedia(episodeId, playlistPath, expiresIn = 3600) {
   const playbackPath = `admin/episodes/${episodeId}/playback.m3u8`;
   const payload = rewritten.join('\n');
   if (r2) {
-    const object = encodeR2Path(playbackPath);
     await putR2Object(playbackPath, payload, 'application/vnd.apple.mpegurl');
-    return signR2Get(object, expiresIn);
+    return signR2Get(encodeR2Path(playbackPath), expiresIn);
   }
   const { url, key } = config();
   const safe = playbackPath.split('/').map(encodeURIComponent).join('/');
@@ -149,7 +148,11 @@ async function signedHlsMedia(episodeId, playlistPath, expiresIn = 3600) {
     body: payload, cache: 'no-store', signal: AbortSignal.timeout(15000)
   });
   if (!upload.ok) throw new Error('The signed playback playlist could not be prepared.');
-  return signedMedia(playbackPath, expiresIn);
+  const signed = await storage(`object/sign/${BUCKET}/${safe}`, {
+    method: 'POST', body: JSON.stringify({ expiresIn })
+  });
+  const signedUrl = signed.signedURL || signed.signedUrl;
+  return signedUrl?.startsWith('http') ? signedUrl : signedUrl ? `${url}/storage/v1${signedUrl}` : null;
 }
 
 async function signedMedia(path, expiresIn = 3600) {
