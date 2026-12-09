@@ -2163,8 +2163,7 @@ async function restoreSession(){
  if(new URLSearchParams(location.search).get('dashboard2')==='1'){if(sessionStorage.getItem('btAdminToken'))await admin();else adminLogin();return;}
  entry();
 }
-const originalAdminDashboard=window.admin;
-window.admin=async function(){await originalAdminDashboard.apply(this,arguments);if(sessionStorage.getItem('btAdminToken'))startAdminNotifications();};
+
 restoreSession();
 setInterval(async function(){
   if(!sessionStorage.getItem('btCustomer')||!sessionStorage.getItem('btToken'))return;
