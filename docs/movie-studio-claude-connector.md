@@ -47,6 +47,13 @@ Claude's connector interface and exact menu labels can vary by client and accoun
 
 Claude's remote MCP connector uses tool calls. The ChatGPT-specific embedded player UI is not required for Claude. Use `get_movie_episode_playback_link` for an ordinary signed playback URL; it expires and should be treated as private.
 
-## Verification boundaries
+## Current verification state (2026-12-09)
 
-Repository tests can verify MCP protocol responses and tool behavior. A successful code test does not prove that the live Netlify deployment is updated, that Supabase OAuth/DCR is enabled, or that Claude has completed an OAuth connection. The branch changes must be deployed by the repository owner before the live endpoint can serve them. No deployment is performed by this guide.
+- Supabase project is active and healthy.
+- Supabase OAuth discovery and JWKS endpoints returned HTTP 200 in live Auth logs at 17:40 UTC. Earlier requests returned `OAuth server is disabled`, so OAuth was enabled after those earlier checks.
+- The live `auth.oauth_clients` table currently contains zero clients; no Claude OAuth client registration or authorization-code/token exchange is recorded in the available Auth logs.
+- The Movie Studio MCP changes are on the feature branch only. The PR is open and draft; it is not merged or deployed.
+- The live database currently has no Movie Studio projects, episodes, or generation jobs. No story or GPU job has been created.
+- Repository CI has not produced a check run for the latest branch commit, so the updated tests are not yet verified as passing.
+
+A successful code test does not prove that the live Netlify deployment is updated or that Claude has completed an OAuth connection. No deployment is performed by this guide.
