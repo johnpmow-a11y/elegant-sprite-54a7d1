@@ -727,3 +727,60 @@ test('approved complete episodes can promote their queued screenplay snapshot to
   }
 });
 
+test('ChatGPT bridge requests a short-lived MP4 URL for HLS episodes when download is requested', async () => {
+  const originalFetch = globalThis.fetch;
+  const keys = ['DRAMA_CHATGPT_API_KEY','SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','URL','DRAMA_VIDEO_CONVERTER_URL','DRAMA_VIDEO_CONVERTER_SECRET'];
+  const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  process.env.DRAMA_CHATGPT_API_KEY = apiKey;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'server-only-service-role-key-for-bridge-test';
+  process.env.URL = 'https://site.example';
+  process.env.DRAMA_VIDEO_CONVERTER_URL = 'https://converter.example';
+  process.env.DRAMA_VIDEO_CONVERTER_SECRET = 'a-secure-converter-secret-with-more-than-32-bytes';
+  const episodeId = '55555555-5555-4555-8555-555555555555';
+  let internalAction = null;
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes('/rest/v1/aam_drama_episodes')) {
+      return new Response(JSON.stringify([{
+        id: episodeId, episode_number: 8, title: 'A New Day', status: 'ready',
+        production_status: 'quality_check', media_path: 'admin/episodes/' + episodeId + '/index.m3u8'
+      }]), { status: 200 });
+    }
+    if (target.includes('/rest/v1/aam_drama_generation_jobs')) return new Response('[]', { status: 200 });
+    if (target.includes('/storage/v1/object/aam-social-media/admin/episodes/') && options.method !== 'POST') {
+      return new Response(['#EXTM3U', '#EXTINF:600.000,', 'segment_00000.ts', '#EXT-X-ENDLIST'].join(String.fromCharCode(10)), { status: 200 });
+    }
+    if (target.includes('/storage/v1/object/sign/')) {
+      const objectPath = decodeURIComponent(target);
+      return new Response(JSON.stringify({ signedURL: '/object/sign/aam-social-media/' + (objectPath.includes('segment_00000.ts') ? 'signed-segment' : objectPath.includes('subtitles.vtt') ? 'signed-subtitles' : 'signed-playlist') + '?token=temporary' }), { status: 200 });
+    }
+    if (target.includes('/storage/v1/object/aam-social-media/admin/episodes/') && options.method === 'POST') {
+      return new Response('{}', { status: 200 });
+    }
+    if (target === 'https://site.example/.netlify/functions/drama-episodes') {
+      const body = JSON.parse(options.body || '{}');
+      internalAction = body.action;
+      assert.equal(body.episode_id, episodeId);
+      assert.ok(String(body.internal_scheduler_secret || '').length >= 32);
+      return new Response(JSON.stringify({
+        ok: true, download_url: 'https://converter.example/internal/drama-video-download?ticket=temporary'
+      }), { status: 200 });
+    }
+    throw new Error('Unexpected fetch: ' + target);
+  };
+  try {
+    const response = await handler(event('GET', '', { episode_id: episodeId, download: '1' }));
+    const data = JSON.parse(response.body);
+    assert.equal(response.statusCode, 200);
+    assert.equal(internalAction, 'download_url');
+    assert.equal(data.episode.download_available, true);
+    assert.equal(data.episode.download_url, 'https://converter.example/internal/drama-video-download?ticket=temporary');
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const key of keys) {
+      if (old[key] === undefined) delete process.env[key];
+      else process.env[key] = old[key];
+    }
+  }
+});
