@@ -21,8 +21,9 @@ async function authorized(event) {
   if (!supplied) return false;
   // Unit tests may use the internal key; production AI-assistant connections must use OAuth.
   if (process.env.NODE_ENV === 'test') {
-    const expected = String(process.env.DRAMA_CHATGPT_API_KEY || '');
-    return Boolean(expected) && supplied === expected;
+    const expected = [process.env.DRAMA_CHATGPT_API_KEY, getInternalSchedulerSecret()]
+      .map(value => String(value || '')).filter(value => value.length >= 32);
+    return expected.some(value => supplied === value);
   }
   const supabaseUrl = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const publishableKey = String(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '');
