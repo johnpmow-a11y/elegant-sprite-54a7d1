@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import { isInternalSchedulerSecret } from './_lib/drama-scheduler-auth.mjs';
+import { isInternalSchedulerSecret, getMovieStudioAppSecret } from './_lib/drama-scheduler-auth.mjs';
 import { sendPush } from './_push.mjs';
 import { buildOpeningFrameReviewPatch, validateOpeningFrameManifest, validateOpeningFramePath } from './drama-opening-frame-approval.mjs';
 import { isR2Path, signR2Get, signR2Put, encodeR2Path, r2Configured, listR2Objects, decodeR2Path, deleteR2Object, getR2Object, putR2Object } from './_lib/r2-storage.mjs';
@@ -272,7 +272,7 @@ export async function handler(event) {
     const body = JSON.parse(event.body || '{}');
     const token = String(body.token || '');
     const internal = isInternalSchedulerSecret(body.internal_scheduler_secret);
-    const expectedAppSecret = Buffer.from(String(process.env.DRAMA_CHATGPT_API_KEY || ''));
+    const expectedAppSecret = Buffer.from(getMovieStudioAppSecret());
     const suppliedAppSecret = Buffer.from(String(body.chatgpt_app_secret || ''));
     const chatgptApp = expectedAppSecret.length >= 32 && expectedAppSecret.length === suppliedAppSecret.length && timingSafeEqual(expectedAppSecret, suppliedAppSecret);
     if (!internal && !chatgptApp && !await requireAdmin(token)) return json(401, { error: 'Administrator login required.' });
