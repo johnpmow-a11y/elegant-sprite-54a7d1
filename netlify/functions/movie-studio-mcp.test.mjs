@@ -86,7 +86,7 @@ test('ready episode is returned through server-derived internal auth when no sep
     return new Response(JSON.stringify({ok:true,episode:{id:episodeId,episode_number:1,title:'Pilot',status:'ready',video_url:'https://private.example/signed.mp4',approved:false}}),{status:200});
   };
   try {
-    const r=await handler(event({jsonrpc:'2.0',id:4,method:'tools/call',params:{name:'show_movie_episode_player',arguments:{episode_id:episodeId}}}));
+    const r=await handler(event({jsonrpc:'2.0',id:4,method:'tools/call',params:{name:'show_movie_episode_player',arguments:{episode_id:episodeId}}},'Bearer '+internal));
     const data=JSON.parse(r.body).result;
     assert.equal(data.structuredContent.episode.video_url,undefined);
     assert.equal(data._meta.privateContent.episode.video_url,'https://private.example/signed.mp4');
