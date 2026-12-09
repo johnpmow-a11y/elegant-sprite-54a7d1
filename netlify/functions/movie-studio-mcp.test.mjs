@@ -24,6 +24,14 @@ test('Movie Studio MCP rejects untrusted browser origins',async()=>{
 });
 
 
+test('ChatGPT origins are not allowed to connect to the Movie Studio MCP server',async()=>{
+  const old=process.env.DRAMA_CHATGPT_API_KEY;process.env.DRAMA_CHATGPT_API_KEY=secret;
+  try{
+    const r=await handler({httpMethod:'POST',headers:{authorization:'Bearer '+secret,origin:'https://chatgpt.com'},body:JSON.stringify({jsonrpc:'2.0',id:13,method:'tools/list'})});
+    assert.equal(r.statusCode,403);
+  }finally{if(old===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old;}
+});
+
 test('Claude remote MCP origin is accepted while untrusted origins are rejected',async()=>{
   const old=process.env.DRAMA_CHATGPT_API_KEY;process.env.DRAMA_CHATGPT_API_KEY=secret;
   try{
