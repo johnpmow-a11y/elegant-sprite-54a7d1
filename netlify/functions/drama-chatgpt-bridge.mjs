@@ -15,12 +15,15 @@ const json = (statusCode, body) => ({
 });
 
 function authorized(event) {
-  const expected = String(process.env.DRAMA_CHATGPT_API_KEY || '');
+  const configured = String(process.env.DRAMA_CHATGPT_API_KEY || '');
+  const internal = getInternalSchedulerSecret();
   const header = String(event.headers?.authorization || event.headers?.Authorization || '');
-  const supplied = header.match(/^Bearer\s+(.+)$/i)?.[1] || '';
-  const a = Buffer.from(expected);
-  const b = Buffer.from(supplied);
-  return a.length >= 32 && a.length === b.length && timingSafeEqual(a, b);
+  const supplied = header.match(/^Bearer\\s+(.+)$/i)?.[1] || '';
+  const candidate = Buffer.from(supplied);
+  return [configured, internal].some(secret => {
+    const expected = Buffer.from(String(secret || ''));
+    return expected.length >= 32 && candidate.length === expected.length && timingSafeEqual(expected, candidate);
+  });
 }
 
 function publicJob(job) {
