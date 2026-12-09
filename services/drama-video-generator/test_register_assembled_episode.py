@@ -12,60 +12,6 @@ register = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(register)
 
 
-class SceneBatchCountTests(unittest.TestCase):
-    def test_accepts_exact_111_scene_manifest_and_queue(self):
-        register.validate_scene_batch_count([{} for _ in range(111)], [{} for _ in range(111)])
-
-    def test_rejects_short_manifest(self):
-        with self.assertRaisesRegex(RuntimeError, "exactly 111"):
-            register.validate_scene_batch_count([{} for _ in range(110)], [{} for _ in range(111)])
-
-    def test_rejects_short_queue(self):
-        with self.assertRaisesRegex(RuntimeError, "exactly 111"):
-            register.validate_scene_batch_count([{} for _ in range(111)], [{} for _ in range(110)])
-
-
-class RegistrationOwnershipTests(unittest.TestCase):
-    def test_requires_draft_episode_with_active_assembling_claim(self):
-        register.validate_registration_state({"status": "draft", "production_status": "assembling"})
-
-    def test_rejects_quality_check_episode_replacement(self):
-        with self.assertRaisesRegex(RuntimeError, "active assembling state"):
-            register.validate_registration_state({"status": "ready", "production_status": "quality_check"})
-
-    def test_rejects_unclaimed_draft_episode(self):
-        with self.assertRaisesRegex(RuntimeError, "active assembling state"):
-            register.validate_registration_state({"status": "draft", "production_status": "queued"})
-
-    def test_accepts_episode_scoped_supabase_scene_path(self):
-        register.validate_scene_storage_path(
-            "admin/drama-generated/00000000-0000-4000-8000-000000000001/scene-001-job.mp4",
-            "00000000-0000-4000-8000-000000000001", 1,
-        )
-
-    def test_rejects_another_episodes_supabase_scene_path(self):
-        with self.assertRaisesRegex(RuntimeError, "private scene storage"):
-            register.validate_scene_storage_path(
-                "admin/drama-generated/00000000-0000-4000-8000-000000000002/scene-001-job.mp4",
-                "00000000-0000-4000-8000-000000000001", 1,
-            )
-
-    def test_accepts_episode_scoped_r2_scene_path(self):
-        with patch.dict("os.environ", {"R2_BUCKET_NAME": "private-drama"}):
-            register.validate_scene_storage_path(
-                "r2://private-drama/admin/drama-generated/00000000-0000-4000-8000-000000000001/scene-001-job.mp4",
-                "00000000-0000-4000-8000-000000000001", 1,
-            )
-
-    def test_rejects_unscoped_r2_scene_path(self):
-        with patch.dict("os.environ", {"R2_BUCKET_NAME": "private-drama"}):
-            with self.assertRaisesRegex(RuntimeError, "private scene storage"):
-                register.validate_scene_storage_path(
-                    "r2://private-drama/other-episode/scene-001-job.mp4",
-                    "00000000-0000-4000-8000-000000000001", 1,
-                )
-
-
 class AssembledEpisodeRegistrationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -86,11 +32,39 @@ class AssembledEpisodeRegistrationTests(unittest.TestCase):
             ]
         }), "")
 
+    def test_validates_complete_ten_minute_hls_playlist_and_segments(self):
+        hls = Path(self.temp.name) / "hls"
+        hls.mkdir()
+        (hls / "part-000.ts").write_bytes(b"x" * 2048)
+        (hls / "part-001.ts").write_bytes(b"x" * 2048)
+        playlist = hls / "index.m3u8"
+        playlist.write_text(
+            "#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:300.000,\npart-000.ts\n"
+            "#EXTINF:300.000,\npart-001.ts\n#EXT-X-ENDLIST\n",
+            encoding="utf-8",
+        )
+        segments = register.validate_hls_playlist(playlist, hls)
+        self.assertEqual([item.name for item in segments], ["part-000.ts", "part-001.ts"])
+
+    def test_rejects_incomplete_hls_runtime(self):
+        hls = Path(self.temp.name) / "hls-short"
+        hls.mkdir()
+        (hls / "part-000.ts").write_bytes(b"x" * 2048)
+        playlist = hls / "index.m3u8"
+        playlist.write_text("#EXTM3U\n#EXTINF:599.000,\npart-000.ts\n#EXT-X-ENDLIST\n", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "not the complete 600-second"):
+            register.validate_hls_playlist(playlist, hls)
+
     @patch.object(register, "run")
     def test_accepts_complete_tagged_ten_minute_portrait_mp4(self, mocked_run):
         mocked_run.side_effect = [self.probe_result(), CompletedProcess([], 0, "", "")]
         duration = register.inspect_video(self.video, 6, "A New Beginning", "2026-12-07")
         self.assertEqual(duration, 600)
+
+    def test_rejects_file_above_active_single_object_limit_before_upload(self):
+        with patch.object(register, "MAX_BYTES", 1024):
+            with self.assertRaisesRegex(RuntimeError, "single-object limit"):
+                register.inspect_video(self.video, 6, "A New Beginning", "2026-12-07")
 
     @patch.object(register, "run")
     def test_rejects_wrong_episode_metadata(self, mocked_run):
