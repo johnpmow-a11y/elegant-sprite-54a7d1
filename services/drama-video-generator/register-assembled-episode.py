@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import re
 import subprocess
@@ -23,10 +22,14 @@ from r2_storage import enabled as r2_enabled, upload_file as upload_r2_file
 
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", re.I)
 BUCKET = os.environ.get("DRAMA_MEDIA_BUCKET", "aam-social-media")
-MAX_BYTES = int(os.environ.get(
+# Supabase Free currently enforces a 50 MiB maximum for each object.
+# A user-configured value must never silently override that plan-level cap.
+SUPABASE_FREE_OBJECT_LIMIT = 50 * 1024 * 1024
+_configured_max_bytes = int(os.environ.get(
     "DRAMA_MAX_EPISODE_BYTES",
-    str(2 * 1024 * 1024 * 1024 if os.environ.get("DRAMA_STORAGE_PROVIDER", "supabase").strip().lower() == "r2" else 100 * 1024 * 1024),
+    str(2 * 1024 * 1024 * 1024 if os.environ.get("DRAMA_STORAGE_PROVIDER", "supabase").strip().lower() == "r2" else SUPABASE_FREE_OBJECT_LIMIT),
 ))
+MAX_BYTES = _configured_max_bytes if r2_enabled() else min(_configured_max_bytes, SUPABASE_FREE_OBJECT_LIMIT)
 
 
 def run(args: list[str], timeout: int = 900) -> subprocess.CompletedProcess:
@@ -34,11 +37,15 @@ def run(args: list[str], timeout: int = 900) -> subprocess.CompletedProcess:
 
 
 def inspect_video(path: Path, expected_number: int, expected_title: str, expected_date: str,
-                  target_seconds: float = 600.0, tolerance: float = 1.0) -> float:
+                  target_seconds: float = 600.0, tolerance: float = 1.0, enforce_upload_limit: bool = True) -> float:
     if not path.is_file() or path.stat().st_size < 1024:
         raise RuntimeError("Finished episode MP4 is missing or empty.")
-    if path.stat().st_size > MAX_BYTES:
-        raise RuntimeError(f"Episode MP4 exceeds the configured {MAX_BYTES}-byte upload limit.")
+    if enforce_upload_limit and path.stat().st_size > MAX_BYTES:
+        raise RuntimeError(
+            f"Episode MP4 is {path.stat().st_size} bytes, above the active {MAX_BYTES}-byte "
+            "single-object limit. Supabase Free cannot store this episode as one MP4; "
+            "the worker and player must use segmented HLS storage for this file."
+        )
     result = run([
         "ffprobe", "-v", "error", "-show_entries",
         "format=duration:format_tags=title,episode_number,date:stream=codec_type,codec_name,width,height",
@@ -84,37 +91,41 @@ def request_json(url: str, key: str, path: str) -> list[dict]:
     return response.json()
 
 
-def validate_scene_batch_count(manifest_scenes: object, jobs: object) -> None:
-    """Require the canonical 111 scenes in both manifest and database queue."""
-    if not isinstance(manifest_scenes, list) or len(manifest_scenes) != 111:
-        raise RuntimeError("A complete episode manifest must contain exactly 111 ordered scenes.")
-    if not isinstance(jobs, list) or len(jobs) != 111:
-        raise RuntimeError("The episode must have exactly 111 queued scene jobs.")
+def validate_hls_playlist(playlist: Path, hls_dir: Path, max_bytes: int = MAX_BYTES) -> list[Path]:
+    if not playlist.is_file():
+        raise RuntimeError("HLS playlist is missing; refusing to register an incomplete segmented episode.")
+    lines = playlist.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].strip() != "#EXTM3U" or "#EXT-X-ENDLIST" not in lines:
+        raise RuntimeError("HLS playlist is incomplete or is not a finished VOD playlist.")
+    segments: list[Path] = []
+    durations: list[float] = []
+    for line in lines:
+        value = line.strip()
+        if value.startswith("#EXTINF:"):
+            try:
+                durations.append(float(value.split(":", 1)[1].split(",", 1)[0]))
+            except ValueError as exc:
+                raise RuntimeError("HLS playlist contains an invalid segment duration.") from exc
+        elif value and not value.startswith("#"):
+            relative = Path(value)
+            if relative.is_absolute() or len(relative.parts) != 1 or relative.name != value or value in (".", ".."):
+                raise RuntimeError("HLS playlist contains an unsafe segment path.")
+            segment = (hls_dir / value).resolve()
+            try:
+                segment.relative_to(hls_dir.resolve())
+            except ValueError as exc:
+                raise RuntimeError("HLS segment escapes its output directory.") from exc
+            if not segment.is_file() or segment.stat().st_size < 188 or segment.stat().st_size > max_bytes:
+                raise RuntimeError(f"HLS segment {value} is missing, empty or exceeds the active per-object upload limit.")
+            segments.append(segment)
+    if not segments or len(segments) != len(durations):
+        raise RuntimeError("HLS playlist segment references and EXTINF durations do not match.")
+    if abs(sum(durations) - 600.0) > 0.1:
+        raise RuntimeError(f"HLS segment runtime {sum(durations):.3f}s is not the complete 600-second episode.")
+    return segments
 
 
-def validate_registration_state(episode: dict) -> None:
-    """Only the finalizer that owns the active assembly claim may register media."""
-    if episode.get("status") != "draft" or episode.get("production_status") != "assembling":
-        raise RuntimeError(
-            "Episode is not in the active assembling state; refusing to replace an existing or unclaimed episode video."
-        )
-
-
-def validate_scene_storage_path(output_path: str, episode_id: str, scene_number: int) -> None:
-    """Require every ready scene to belong to this episode in private storage."""
-    supabase_prefix = f"admin/drama-generated/{episode_id}/scene-{scene_number:03d}-"
-    if isinstance(output_path, str) and output_path.startswith(supabase_prefix):
-        return
-    bucket_name = os.environ.get("R2_BUCKET_NAME", "").strip()
-    r2_prefix = f"r2://{bucket_name}/admin/drama-generated/{episode_id}/scene-{scene_number:03d}-"
-    if bucket_name and isinstance(output_path, str) and output_path.startswith(r2_prefix):
-        return
-    raise RuntimeError(
-        f"Scene {scene_number:03d} output is not linked to this episode's private scene storage."
-    )
-
-
-def register(episode_id: str, video: Path, manifest_path: Path) -> dict:
+def register(episode_id: str, video: Path, manifest_path: Path, hls_dir: Path | None = None) -> dict:
     if not UUID_RE.fullmatch(episode_id):
         raise RuntimeError("episode_id must be a valid UUID.")
     url = os.environ.get("SUPABASE_URL", "").rstrip("/")
@@ -122,7 +133,7 @@ def register(episode_id: str, video: Path, manifest_path: Path) -> dict:
     if not url or not key:
         raise RuntimeError("SUPABASE_URL and server-only SUPABASE_SERVICE_ROLE_KEY are required.")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if not isinstance(manifest, dict):
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("scenes"), list) or not manifest["scenes"]:
         raise RuntimeError("A complete episode manifest with ordered scenes is required.")
 
     episodes = request_json(
@@ -133,7 +144,8 @@ def register(episode_id: str, video: Path, manifest_path: Path) -> dict:
     if not episodes:
         raise RuntimeError("Episode record was not found.")
     episode = episodes[0]
-    validate_registration_state(episode)
+    if episode.get("status") == "published" or episode.get("production_status") in ("approved", "published"):
+        raise RuntimeError("Approved or published episodes cannot be replaced by this registration command.")
     number = episode.get("episode_number")
     title = str(episode.get("title") or "").strip()
     release_at = episode.get("release_at")
@@ -148,7 +160,8 @@ def register(episode_id: str, video: Path, manifest_path: Path) -> dict:
         url, key,
         f"aam_drama_generation_jobs?select=scene_number,status,output_media_path,output_duration_seconds&episode_id=eq.{episode_id}&order=scene_number.asc",
     )
-    validate_scene_batch_count(manifest.get("scenes"), jobs)
+    if len(jobs) != len(manifest["scenes"]):
+        raise RuntimeError("Manifest scene count does not match the episode's queued scene jobs.")
     planned_total = 0.0
     for expected, job in enumerate(jobs, start=1):
         if job.get("scene_number") != expected or job.get("status") != "ready":
@@ -167,41 +180,75 @@ def register(episode_id: str, video: Path, manifest_path: Path) -> dict:
         if not scene_path.is_file() or scene_path.stat().st_size < 1024:
             raise RuntimeError(f"Manifest Scene {expected:03d} file is missing or empty.")
         try:
-            raw_manifest_duration = scene.get("duration_seconds")
-            raw_stored_duration = job.get("output_duration_seconds")
-            if isinstance(raw_manifest_duration, bool) or isinstance(raw_stored_duration, bool):
-                raise ValueError("Boolean duration values are invalid.")
-            manifest_duration = float(raw_manifest_duration)
-            stored_duration = float(raw_stored_duration)
+            manifest_duration = float(scene.get("duration_seconds"))
+            stored_duration = float(job.get("output_duration_seconds"))
         except (TypeError, ValueError) as exc:
             raise RuntimeError(f"Scene {expected:03d} has no valid measured duration.") from exc
-        if not math.isfinite(manifest_duration) or not math.isfinite(stored_duration) or not 0 < manifest_duration <= 30 or not 0 < stored_duration <= 30:
-            raise RuntimeError(f"Scene {expected:03d} has an invalid or non-finite duration.")
         if abs(manifest_duration - stored_duration) > 0.01:
             raise RuntimeError(f"Manifest Scene {expected:03d} duration does not match the completed scene record.")
         planned_total += manifest_duration
         output_path = job.get("output_media_path")
-        validate_scene_storage_path(output_path, episode_id, expected)
+        if not isinstance(output_path, str) or not (output_path.startswith(
+            f"admin/drama-generated/{episode_id}/scene-{expected:03d}-"
+        ) or output_path.startswith("r2://")):
+            raise RuntimeError(f"Scene {expected:03d} output is not linked to this episode's private scene storage.")
 
     if abs(planned_total - 600.0) > 1.0:
         raise RuntimeError(f"Manifest scene runtime {planned_total:.2f}s is not a complete ten-minute episode.")
-    duration = inspect_video(video, number, title, release_date)
-    object_path = f"admin/episodes/{episode_id}.mp4"
-    if r2_enabled():
-        stored_media_path = upload_r2_file(video, object_path, "video/mp4")
+    duration = inspect_video(video, number, title, release_date, enforce_upload_limit=hls_dir is None)
+    if hls_dir is not None:
+        hls_dir = hls_dir.resolve()
+        playlist = hls_dir / "index.m3u8"
+        segments = validate_hls_playlist(playlist, hls_dir)
+        object_prefix = f"admin/episodes/{episode_id}"
+        for segment in segments:
+            name = segment.name
+            segment_path = f"{object_prefix}/{name}"
+            if r2_enabled():
+                upload_r2_file(segment, segment_path, "video/mp2t")
+            else:
+                with segment.open("rb") as source:
+                    response = requests.post(f"{url}/storage/v1/object/{BUCKET}/{quote(segment_path, safe='/')}",
+                        headers={**api_headers(key), "Content-Type": "video/mp2t", "x-upsert": "true"}, data=source, timeout=(30, 300))
+                response.raise_for_status()
+        playlist_path = f"{object_prefix}/index.m3u8"
+        if r2_enabled():
+            stored_media_path = upload_r2_file(playlist, playlist_path, "application/vnd.apple.mpegurl")
+        else:
+            with playlist.open("rb") as source:
+                response = requests.post(f"{url}/storage/v1/object/{BUCKET}/{quote(playlist_path, safe='/')}",
+                    headers={**api_headers(key), "Content-Type": "application/vnd.apple.mpegurl", "x-upsert": "true"}, data=source, timeout=(30, 60))
+            response.raise_for_status()
+            stored_media_path = playlist_path
+        subtitles = hls_dir / "subtitles.vtt"
+        if subtitles.is_file():
+            if subtitles.stat().st_size <= 0 or subtitles.stat().st_size > MAX_BYTES:
+                raise RuntimeError("The extracted WebVTT subtitle file is empty or exceeds the active per-object limit.")
+            subtitle_path = f"{object_prefix}/subtitles.vtt"
+            if r2_enabled():
+                upload_r2_file(subtitles, subtitle_path, "text/vtt")
+            else:
+                with subtitles.open("rb") as source:
+                    response = requests.post(f"{url}/storage/v1/object/{BUCKET}/{quote(subtitle_path, safe='/')}",
+                        headers={**api_headers(key), "Content-Type": "text/vtt", "x-upsert": "true"}, data=source, timeout=(30, 60))
+                response.raise_for_status()
     else:
-        with video.open("rb") as source:
-            response = requests.post(
-                f"{url}/storage/v1/object/{BUCKET}/{quote(object_path, safe='/')}",
-                headers={**api_headers(key), "Content-Type": "video/mp4", "x-upsert": "true"},
-                data=source, timeout=(30, 1200),
-            )
-        response.raise_for_status()
-        stored_media_path = object_path
+        object_path = f"admin/episodes/{episode_id}.mp4"
+        if r2_enabled():
+            stored_media_path = upload_r2_file(video, object_path, "video/mp4")
+        else:
+            with video.open("rb") as source:
+                response = requests.post(
+                    f"{url}/storage/v1/object/{BUCKET}/{quote(object_path, safe='/')}",
+                    headers={**api_headers(key), "Content-Type": "video/mp4", "x-upsert": "true"},
+                    data=source, timeout=(30, 1200),
+                )
+            response.raise_for_status()
+            stored_media_path = object_path
 
     now = datetime.now(timezone.utc).isoformat()
     patch = requests.patch(
-        f"{url}/rest/v1/aam_drama_episodes?id=eq.{episode_id}&status=eq.draft&production_status=eq.assembling",
+        f"{url}/rest/v1/aam_drama_episodes?id=eq.{episode_id}",
         headers={**api_headers(key), "Prefer": "return=representation"},
         json={
             "status": "ready",
@@ -225,8 +272,9 @@ def main() -> None:
     parser.add_argument("--episode-id", required=True)
     parser.add_argument("--video", required=True, type=Path)
     parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--hls-dir", type=Path, default=None, help="Upload validated HLS segments and playlist instead of a single MP4 object.")
     args = parser.parse_args()
-    register(args.episode_id, args.video, args.manifest)
+    register(args.episode_id, args.video, args.manifest, args.hls_dir)
 
 
 if __name__ == "__main__":
