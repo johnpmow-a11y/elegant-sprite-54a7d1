@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { getInternalSchedulerSecret } from './_lib/drama-scheduler-auth.mjs';
 import { createImportedScreenplayJob, getScreenplayJob } from './_lib/drama-screenplay-jobs.mjs';
-import { isR2Path, signR2Get } from './_lib/r2-storage.mjs';
+import { isR2Path, signR2Get, getR2Object, putR2Object, decodeR2Path, encodeR2Path } from './_lib/r2-storage.mjs';
 
 const json = (statusCode, body) => ({
   statusCode,
@@ -84,15 +84,28 @@ async function signSupabaseObject(path, expiresIn = 3600) {
 }
 
 async function signedHlsPlaylist(episodeId, playlistPath, expiresIn = 3600) {
-  const { url, key } = supabaseConfig();
-  const safePath = String(playlistPath).split('/').map(encodeURIComponent).join('/');
-  const source = await fetch(url + '/storage/v1/object/' + SUPABASE_BUCKET + '/' + safePath, {
-    headers: supabaseHeaders(key), cache: 'no-store', signal: AbortSignal.timeout(15000)
-  });
-  if (!source.ok) throw new Error('The private HLS playlist could not be read.');
-  const original = await source.text();
+  const r2 = isR2Path(playlistPath);
+  let original;
+  let base;
+  let signSegment;
+  if (r2) {
+    const source = await getR2Object(playlistPath);
+    original = await source.Body.transformToString();
+    const ref = decodeR2Path(playlistPath);
+    base = ref.Key.split('/').slice(0, -1).join('/');
+    signSegment = value => signR2Get(encodeR2Path(base + '/' + value), expiresIn);
+  } else {
+    const { url, key } = supabaseConfig();
+    const safePath = String(playlistPath).split('/').map(encodeURIComponent).join('/');
+    const source = await fetch(url + '/storage/v1/object/' + SUPABASE_BUCKET + '/' + safePath, {
+      headers: supabaseHeaders(key), cache: 'no-store', signal: AbortSignal.timeout(15000)
+    });
+    if (!source.ok) throw new Error('The private HLS playlist could not be read.');
+    original = await source.text();
+    base = String(playlistPath).split('/').slice(0, -1).join('/');
+    signSegment = value => signSupabaseObject(base + '/' + value, expiresIn);
+  }
   if (original.length > 100000 || !original.startsWith('#EXTM3U')) throw new Error('The stored HLS playlist is invalid or too large.');
-  const base = String(playlistPath).split('/').slice(0, -1).join('/');
   const lines = original.split(/\\r?\\n/);
   const rewritten = [];
   for (const line of lines) {
@@ -102,25 +115,31 @@ async function signedHlsPlaylist(episodeId, playlistPath, expiresIn = 3600) {
         value.split('/').some(part => !part || part === '.' || part === '..')) {
       throw new Error('The HLS playlist contains an unsafe media segment reference.');
     }
-    const segmentUrl = await signSupabaseObject(base + '/' + value, expiresIn);
+    const segmentUrl = await signSegment(value);
     if (!segmentUrl) throw new Error('A private HLS segment could not be signed.');
     rewritten.push(segmentUrl);
   }
   if (!rewritten.some(line => line.startsWith('https://'))) throw new Error('The HLS playlist has no playable media segments.');
-  const playbackPath = 'admin/episodes/' + episodeId + '/playback.m3u8';
+  const playbackKey = 'admin/episodes/' + episodeId + '/playback.m3u8';
+  const payload = rewritten.join('\\n');
+  if (r2) {
+    const playbackPath = encodeR2Path(playbackKey);
+    await putR2Object(playbackKey, payload, 'application/vnd.apple.mpegurl');
+    return signR2Get(playbackPath, expiresIn);
+  }
+  const { url, key } = supabaseConfig();
   const upload = await fetch(url + '/storage/v1/object/' + SUPABASE_BUCKET + '/' +
-    playbackPath.split('/').map(encodeURIComponent).join('/'), {
+    playbackKey.split('/').map(encodeURIComponent).join('/'), {
     method: 'POST',
     headers: supabaseHeaders(key, {
       'Content-Type': 'application/vnd.apple.mpegurl',
       'Cache-Control': 'no-store',
       'x-upsert': 'true'
     }),
-    body: rewritten.join('\\n'),
-    cache: 'no-store', signal: AbortSignal.timeout(15000)
+    body: payload, cache: 'no-store', signal: AbortSignal.timeout(15000)
   });
   if (!upload.ok) throw new Error('The signed playback playlist could not be prepared.');
-  return signSupabaseObject(playbackPath, expiresIn);
+  return signSupabaseObject(playbackKey, expiresIn);
 }
 
 async function episodeStatus(episodeId, { download = false } = {}) {
