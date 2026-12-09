@@ -100,6 +100,38 @@ test('ready episode is returned through server-derived internal auth when no sep
     if(old.scheduler===undefined)delete process.env.DRAMA_SCHEDULER_SECRET;else process.env.DRAMA_SCHEDULER_SECRET=old.scheduler;
   }
 });
+test('publish action uses a derived least-privilege secret when no separate API key is configured',async()=>{
+  const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL,service:process.env.SUPABASE_SERVICE_ROLE_KEY,scheduler:process.env.DRAMA_SCHEDULER_SECRET};
+  delete process.env.DRAMA_CHATGPT_API_KEY;delete process.env.DRAMA_SCHEDULER_SECRET;
+  process.env.URL='https://studio.example';
+  const serviceKey='server-only-service-role-key-for-mcp-publish-test';
+  process.env.SUPABASE_SERVICE_ROLE_KEY=serviceKey;
+  const internal=createHmac('sha256',serviceKey).update('all-ads-manager/movie-studio/scheduled-screenplay/v1').digest('hex');
+  const appSecret=createHmac('sha256',serviceKey).update('all-ads-manager/movie-studio/mcp-app-actions/v1').digest('hex');
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options={})=>{
+    assert.match(String(url),/drama-episodes$/);
+    const body=JSON.parse(options.body);
+    assert.equal(body.action,'publish');
+    assert.equal(body.chatgpt_app_secret,appSecret);
+    return new Response(JSON.stringify({ok:true,episode:{id:episodeId,status:'published'}}),{status:200});
+  };
+  try{
+    const response=await handler(event({jsonrpc:'2.0',id:13,method:'tools/call',params:{name:'publish_movie_episode',arguments:{
+      episode_id:episodeId,confirm_publish:true,playback_verified:true,quality_check_passed:true,visual_reviewed:true
+    }}},'Bearer '+internal));
+    const result=JSON.parse(response.body).result;
+    assert.equal(result.ok,true);
+    assert.equal(result.episode.status,'published');
+  }finally{
+    globalThis.fetch=originalFetch;
+    if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;
+    if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;
+    if(old.service===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=old.service;
+    if(old.scheduler===undefined)delete process.env.DRAMA_SCHEDULER_SECRET;else process.env.DRAMA_SCHEDULER_SECRET=old.scheduler;
+  }
+});
+
 test('Movie Studio app never publishes without explicit confirmation and completed review',async()=>{
   const old=process.env.DRAMA_CHATGPT_API_KEY;process.env.DRAMA_CHATGPT_API_KEY=secret;
   try {
