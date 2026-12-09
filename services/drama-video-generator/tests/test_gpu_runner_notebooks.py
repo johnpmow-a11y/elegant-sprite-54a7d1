@@ -93,6 +93,18 @@ class GpuRunnerNotebookTests(unittest.TestCase):
         self.assertNotIn("safety/kaggle-worker-opt-in", source)
         self.assertNotIn("BRANCH = 'add-drama-video-converter'", source)
 
+    def test_kaggle_runner_has_archive_fallback_for_github_dns_failures(self):
+        notebook = json.loads((ROOT / "kaggle-drama-gpu-runner.ipynb").read_text(encoding="utf-8"))
+        source = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"])
+        self.assertIn("https://codeload.github.com/", source)
+        self.assertIn("https://api.github.com/repos/", source)
+        self.assertIn("zipfile.ZipFile", source)
+        self.assertIn("archive.extractall(staging)", source)
+        self.assertIn("cached_archive_matches", source)
+        self.assertIn("Git clone and both source archive fallbacks failed", source)
+        self.assertIn("ENABLE_GPU_SETUP_AND_SMOKE_TESTS = False", source)
+        self.assertIn("ENABLE_DRAMA_QUEUE_WORKER = False", source)
+
     def test_qwen_preflight_is_non_generating_and_checks_model_files(self):
         notebook = json.loads((ROOT / "kaggle-drama-gpu-runner.ipynb").read_text(encoding="utf-8"))
         source = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"])
