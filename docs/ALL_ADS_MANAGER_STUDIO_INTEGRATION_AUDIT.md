@@ -80,7 +80,7 @@ Read-only requests were made to the latest known Netlify site (`extraordinary-ch
 ### GitHub source and deployment boundary
 
 - Current integration branch: `feat/movie-studio-chatgpt-integration`.
-- Current branch HEAD: `dd1c57a3fbe286f7e20a005bbf7fa97627a90acc` (documentation refresh). The code commit `d93e7629ee1ddfc5eb7342823f94a9440c7c2db7` has the passing CI runs listed below.
+- The latest branch head is the documentation refresh; the code commit `d93e7629ee1ddfc5eb7342823f94a9440c7c2db7` has the passing CI runs listed below.
 - Repository `main` remains at `b6f1d9d0e683f61d1d2450a365abeb4f4e5623e5`; the integration branch is 117 commits ahead and has no commits behind.
 - The current draft pull request is #1, titled `[skip netlify] Add Movie Studio and ChatGPT integration`. It remains open and unmerged. The PR explicitly retains `[skip netlify]` to prevent branch deploy previews/builds.
 - The production `main` branch does not contain `public/ai-movie-studio.html`, `public/drama-video-studio.html`, `netlify/functions/movie-studio-mcp.mjs`, `netlify/functions/drama-generation-jobs.mjs`, or `netlify/functions/drama-episodes.mjs`. The integration source is therefore not yet in the production branch. No merge or deployment was performed.
