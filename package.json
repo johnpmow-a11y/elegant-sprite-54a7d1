@@ -8,6 +8,8 @@
     "web-push": "^3.6.7",
     "@simplewebauthn/server": "14.1.0",
     "imapflow": "^1.0.181",
-    "mailparser": "^3.7.2"
+    "mailparser": "^3.7.2",
+    "@aws-sdk/client-s3": "^3.850.0",
+    "@aws-sdk/s3-request-presigner": "^3.850.0"
   }
 }
