@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { handler } from './movie-studio-mcp.mjs';
 import { handler as resourceHandler } from './movie-studio-oauth-protected-resource.mjs';
 
@@ -73,11 +74,15 @@ test('Movie Studio MCP initializes and advertises the embedded player resource',
     assert.doesNotMatch(html,/api\?\.callTool/);
   } finally { if(old===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old; }
 });
-test('ready episode is returned to the embedded player as structured data, not a URL message',async()=>{
-  const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL};const originalFetch=globalThis.fetch;
-  process.env.DRAMA_CHATGPT_API_KEY=secret;process.env.URL='https://studio.example';
-  globalThis.fetch=async url=>{
-    assert.match(String(url),/drama-chatgpt-bridge\?episode_id=/);
+test('ready episode is returned through server-derived internal auth when no separate bridge key exists',async()=>{
+  const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL,service:process.env.SUPABASE_SERVICE_ROLE_KEY};const originalFetch=globalThis.fetch;
+  delete process.env.DRAMA_CHATGPT_API_KEY;process.env.URL='https://studio.example';
+  const serviceKey='server-only-service-role-key-for-mcp-test';
+  process.env.SUPABASE_SERVICE_ROLE_KEY=serviceKey;
+  const internal=createHmac('sha256',serviceKey).update('all-ads-manager/movie-studio/scheduled-screenplay/v1').digest('hex');
+  globalThis.fetch=async (url,options={})=>{
+    assert.match(String(url),/drama-chatgpt-bridge\\?episode_id=/);
+    assert.equal(options.headers.Authorization,'Bearer '+internal);
     return new Response(JSON.stringify({ok:true,episode:{id:episodeId,episode_number:1,title:'Pilot',status:'ready',video_url:'https://private.example/signed.mp4',approved:false}}),{status:200});
   };
   try {
@@ -87,7 +92,12 @@ test('ready episode is returned to the embedded player as structured data, not a
     assert.equal(data._meta.privateContent.episode.video_url,'https://private.example/signed.mp4');
     assert.match(data.content[0].text,/embedded Movie Studio player/);
     assert.equal(JSON.stringify({content:data.content,structuredContent:data.structuredContent}).includes('https://'),false);
-  } finally {globalThis.fetch=originalFetch;if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;}
+  } finally {
+    globalThis.fetch=originalFetch;
+    if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;
+    if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;
+    if(old.service===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=old.service;
+  }
 });
 test('Movie Studio app never publishes without explicit confirmation and completed review',async()=>{
   const old=process.env.DRAMA_CHATGPT_API_KEY;process.env.DRAMA_CHATGPT_API_KEY=secret;
