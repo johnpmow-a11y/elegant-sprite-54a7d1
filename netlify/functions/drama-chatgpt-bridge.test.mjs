@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 import { handler } from './drama-chatgpt-bridge.mjs';
 
 const apiKey = 'chatgpt-bridge-test-secret-that-is-at-least-32-characters';
@@ -27,6 +28,29 @@ test('ChatGPT bridge rejects missing or incorrect API credentials before accessi
   } finally {
     globalThis.fetch = originalFetch;
     delete process.env.DRAMA_CHATGPT_API_KEY;
+  }
+});
+
+test('OAuth-gated Movie Studio MCP can authenticate its private bridge without a separately configured API key', async () => {
+  const old = {
+    key: process.env.DRAMA_CHATGPT_API_KEY,
+    service: process.env.SUPABASE_SERVICE_ROLE_KEY
+  };
+  delete process.env.DRAMA_CHATGPT_API_KEY;
+  const serviceKey = 'existing-server-only-supabase-service-role-test-key';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = serviceKey;
+  const internal = createHmac('sha256', serviceKey)
+    .update('all-ads-manager/movie-studio/scheduled-screenplay/v1')
+    .digest('hex');
+  try {
+    const response = await handler(event('POST', '{not-json', {}, 'Bearer ' + internal));
+    assert.equal(response.statusCode, 400);
+    assert.match(JSON.parse(response.body).error, /valid JSON/i);
+  } finally {
+    if (old.key === undefined) delete process.env.DRAMA_CHATGPT_API_KEY;
+    else process.env.DRAMA_CHATGPT_API_KEY = old.key;
+    if (old.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = old.service;
   }
 });
 
