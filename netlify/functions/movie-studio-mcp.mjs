@@ -169,12 +169,10 @@ export async function handler(event) {
   if (suppliedOrigin) {
     let origin;
     try { origin = new URL(suppliedOrigin).origin; } catch { return reply(403,{error:'Invalid request origin.'}); }
-    const configured = String(process.env.MCP_ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
     const allowed = new Set([
       'https://claude.ai',
       'https://www.claude.ai',
-      String(process.env.URL || '').replace(/\/$/,''),
-      ...configured
+      String(process.env.URL || '').replace(/\/$/,'')
     ].filter(value => value.startsWith('https://')));
     if (!allowed.has(origin)) return reply(403,{error:'Request origin is not allowed.'});
   }
