@@ -10,6 +10,16 @@ export function getInternalSchedulerSecret() {
     .digest('hex');
 }
 
+export function getMovieStudioAppSecret() {
+  const configured = String(process.env.DRAMA_CHATGPT_API_KEY || '');
+  if (configured.length >= 32) return configured;
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '');
+  if (serviceKey.length < 32) return '';
+  return createHmac('sha256', serviceKey)
+    .update('all-ads-manager/movie-studio/mcp-app-actions/v1')
+    .digest('hex');
+}
+
 export function isInternalSchedulerSecret(candidate) {
   const expected = getInternalSchedulerSecret();
   const supplied = String(candidate || '');
