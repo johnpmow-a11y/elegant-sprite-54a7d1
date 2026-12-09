@@ -341,7 +341,7 @@ export async function handler(event) {
       const result=await invokeTool(name,args);
       if(name==='show_movie_episode_player') {
         const { video_url: privateVideoUrl, ...publicEpisode } = result.episode || {};
-        return send(200,rpcResult(id,textResult('The completed episode is ready in the embedded Movie Studio player.',{episode:publicEpisode},{'openai/outputTemplate':RESOURCE_URI,'ui/resourceUri':RESOURCE_URI,privateContent:{episode:{video_url:privateVideoUrl,download_available:Boolean(result.episode?.download_available)}}})));
+        return send(200,rpcResult(id,textResult('The completed episode is ready in the embedded Movie Studio player.',{episode:publicEpisode},{'openai/outputTemplate':RESOURCE_URI,'ui/resourceUri':RESOURCE_URI,privateContent:{episode:{video_url:privateVideoUrl,subtitle_url:result.episode?.subtitle_url||null,download_available:Boolean(result.episode?.download_available)}}})));
       }
       if(name==='get_movie_episode_download') return send(200,rpcResult(id,textResult('A secure temporary download is ready for the player.',{filename:result.episode?.download_filename},{privateContent:{download_url:result.episode?.download_url}})));
       return send(200,rpcResult(id,textResult(JSON.stringify(result, (key, value) => typeof value === 'string' ? value.replace(/https?:\/\/[^\s"\\]+/g, '[private media URL]') : value),result)));
