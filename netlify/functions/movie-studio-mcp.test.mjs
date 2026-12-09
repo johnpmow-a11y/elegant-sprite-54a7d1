@@ -121,8 +121,8 @@ test('publish action uses a derived least-privilege secret when no separate API 
       episode_id:episodeId,confirm_publish:true,playback_verified:true,quality_check_passed:true,visual_reviewed:true
     }}},'Bearer '+internal));
     const result=JSON.parse(response.body).result;
-    assert.equal(result.ok,true);
-    assert.equal(result.episode.status,'published');
+    assert.equal(result.structuredContent.ok,true);
+    assert.equal(result.structuredContent.episode.status,'published');
   }finally{
     globalThis.fetch=originalFetch;
     if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;
