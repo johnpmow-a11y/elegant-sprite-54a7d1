@@ -74,9 +74,11 @@ button:disabled{opacity:.45;cursor:not-allowed}#status{margin-top:10px;font-size
 <label><input id="visual" type="checkbox"> I have visually reviewed the episode and approve it.</label>
 <div class="actions"><button id="approve" disabled>Approve episode</button><button id="publish" disabled>Publish to Home feed</button></div>
 </section><div id="status" role="status" aria-live="polite"></div></main></div>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js"></script>
 <script>
 (() => {
  const state={episode:null,ended:false,approved:false,published:false};
+ let activeHls=null;
  const el=id=>document.getElementById(id);
  let nextId=1;
  const pending=new Map();
@@ -112,14 +114,33 @@ button:disabled{opacity:.45;cursor:not-allowed}#status{margin-top:10px;font-size
   el('meta').textContent=(episode.status||'')+' · '+(episode.production_status||'')+' · '+(episode.runtime_seconds?episode.runtime_seconds+' seconds':'');
   if(episode.video_url){
    const player=el('player');
+   if(activeHls){activeHls.destroy();activeHls=null;}
+   player.pause();player.removeAttribute('src');player.load();
    player.querySelectorAll('track[data-movie-subtitle]').forEach(track=>track.remove());
    if(privateMeta.episode?.subtitle_url){
-    const track=document.createElement('track');track.kind='subtitles';track.label='Subtitles';track.srclang='en';track.default=true;
+    const track=document.createElement('track');track.kind='subtitles';track.label='Captions';track.srclang='und';track.default=true;
     track.src=privateMeta.episode.subtitle_url;track.dataset.movieSubtitle='true';player.appendChild(track);
    }
-   player.src=episode.video_url;
-   if(episode.download_available){el('save').download='episode-'+String(episode.episode_number||'video')+'.mp4';}
-   else{el('save').textContent='MP4 download unavailable';el('save').setAttribute('aria-disabled','true');el('save').title='Supabase Free supports segmented playback here, but cannot store this complete episode as one MP4 file.';}
+   if(/\\.m3u8(?:$|[?#])/i.test(episode.video_url)&&!player.canPlayType('application/vnd.apple.mpegurl')){
+    if(window.Hls&&window.Hls.isSupported()){
+     activeHls=new window.Hls({enableWorker:true});
+     activeHls.on(window.Hls.Events.ERROR,(_event,data)=>{
+      if(data?.fatal){el('status').textContent='The streamed episode could not be loaded. Refresh the episode and try again.';activeHls?.destroy();activeHls=null;}
+     });
+     activeHls.loadSource(episode.video_url);activeHls.attachMedia(player);
+    }else{
+     el('status').textContent='This browser cannot play the segmented episode format.';
+    }
+   }else{
+    player.src=episode.video_url;
+   }
+   if(episode.download_available){
+    el('save').hidden=false;el('save').textContent='Save MP4';el('save').removeAttribute('aria-disabled');el('save').removeAttribute('title');
+    el('save').download='episode-'+String(episode.episode_number||'video')+'.mp4';
+   }else{
+    el('save').textContent='MP4 download unavailable';el('save').setAttribute('aria-disabled','true');
+    el('save').title='The temporary MP4 download service is not configured yet.';
+   }
   }
   else{el('meta').textContent='The finished video is not ready yet. Refresh episode status after rendering completes.';el('save').hidden=true;}
   el('publishPanel').hidden=!episode.video_url;
@@ -340,7 +361,7 @@ export async function handler(event) {
     if (request.method === 'resources/list') return send(200,rpcResult(id,{resources:[{uri:RESOURCE_URI,name:'Movie Studio episode player',mimeType:'text/html;profile=mcp-app'}]}));
     if (request.method === 'resources/read') {
       if (params.uri !== RESOURCE_URI) return send(200,rpcError(id,-32002,'Resource not found.'));
-      return send(200,rpcResult(id,{contents:[{uri:RESOURCE_URI,mimeType:'text/html;profile=mcp-app',text:widgetHtml(),_meta:{ui:{prefersBorder:true,domain:String(process.env.URL||'').replace(/\/$/,''),csp:{connectDomains:[process.env.SUPABASE_URL,process.env.R2_ENDPOINT].filter(Boolean),resourceDomains:[process.env.SUPABASE_URL,process.env.R2_ENDPOINT].filter(Boolean)}}}}]}));
+      return send(200,rpcResult(id,{contents:[{uri:RESOURCE_URI,mimeType:'text/html;profile=mcp-app',text:widgetHtml(),_meta:{ui:{prefersBorder:true,domain:String(process.env.URL||'').replace(/\/$/,''),csp:{connectDomains:[process.env.SUPABASE_URL,process.env.R2_ENDPOINT,'https://cdn.jsdelivr.net'].filter(Boolean),resourceDomains:[process.env.SUPABASE_URL,process.env.R2_ENDPOINT,'https://cdn.jsdelivr.net'].filter(Boolean)}}}}]}));
     }
     if (request.method === 'tools/call') {
       const name=String(params.name||''); const args=params.arguments||{};
