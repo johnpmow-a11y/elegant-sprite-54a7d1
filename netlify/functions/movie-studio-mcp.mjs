@@ -129,6 +129,10 @@ button:disabled{opacity:.45;cursor:not-allowed}#status{margin-top:10px;font-size
  }
  el('save').addEventListener('click',async event=>{
   event.preventDefault();
+  if(!state.episode?.download_available){
+   el('status').textContent='Streaming playback is available, but this storage plan cannot provide the complete episode as one MP4 download.';
+   return;
+  }
   try{
    el('status').textContent='Preparing your private video download…';
    const result=await call('get_movie_episode_download',{episode_id:state.episode.id});
