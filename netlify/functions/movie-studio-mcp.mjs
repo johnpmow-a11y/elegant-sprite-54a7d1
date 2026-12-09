@@ -1,5 +1,4 @@
 import { getInternalSchedulerSecret, getMovieStudioAppSecret } from './_lib/drama-scheduler-auth.mjs';
-const RESOURCE_URI = 'ui://movie-studio/episode-player-v1.html';
 const BASE_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -53,162 +52,6 @@ async function authorized(event) {
   } catch {
     return false;
   }
-}
-
-function widgetHtml() {
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-:root{color-scheme:light dark;font:15px system-ui}body{margin:0;padding:12px;background:transparent;color:var(--color,#222)}
-.card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:16px;overflow:hidden}
-video{display:block;width:100%;max-height:72vh;background:#000;aspect-ratio:9/16;object-fit:contain}
-main{padding:14px}.muted{opacity:.7;font-size:13px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
-button,a.button{border:0;border-radius:10px;padding:11px 15px;font:inherit;text-decoration:none;background:#2675d8;color:white;cursor:pointer}
-button.secondary,a.secondary{background:color-mix(in srgb,currentColor 12%,transparent);color:inherit}
-label{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:13px}
-button:disabled{opacity:.45;cursor:not-allowed}#status{margin-top:10px;font-size:13px}
-</style></head><body>
-<div class="card"><video id="player" controls playsinline preload="metadata"></video>
-<main><h3 id="title">Movie Studio episode</h3><div class="muted" id="meta">Loading finished episode…</div>
-<div class="actions"><a id="save" class="button secondary" download>Save video</a></div>
-<section id="publishPanel" hidden>
-<label><input id="quality" type="checkbox"> I have reviewed the complete video and its audio and confirm it passed quality checks.</label>
-<label><input id="visual" type="checkbox"> I have visually reviewed the episode and approve it.</label>
-<div class="actions"><button id="approve" disabled>Approve episode</button><button id="publish" disabled>Publish to Home feed</button></div>
-</section><div id="status" role="status" aria-live="polite"></div></main></div>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js"></script>
-<script>
-(() => {
- const state={episode:null,ended:false,approved:false,published:false};
- let activeHls=null;
- const el=id=>document.getElementById(id);
- let nextId=1;
- const pending=new Map();
- window.addEventListener('message',event=>{
-  if(event.source!==window.parent)return;
-  const message=event.data;
-  if(!message||message.jsonrpc!=='2.0')return;
-  if(message.id!==undefined&&pending.has(message.id)){
-   const waiter=pending.get(message.id);pending.delete(message.id);
-   if(message.error)waiter.reject(new Error(message.error.message||'Movie Studio action failed.'));
-   else waiter.resolve(message.result);
-   return;
-  }
-  if(message.method==='ui/notifications/tool-result')show(message.params||{});
- });
- function request(method,params={}){
-  const id=nextId++;
-  return new Promise((resolve,reject)=>{
-   pending.set(id,{resolve,reject});
-   window.parent.postMessage({jsonrpc:'2.0',id,method,params},'*');
-   setTimeout(()=>{if(pending.has(id)){pending.delete(id);reject(new Error('The Movie Studio connection timed out.'));}},25000);
-  });
- }
- function notify(method,params={}){window.parent.postMessage({jsonrpc:'2.0',method,params},'*');}
- async function call(name,args){return request('tools/call',{name,arguments:args});}
- function show(data){
-  const e=data?.structuredContent?.episode||data?.episode||data?.result?.structuredContent?.episode||window.openai?.toolOutput?.episode||window.openai?.toolOutput?.structuredContent?.episode;
-  const privateMeta=data?._meta?.privateContent||data?.result?._meta?.privateContent||window.openai?.toolResponseMetadata?.mcp_tool_result?._meta?.privateContent||{};
-  if(!e)return;
-  const episode={...e,video_url:privateMeta.episode?.video_url||null,download_available:Boolean(privateMeta.episode?.download_available)};
-  state.episode=episode;
-  el('title').textContent='Episode '+String(episode.episode_number||'')+': '+(episode.title||'Untitled');
-  el('meta').textContent=(episode.status||'')+' · '+(episode.production_status||'')+' · '+(episode.runtime_seconds?episode.runtime_seconds+' seconds':'');
-  if(episode.video_url){
-   const player=el('player');
-   if(activeHls){activeHls.destroy();activeHls=null;}
-   player.pause();player.removeAttribute('src');player.load();
-   player.querySelectorAll('track[data-movie-subtitle]').forEach(track=>track.remove());
-   if(privateMeta.episode?.subtitle_url){
-    const track=document.createElement('track');track.kind='subtitles';track.label='Captions';track.srclang='und';track.default=true;
-    track.src=privateMeta.episode.subtitle_url;track.dataset.movieSubtitle='true';player.appendChild(track);
-   }
-   if(/\\.m3u8(?:$|[?#])/i.test(episode.video_url)&&!player.canPlayType('application/vnd.apple.mpegurl')){
-    if(window.Hls&&window.Hls.isSupported()){
-     activeHls=new window.Hls({enableWorker:true});
-     activeHls.on(window.Hls.Events.ERROR,(_event,data)=>{
-      if(data?.fatal){el('status').textContent='The streamed episode could not be loaded. Refresh the episode and try again.';activeHls?.destroy();activeHls=null;}
-     });
-     activeHls.loadSource(episode.video_url);activeHls.attachMedia(player);
-    }else{
-     el('status').textContent='This browser cannot play the segmented episode format.';
-    }
-   }else{
-    player.src=episode.video_url;
-   }
-   if(episode.download_available){
-    el('save').hidden=false;el('save').textContent='Save MP4';el('save').removeAttribute('aria-disabled');el('save').removeAttribute('title');
-    el('save').download='episode-'+String(episode.episode_number||'video')+'.mp4';
-   }else{
-    el('save').textContent='MP4 download unavailable';el('save').setAttribute('aria-disabled','true');
-    el('save').title='The temporary MP4 download service is not configured yet.';
-   }
-  }
-  else{el('meta').textContent='The finished video is not ready yet. Refresh episode status after rendering completes.';el('save').hidden=true;}
-  el('publishPanel').hidden=!episode.video_url;
-  state.approved=Boolean(episode.approved);
-  state.published=episode.status==='published'||episode.production_status==='published';
-  el('approve').textContent=state.approved?'Approved':'Approve episode';
-  updateButtons();
- }
- function updateButtons(){
-  const checks=el('quality').checked&&el('visual').checked&&state.ended&&!state.approved;
-  el('approve').disabled=!checks;
-  el('publish').disabled=!state.approved||state.published||!el('quality').checked||!el('visual').checked;
- }
- el('save').addEventListener('click',async event=>{
-  event.preventDefault();
-  if(!state.episode?.download_available){
-   el('status').textContent='Streaming playback is available, but the temporary MP4 download service is not configured.';
-   return;
-  }
-  try{
-   el('status').textContent='Preparing your private video download…';
-   const result=await call('get_movie_episode_download',{episode_id:state.episode.id});
-   const url=result?._meta?.privateContent?.download_url||window.openai?.toolResponseMetadata?.mcp_tool_result?._meta?.privateContent?.download_url;
-   if(!url)throw new Error('The secure download could not be prepared. Refresh the episode and try again.');
-   const a=document.createElement('a');a.href=url;a.download=result?.structuredContent?.filename||'movie-studio-episode.mp4';a.rel='noopener';
-   document.body.appendChild(a);a.click();a.remove();
-   el('status').textContent='Your video download has started.';
-  }catch(error){el('status').textContent=error.message||'Download failed.';}
- });
- function videoFullyWatched(){
-  const video=el('player'),duration=video.duration;
-  if(!Number.isFinite(duration)||duration<=0)return false;
-  const ranges=video.played;let covered=0,startsAtBeginning=false,reachesEnd=false;
-  for(let i=0;i<ranges.length;i++){
-   const start=ranges.start(i),end=ranges.end(i);
-   covered+=Math.max(0,end-start);
-   if(start<=0.5)startsAtBeginning=true;
-   if(end>=duration-0.75)reachesEnd=true;
-  }
-  return startsAtBeginning&&reachesEnd&&covered>=duration*0.98;
- }
- el('player').addEventListener('ended',()=>{
-  state.ended=videoFullyWatched();updateButtons();
-  el('status').textContent=state.ended?'Playback reached the end. Complete the review confirmations to approve.':'Some sections were skipped. Play the missing parts before approval.';
- });
- el('quality').addEventListener('change',updateButtons);el('visual').addEventListener('change',updateButtons);
- el('approve').addEventListener('click',async()=>{
-  try{
-   el('status').textContent='Recording approval…';
-   await call('approve_movie_episode',{episode_id:state.episode.id,playback_verified:state.ended,quality_check_passed:el('quality').checked,visual_reviewed:el('visual').checked});
-   state.approved=true;updateButtons();el('approve').textContent='Approved';el('status').textContent='Episode approved. You can now publish it to Home.';
-  }catch(error){el('status').textContent=error.message||'Approval failed.';}
- });
- el('publish').addEventListener('click',async()=>{
-  if(!confirm('Publish this approved episode to the Studio Home feed?'))return;
-  try{
-   el('status').textContent='Publishing…';
-   await call('publish_movie_episode',{episode_id:state.episode.id,playback_verified:state.ended,quality_check_passed:el('quality').checked,visual_reviewed:el('visual').checked,confirm_publish:true});
-   state.published=true;updateButtons();el('status').textContent='Published to the Home feed.';
-  }catch(error){el('status').textContent=error.message||'Publication failed.';}
- });
- request('ui/initialize',{appInfo:{name:'Movie Studio Player',version:'1.0.0'},appCapabilities:{},protocolVersion:'2026-01-26'})
-  .then(()=>notify('ui/notifications/initialized',{}))
-  .catch(error=>{el('status').textContent=error.message||'Could not initialize the Movie Studio player.';});
-})();
-</script></body></html>`;
 }
 
 async function callBridge(path, method = 'GET', body = undefined) {
@@ -289,9 +132,8 @@ async function invokeTool(name, args) {
     const { video_url: _privateVideoUrl, ...episode } = data.episode;
     return { ok:true, episode, playback_url:url, expires_in_seconds:3600 };
   }
-  if (name === 'get_movie_episode_status' || name === 'show_movie_episode_player') {
+  if (name === 'get_movie_episode_status') {
     const data = await callBridge('?episode_id=' + encodeURIComponent(String(args.episode_id || '')));
-    if (name === 'show_movie_episode_player' && !data.episode?.video_url) throw new Error('This episode is not ready for playback. The finished episode video has not been registered yet.');
     if (name === 'get_movie_episode_status' && data.episode) {
       const { video_url: privateVideoUrl, ...episode } = data.episode;
       return { ...data, episode: { ...episode, video_available: Boolean(privateVideoUrl) } };
@@ -358,17 +200,12 @@ export async function handler(event) {
     if (request.method === 'notifications/initialized' || request.method === 'notifications/cancelled') return send(202, '');
     if (request.method === 'initialize') return send(200, rpcResult(id,{
       protocolVersion: params.protocolVersion || '2025-11-25',
-      capabilities:{ tools:{listChanged:false}, resources:{subscribe:false,listChanged:false} },
+      capabilities:{ tools:{listChanged:false} },
       serverInfo:{name:'movie-studio',version:'1.1.0'},
       instructions:'Connect to the user’s existing Movie Studio. Do not invent or create stories, projects, episodes, screenplays, or rendering jobs unless the user explicitly asks. Use read-only tools to inspect existing projects and episode status. Claude remote MCP connectors support tool calls; use get_movie_episode_playback_link to provide a signed playback link for an already finished episode when requested. GPU queueing, approval, and publishing are consequential and require explicit user authorization plus the server-side safeguards.'
     }), {'MCP-Protocol-Version':params.protocolVersion || '2025-11-25'});
     if (request.method === 'ping') return send(200,rpcResult(id,{}));
     if (request.method === 'tools/list') return send(200,rpcResult(id,{tools}));
-    if (request.method === 'resources/list') return send(200,rpcResult(id,{resources:[{uri:RESOURCE_URI,name:'Movie Studio episode player',mimeType:'text/html;profile=mcp-app'}]}));
-    if (request.method === 'resources/read') {
-      if (params.uri !== RESOURCE_URI) return send(200,rpcError(id,-32002,'Resource not found.'));
-      return send(200,rpcResult(id,{contents:[{uri:RESOURCE_URI,mimeType:'text/html;profile=mcp-app',text:widgetHtml(),_meta:{ui:{prefersBorder:true,domain:String(process.env.URL||'').replace(/\/$/,''),csp:{connectDomains:[process.env.SUPABASE_URL,process.env.R2_ENDPOINT,'https://cdn.jsdelivr.net'].filter(Boolean),resourceDomains:[process.env.SUPABASE_URL,process.env.R2_ENDPOINT,'https://cdn.jsdelivr.net'].filter(Boolean)}}}}]}));
-    }
     if (request.method === 'tools/call') {
       const name=String(params.name||''); const args=params.arguments||{};
       const result=await invokeTool(name,args);
