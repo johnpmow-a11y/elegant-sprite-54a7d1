@@ -74,6 +74,29 @@ test('Movie Studio MCP initializes and advertises the embedded player resource',
     assert.doesNotMatch(html,/api\?\.callTool/);
   } finally { if(old===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old; }
 });
+test('Claude-compatible playback tool returns a short-lived signed link as ordinary tool output',async()=>{
+  const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL};const originalFetch=globalThis.fetch;
+  process.env.DRAMA_CHATGPT_API_KEY=secret;process.env.URL='https://studio.example';
+  globalThis.fetch=async url=>{
+    assert.match(String(url),/episode_id=/);
+    return new Response(JSON.stringify({ok:true,episode:{id:episodeId,episode_number:7,title:'Existing episode',status:'ready',video_url:'https://private.example/signed-playback.m3u8'}}),{status:200});
+  };
+  try{
+    const listed=await handler(event({jsonrpc:'2.0',id:20,method:'tools/list'}));
+    const tools=JSON.parse(listed.body).result.tools;
+    assert.ok(tools.some(tool=>tool.name==='get_movie_episode_playback_link'));
+    const response=await handler(event({jsonrpc:'2.0',id:21,method:'tools/call',params:{name:'get_movie_episode_playback_link',arguments:{episode_id:episodeId}}}));
+    const result=JSON.parse(response.body).result;
+    assert.equal(result.structuredContent.playback_url,'https://private.example/signed-playback.m3u8');
+    assert.equal(result.structuredContent.episode.video_url,undefined);
+    assert.match(result.content[0].text,/signed-playback\.m3u8/);
+  }finally{
+    globalThis.fetch=originalFetch;
+    if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;
+    if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;
+  }
+});
+
 test('ready episode is returned through server-derived internal auth when no separate bridge key exists',async()=>{
   const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL,service:process.env.SUPABASE_SERVICE_ROLE_KEY,scheduler:process.env.DRAMA_SCHEDULER_SECRET};const originalFetch=globalThis.fetch;
   delete process.env.DRAMA_CHATGPT_API_KEY;delete process.env.DRAMA_SCHEDULER_SECRET;process.env.URL='https://studio.example';
