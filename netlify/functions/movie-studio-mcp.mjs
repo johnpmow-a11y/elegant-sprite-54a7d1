@@ -257,7 +257,7 @@ async function invokeTool(name, args) {
   }
   if (name === 'get_movie_episode_status' || name === 'show_movie_episode_player') {
     const data = await callBridge('?episode_id=' + encodeURIComponent(String(args.episode_id || '')));
-    if (name === 'show_movie_episode_player' && !data.episode?.video_url) throw new Error('This episode is not ready for playback. The finished MP4 has not been registered yet.');
+    if (name === 'show_movie_episode_player' && !data.episode?.video_url) throw new Error('This episode is not ready for playback. The finished episode video has not been registered yet.');
     if (name === 'get_movie_episode_status' && data.episode) {
       const { video_url: privateVideoUrl, ...episode } = data.episode;
       return { ...data, episode: { ...episode, video_available: Boolean(privateVideoUrl) } };
