@@ -106,11 +106,15 @@ button:disabled{opacity:.45;cursor:not-allowed}#status{margin-top:10px;font-size
   const e=data?.structuredContent?.episode||data?.episode||data?.result?.structuredContent?.episode||window.openai?.toolOutput?.episode||window.openai?.toolOutput?.structuredContent?.episode;
   const privateMeta=data?._meta?.privateContent||data?.result?._meta?.privateContent||window.openai?.toolResponseMetadata?.mcp_tool_result?._meta?.privateContent||{};
   if(!e)return;
-  const episode={...e,video_url:privateMeta.episode?.video_url||null};
+  const episode={...e,video_url:privateMeta.episode?.video_url||null,download_available:Boolean(privateMeta.episode?.download_available)};
   state.episode=episode;
   el('title').textContent='Episode '+String(episode.episode_number||'')+': '+(episode.title||'Untitled');
   el('meta').textContent=(episode.status||'')+' · '+(episode.production_status||'')+' · '+(episode.runtime_seconds?episode.runtime_seconds+' seconds':'');
-  if(episode.video_url){el('player').src=episode.video_url;el('save').download='episode-'+String(episode.episode_number||'video')+'.mp4';}
+  if(episode.video_url){
+   el('player').src=episode.video_url;
+   if(episode.download_available){el('save').download='episode-'+String(episode.episode_number||'video')+'.mp4';}
+   else{el('save').textContent='MP4 download unavailable';el('save').setAttribute('aria-disabled','true');el('save').title='Supabase Free supports segmented playback here, but cannot store this complete episode as one MP4 file.';}
+  }
   else{el('meta').textContent='The finished video is not ready yet. Refresh episode status after rendering completes.';el('save').hidden=true;}
   el('publishPanel').hidden=!episode.video_url;
   state.approved=Boolean(episode.approved);
