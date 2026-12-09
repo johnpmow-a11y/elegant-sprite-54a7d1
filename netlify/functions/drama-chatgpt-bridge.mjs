@@ -168,13 +168,13 @@ async function episodeStatus(episodeId, { download = false } = {}) {
   let downloadUrl = null;
   const downloadFilename = 'episode-' + String(episode.episode_number || 'video') + '-' + String(episode.title || 'movie').replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 70) + '.mp4';
   if (['ready', 'published'].includes(episode.status) && episode.media_path) {
-    if (isR2Path(episode.media_path)) {
-      videoUrl = await signR2Get(episode.media_path, 3600);
-      if (download) downloadUrl = await signR2Get(episode.media_path, 3600, downloadFilename);
-    } else if (String(episode.media_path).toLowerCase().endsWith('.m3u8')) {
+    if (String(episode.media_path).toLowerCase().endsWith('.m3u8')) {
       videoUrl = await signedHlsPlaylist(episode.id, episode.media_path, 3600);
       // HLS is a streaming playlist, not a single MP4 download. Do not label it as one.
       downloadUrl = null;
+    } else if (isR2Path(episode.media_path)) {
+      videoUrl = await signR2Get(episode.media_path, 3600);
+      if (download) downloadUrl = await signR2Get(episode.media_path, 3600, downloadFilename);
     } else {
       videoUrl = await signSupabaseObject(episode.media_path, 3600);
       if (download && videoUrl) { const downloadTarget = new URL(videoUrl); downloadTarget.searchParams.set('download', downloadFilename); downloadUrl = downloadTarget.toString(); }
