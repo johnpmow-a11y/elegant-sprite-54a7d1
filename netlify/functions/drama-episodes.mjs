@@ -2,7 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { isInternalSchedulerSecret } from './_lib/drama-scheduler-auth.mjs';
 import { sendPush } from './_push.mjs';
 import { buildOpeningFrameReviewPatch, validateOpeningFrameManifest, validateOpeningFramePath } from './drama-opening-frame-approval.mjs';
-import { isR2Path, signR2Get, signR2Put, encodeR2Path, r2Configured, listR2Objects, decodeR2Path, deleteR2Object } from './_lib/r2-storage.mjs';
+import { isR2Path, signR2Get, signR2Put, encodeR2Path, r2Configured, listR2Objects, decodeR2Path, deleteR2Object, getR2Object, putR2Object } from './_lib/r2-storage.mjs';
 
 const BUCKET = 'aam-social-media';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -78,7 +78,74 @@ function converterTicket(sourcePath) {
   const signature = createHmac('sha256', secret).update(payload).digest('base64url');
   return `${payload}.${signature}`;
 }
+async function signedHlsMedia(episodeId, playlistPath, expiresIn = 3600) {
+  const r2 = isR2Path(playlistPath);
+  let original, base, signSegment;
+  if (r2) {
+    const source = await getR2Object(playlistPath);
+    original = await source.Body.transformToString();
+    base = decodeR2Path(playlistPath).Key.split('/').slice(0, -1).join('/');
+    signSegment = value => signR2Get(encodeR2Path(base + '/' + value), expiresIn);
+  } else {
+    const { url, key } = config();
+    const safe = playlistPath.split('/').map(encodeURIComponent).join('/');
+    const response = await fetch(`${url}/storage/v1/object/${BUCKET}/${safe}`, {
+      headers: headers(key), cache: 'no-store', signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error('The private HLS playlist could not be read.');
+    original = await response.text();
+    base = playlistPath.split('/').slice(0, -1).join('/');
+    signSegment = async value => {
+      const signed = await signedMedia(base + '/' + value, expiresIn);
+      return signed;
+    };
+  }
+  if (original.length > 100000 || !original.startsWith('#EXTM3U')) {
+    throw new Error('The stored HLS playlist is invalid or too large.');
+  }
+  const rewritten = [];
+  for (const line of original.split(/\\r?\\n/)) {
+    const value = line.trim();
+    if (!value || value.startsWith('#')) { rewritten.push(line); continue; }
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(value) || value === '.' || value === '..') {
+      throw new Error('The HLS playlist contains an unsafe media segment reference.');
+    }
+    const signed = await signSegment(value);
+    if (!signed) throw new Error('A private HLS segment could not be signed.');
+    rewritten.push(signed);
+  }
+  if (!rewritten.some(line => line.startsWith('https://'))) {
+    throw new Error('The HLS playlist has no playable media segments.');
+  }
+  const playbackPath = `admin/episodes/${episodeId}/playback.m3u8`;
+  const payload = rewritten.join('\\n');
+  if (r2) {
+    const object = encodeR2Path(playbackPath);
+    await putR2Object(playbackPath, payload, 'application/vnd.apple.mpegurl');
+    return signR2Get(object, expiresIn);
+  }
+  const { url, key } = config();
+  const safe = playbackPath.split('/').map(encodeURIComponent).join('/');
+  const upload = await fetch(`${url}/storage/v1/object/${BUCKET}/${safe}`, {
+    method: 'POST',
+    headers: headers(key, {
+      'Content-Type': 'application/vnd.apple.mpegurl',
+      'Cache-Control': 'no-store',
+      'x-upsert': 'true'
+    }),
+    body: payload, cache: 'no-store', signal: AbortSignal.timeout(15000)
+  });
+  if (!upload.ok) throw new Error('The signed playback playlist could not be prepared.');
+  return signedMedia(playbackPath, expiresIn);
+}
+
 async function signedMedia(path, expiresIn = 3600) {
+  if (String(path).toLowerCase().endsWith('.m3u8')) {
+    const parts = String(path).split('/');
+    const episodeId = parts[0] === 'admin' && parts[1] === 'episodes' ? parts[2] : '';
+    if (!UUID.test(episodeId)) throw new Error('The HLS playlist is not linked to a valid Movie Studio episode.');
+    return signedHlsMedia(episodeId, path, expiresIn);
+  }
   if (isR2Path(path)) return signR2Get(path, expiresIn);
   const safe = path.split('/').map(encodeURIComponent).join('/');
   const result = await storage(`object/sign/${BUCKET}/${safe}`, {
