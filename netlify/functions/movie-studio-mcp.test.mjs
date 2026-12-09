@@ -24,7 +24,7 @@ test('Movie Studio MCP rejects untrusted browser origins',async()=>{
 });
 
 
-test('Movie Studio MCP accepts the Claude web origin while still rejecting untrusted origins',async()=>{
+test('Claude remote MCP origin is accepted while untrusted origins are rejected',async()=>{
   const old=process.env.DRAMA_CHATGPT_API_KEY;process.env.DRAMA_CHATGPT_API_KEY=secret;
   try{
     const r=await handler({httpMethod:'POST',headers:{authorization:'Bearer '+secret,origin:'https://claude.ai'},body:JSON.stringify({jsonrpc:'2.0',id:12,method:'tools/list'})});
@@ -32,7 +32,7 @@ test('Movie Studio MCP accepts the Claude web origin while still rejecting untru
   }finally{if(old===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old;}
 });
 
-test('Movie Studio MCP initializes and advertises the embedded player resource',async()=>{
+test('Movie Studio MCP initializes and exposes Claude-compatible tools',async()=>{
   const old=process.env.DRAMA_CHATGPT_API_KEY;process.env.DRAMA_CHATGPT_API_KEY=secret;
   try {
     const init=await handler(event({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18'}}));
@@ -42,10 +42,7 @@ test('Movie Studio MCP initializes and advertises the embedded player resource',
     assert.equal(get.statusCode,405);
     const listed=await handler(event({jsonrpc:'2.0',id:2,method:'tools/list'}));
     const tools=JSON.parse(listed.body).result.tools;
-    const player=tools.find(x=>x.name==='show_movie_episode_player');
-    assert.equal(player._meta.ui.resourceUri,'ui://movie-studio/episode-player-v1.html');
-    assert.deepEqual(player._meta.securitySchemes,[{type:'oauth2',scopes:['openid','email','profile']}]);
-    assert.equal(player.securitySchemes,undefined);
+    assert.equal(tools.some(x=>x.name==='show_movie_episode_player'),false);
     assert.equal(tools.some(x=>x.name==='publish_movie_episode'),true);
     assert.deepEqual(tools.find(x=>x.name==='publish_movie_episode')._meta.securitySchemes,[{type:'oauth2',scopes:['openid','email','profile']}]);
     assert.equal(tools.find(x=>x.name==='approve_movie_episode')._meta.ui,undefined);
@@ -200,27 +197,24 @@ test('download URL is returned only as structured player data',async()=>{
  try{
   const r=await handler(event({jsonrpc:'2.0',id:9,method:'tools/call',params:{name:'get_movie_episode_download',arguments:{episode_id:episodeId}}}));
   const result=JSON.parse(r.body).result;
-  assert.equal(result.structuredContent.download_url,undefined);
-  assert.equal(result._meta.privateContent.download_url,'https://private.example/episode.mp4?token=secret');
-  assert.equal(JSON.stringify({content:result.content,structuredContent:result.structuredContent}).includes('https://'),false);
+  assert.equal(result.structuredContent.download_url,'https://private.example/episode.mp4?token=secret');
+  assert.match(result.content[0].text,/https:\/\/private\.example\/episode\.mp4/);
  }finally{globalThis.fetch=originalFetch;if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;}
 });
 
-test('Movie Studio MCP returns the OAuth discovery challenge and a tool-level linking response',async()=>{
+test('Claude MCP receives a standard HTTP 401 OAuth discovery challenge for all protected requests',async()=>{
   const old=process.env.URL;process.env.URL='https://studio.example';
   try{
     const r=await handler({httpMethod:'POST',headers:{},body:JSON.stringify({jsonrpc:'2.0',id:10,method:'tools/list'})});
     assert.equal(r.statusCode,401);
     assert.match(r.headers['WWW-Authenticate'],/resource_metadata="https:\/\/studio\.example\/\.well-known\/oauth-protected-resource"/);
     const call=await handler({httpMethod:'POST',headers:{},body:JSON.stringify({jsonrpc:'2.0',id:11,method:'tools/call',params:{name:'list_movie_projects',arguments:{}}})});
-    assert.equal(call.statusCode,200);
-    const result=JSON.parse(call.body).result;
-    assert.equal(result.isError,true);
-    assert.deepEqual(result._meta['mcp/www_authenticate'],[r.headers['WWW-Authenticate']]);
+    assert.equal(call.statusCode,401);
+    assert.equal(call.headers['WWW-Authenticate'],r.headers['WWW-Authenticate']);
   }finally{if(old===undefined)delete process.env.URL;else process.env.URL=old;}
 });
 
-test('Movie Studio OAuth resource metadata points ChatGPT to the existing Supabase Auth issuer',async()=>{
+test('Movie Studio OAuth resource metadata points Claude to the existing Supabase Auth issuer',async()=>{
   const old={url:process.env.URL,supabase:process.env.SUPABASE_URL};
   process.env.URL='https://studio.example';
   process.env.SUPABASE_URL='https://project.supabase.co';
