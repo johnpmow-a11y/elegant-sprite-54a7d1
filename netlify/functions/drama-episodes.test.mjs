@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { handler } from './drama-episodes.mjs';
 
 const TOKEN = '11111111-1111-4111-8111-111111111111';
@@ -798,6 +799,57 @@ test('episode approval uses an atomic quality-check state transition', async () 
   }
 });
 
+
+test('derived Movie Studio app secret authorizes reviewed episode approval without a separate API key', async () => {
+  const old = {
+    key: process.env.DRAMA_CHATGPT_API_KEY,
+    service: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    scheduler: process.env.DRAMA_SCHEDULER_SECRET,
+    url: process.env.SUPABASE_URL
+  };
+  delete process.env.DRAMA_CHATGPT_API_KEY;
+  delete process.env.DRAMA_SCHEDULER_SECRET;
+  const serviceKey = 'server-only-service-role-key-for-app-action-test';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = serviceKey;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  const appSecret = createHmac('sha256', serviceKey)
+    .update('all-ads-manager/movie-studio/mcp-app-actions/v1')
+    .digest('hex');
+  const episodeId = '22222222-2222-4222-8222-222222222222';
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes('/rest/v1/aam_drama_episodes?select=*&id=eq.')) {
+      return new Response(JSON.stringify([{
+        id: episodeId, status: 'ready', production_status: 'quality_check',
+        media_path: 'admin/episodes/' + episodeId + '/index.m3u8'
+      }]), { status: 200 });
+    }
+    if (target.includes('/rest/v1/aam_drama_episodes?id=eq.') && options.method === 'PATCH') {
+      const update = JSON.parse(options.body);
+      assert.equal(update.production_status, 'approved');
+      return new Response(JSON.stringify([{ id: episodeId, status: 'ready', production_status: 'approved' }]), { status: 200 });
+    }
+    throw new Error('Unexpected fetch: ' + target);
+  };
+  try {
+    const response = await handler({
+      httpMethod: 'POST',
+      body: JSON.stringify({
+        action: 'approve', episode_id: episodeId, chatgpt_app_secret: appSecret,
+        playback_verified: true, quality_check_passed: true, visual_reviewed: true
+      })
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(JSON.parse(response.body).episode.production_status, 'approved');
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (old.key === undefined) delete process.env.DRAMA_CHATGPT_API_KEY; else process.env.DRAMA_CHATGPT_API_KEY = old.key;
+    if (old.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = old.service;
+    if (old.scheduler === undefined) delete process.env.DRAMA_SCHEDULER_SECRET; else process.env.DRAMA_SCHEDULER_SECRET = old.scheduler;
+    if (old.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = old.url;
+  }
+});
 
 test('private Movie Studio bridge credentials cannot approve or publish episodes', async () => {
   const { getInternalSchedulerSecret } = await import('./_lib/drama-scheduler-auth.mjs');
