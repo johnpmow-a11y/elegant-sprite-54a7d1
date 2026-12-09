@@ -54,6 +54,6 @@ Claude's remote MCP connector uses tool calls. The ChatGPT-specific embedded pla
 - The live `auth.oauth_clients` table currently contains zero clients; no Claude OAuth client registration or authorization-code/token exchange is recorded in the available Auth logs.
 - The Movie Studio MCP changes are on the feature branch only. The PR is open and draft; it is not merged or deployed.
 - The live database currently has no Movie Studio projects, episodes, or generation jobs. No story or GPU job has been created.
-- Repository CI has not produced a check run for the latest branch commit, so the updated tests are not yet verified as passing.
+- At code commit `fdc37c4bc8c7e6bbbbcfe0a93b13ac434d9c0e17`, all three GitHub Actions workflows passed: the drama engine suite (119 tests), generator validation, and converter container health plus generated-MP4 decode. The follow-up documentation-only commit does not alter executable code.
 
 A successful code test does not prove that the live Netlify deployment is updated or that Claude has completed an OAuth connection. No deployment is performed by this guide.
