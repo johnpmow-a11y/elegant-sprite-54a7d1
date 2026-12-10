@@ -95,7 +95,7 @@ function managerUpdate(id,all){
 function openShipmentEmail(s,isManager=false){
  if(!s)return;
  const tracking=s.tracking_code||'Not assigned',name=s.customer_name||'Customer',to=s.customer_email||'';
- const trackUrl=location.origin+'/shipment-track.html?track='+encodeURIComponent(s.public_token||'');
+ const trackUrl=location.origin+'/shipment-track.html?carrier='+encodeURIComponent(carrier)+'&track='+encodeURIComponent(s.public_token||'');
  const intro=carrier==='dhl'?'DHL Delivery is pleased to provide an update on your shipment.':carrier==='fedex'?'FedEx Delivery is pleased to provide an update on your shipment.':'National Way Logistics is pleased to provide an update on your shipment.';
  const body=`Hello ${name},\n\n${intro}\n\nTracking code: ${tracking}\nShipment status: ${s.status||'Shipment registered'}\nCurrent location: ${s.current_location||s.origin_country||'Processing centre'}\nDestination: ${s.destination||s.destination_country||'To be confirmed'}\nExpected delivery: ${s.expected_date||'To be confirmed'} ${s.expected_time||''}\n\nTrack your shipment: ${trackUrl}\n\nKind regards,\n${brand.name}`;
  const subject=`${brand.name} — Shipment update ${tracking}`;
