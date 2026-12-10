@@ -19,7 +19,7 @@ assert.ok(tracking.includes('https://www.fedex.com/fedextrack/?trknbr='),'FedEx 
 assert.ok(tracking.includes('Open official '),'Tracking page must label external links clearly.');
 assert.ok(migration.includes('add column if not exists external_tracking_number'),'Migration must be safe to re-run.');
 for (const [label,html] of [['shipping portal',portal],['tracking page',tracking]]) {
-  for (const match of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)) {
+  for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
     if (match[1].trim()) new Function(match[1]);
   }
 }
