@@ -59,7 +59,7 @@ end;
 $function$;
 
 create or replace function public.bt_dansms_refund_order(
- p_reference text,p_status text,p_provider_response jsonb default null
+ p_reference text,p_final_status text,p_provider_response jsonb default null
 ) returns jsonb language plpgsql security definer set search_path=''
 as $function$
 declare v_order public.dansms_orders;
@@ -73,7 +73,7 @@ begin
   values(v_order.customer_id,'refund-'||p_reference,v_order.customer_charge_kobo,'refund','DanSMS refund: '||v_order.service_name)
   on conflict(reference) do nothing;
  end if;
- update public.dansms_orders set status=p_status,refunded_at=coalesce(refunded_at,now()),
+ update public.dansms_orders set status=p_final_status,refunded_at=coalesce(refunded_at,now()),
  provider_response=coalesce(p_provider_response,provider_response),updated_at=now()
  where id=v_order.id;
  return jsonb_build_object('success',true,'refunded',true);
