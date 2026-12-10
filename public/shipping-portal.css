@@ -56,3 +56,13 @@
 .portal-shell[data-carrier="dhl"] .shipping-manager-save{background:#d40511}
 .portal-shell[data-carrier="fedex"] .shipping-manager-save{background:#4d148c}
 @media(max-width:520px){.shipping-manager-edit{padding:15px;border-radius:16px}.shipping-manager-form-grid{grid-template-columns:1fr}.shipping-manager-form-grid label.wide{grid-column:auto}.shipping-manager-edit footer{display:grid;grid-template-columns:1fr 1fr}}
+
+
+/* National Way visual reference from the supplied brand package */
+.portal-shell[data-carrier="nsl"] .hero{min-height:190px;padding:26px;border:1px solid #4e5a35;border-radius:18px;background:linear-gradient(90deg,rgba(24,29,22,.94),rgba(36,40,33,.72)),url('/national-way-hero.svg') center/cover no-repeat;color:#f0f0e7;box-shadow:0 12px 30px rgba(20,26,18,.2)}
+.portal-shell[data-carrier="nsl"] .hero .eyebrow{color:#c6cbb1}
+.portal-shell[data-carrier="nsl"] .hero p{color:#e1e3d4}
+.portal-shell[data-carrier="nsl"] .dash-head{padding:18px;border:1px solid #4e5a35;border-radius:16px;background:linear-gradient(90deg,rgba(27,32,26,.94),rgba(42,49,37,.74)),url('/national-way-hero.svg') center/cover no-repeat;color:#f0f0e7}
+.portal-shell[data-carrier="nsl"] .dash-head .muted{color:#d7dbc8}
+.portal-shell[data-carrier="nsl"] .dashboard-card,.portal-shell[data-carrier="nsl"] .panel{border-color:#b7bea0}
+.portal-shell[data-carrier="nsl"] .portal-brand-mark img{width:42px;height:42px;object-fit:contain;display:block;border-radius:8px}
