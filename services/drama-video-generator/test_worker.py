@@ -95,6 +95,33 @@ class AudioLayerWorkerManifestTests(unittest.TestCase):
             self.assertEqual(data["layers"][0]["kind"], "ambience")
             self.assertEqual(data["layers"][0]["file"], str((root / "market.wav").resolve()))
 
+    def test_downloads_project_owned_music_from_private_supabase_storage(self):
+        from unittest.mock import MagicMock
+        project_id = "12345678-1234-4234-8234-123456789abc"
+        track_id = "abcdef12-3456-4234-8234-abcdef123456"
+        storage_path = f"admin/drama-audio/{project_id}/{track_id}.mp3"
+        response = MagicMock()
+        response.iter_content.return_value = [b"audio-track"]
+        response.raise_for_status.return_value = None
+        with TemporaryDirectory() as tmp:
+            work = Path(tmp) / "work"
+            work.mkdir()
+            output = Path(tmp) / "worker"
+            with patch.object(worker, "OUT", output), \\
+                 patch.dict(os.environ, {"DRAMA_AUDIO_ASSET_ROOT": ""}), \\
+                 patch.object(worker.SESSION, "get", return_value=response) as download:
+                manifest = worker.build_audio_layers_manifest(
+                    {"audio_layers": [{"asset": "supabase://" + storage_path, "kind": "music"}],
+                     "expected_duration_seconds": 5.0},
+                    work,
+                )
+            payload = json.loads(manifest.read_text(encoding="utf-8"))
+            audio_file = Path(payload["layers"][0]["file"])
+            self.assertEqual(audio_file.read_bytes(), b"audio-track")
+            self.assertEqual(download.call_count, 1)
+            self.assertIn("/storage/v1/object/authenticated/", download.call_args.args[0])
+            self.assertIn(storage_path, download.call_args.args[0])
+
     def test_rejects_path_traversal_outside_asset_root(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp) / "assets"
