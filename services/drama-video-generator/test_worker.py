@@ -107,14 +107,14 @@ class AudioLayerWorkerManifestTests(unittest.TestCase):
             work = Path(tmp) / "work"
             work.mkdir()
             output = Path(tmp) / "worker"
-            with patch.object(worker, "OUT", output), \\
-                 patch.dict(os.environ, {"DRAMA_AUDIO_ASSET_ROOT": ""}), \\
-                 patch.object(worker.SESSION, "get", return_value=response) as download:
-                manifest = worker.build_audio_layers_manifest(
-                    {"audio_layers": [{"asset": "supabase://" + storage_path, "kind": "music"}],
-                     "expected_duration_seconds": 5.0},
-                    work,
-                )
+            with patch.object(worker, "OUT", output):
+                with patch.dict(os.environ, {"DRAMA_AUDIO_ASSET_ROOT": ""}):
+                    with patch.object(worker.SESSION, "get", return_value=response) as download:
+                        manifest = worker.build_audio_layers_manifest(
+                            {"audio_layers": [{"asset": "supabase://" + storage_path, "kind": "music"}],
+                             "expected_duration_seconds": 5.0},
+                            work,
+                        )
             payload = json.loads(manifest.read_text(encoding="utf-8"))
             audio_file = Path(payload["layers"][0]["file"])
             self.assertEqual(audio_file.read_bytes(), b"audio-track")
