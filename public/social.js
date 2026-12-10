@@ -226,24 +226,39 @@ async function searchSoundLibrary(loadMore=false){
    const streamConditions=t.stream_conditions&&typeof t.stream_conditions==='object'?Object.keys(t.stream_conditions).length>0:false;
    return !!t.id&&allowed&&Number(t.duration||0)<=600&&t.is_streamable!==false&&t.is_downloadable!==false&&t.is_available!==false&&!t.is_unlisted&&!t.is_stream_gated&&!streamConditions;
   }).slice(0,25).map(t=>{
-   const license=String(t.license||'');let permalink=String(t.permalink||'');if(permalink&&!permalink.startsWith('https://'))permalink='https://audius.co/'+permalink.replace(/^\/+/, '');
+   const license=String(t.license||'');let permalink=String(t.permalink||'');if(permalink&&!permalink.startsWith('https://'))permalink='https://audius.co/'+permalink.replace(/^\\/+/, '');
    return {source:'Audius',id:String(t.id),title:t.title||'Untitled track',creator:t.user?.name||t.user?.handle||'Audius creator',license,licenseLabel:license.toUpperCase()+(license.toLowerCase().includes('by')?' · attribution required':''),streamUrl:'https://api.audius.co/v1/tracks/'+encodeURIComponent(t.id)+'/stream',permalink};
   });
  })();
- const [archiveResult,audiusResult]=await Promise.allSettled([archiveSearch,audiusSearch]);
+ const openverseSearch=(async()=>{
+  const params=new URLSearchParams({q,license:'cc0,by,by-sa',page:String(page+1),page_size:'30',mature:'false',filter_dead:'true'});
+  const response=await fetch('https://api.openverse.org/v1/audio/?'+params.toString(),{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('Openverse search is temporarily unavailable.');
+  const data=await response.json(),results=Array.isArray(data.results)?data.results:[];
+  return results.filter(item=>{
+   const license=String(item.license||'').toLowerCase();
+   const allowed=['cc0','by','by-sa','pdm'].includes(license);
+   const size=Number(item.filesize||0),duration=Number(item.duration||0);
+   return allowed&&/^https:\\/\\//i.test(String(item.url||''))&&item.mature!==true&&(!size||size<=20*1024*1024)&&(!duration||duration<=600000);
+  }).map(item=>{
+   const license=String(item.license||'').toUpperCase()+(item.license_version&&item.license_version!=='N/A'?' '+item.license_version:'');
+   return {source:'Openverse',id:String(item.id),title:item.title||'Untitled audio',creator:item.creator||'Unknown creator',license,licenseLabel:license+' · attribution required',audioUrl:item.url,permalink:item.foreign_landing_url||item.detail_url||'https://openverse.org',licenseUrl:item.license_url||'',filetype:item.filetype||'mp3',attribution:item.attribution||''};
+  });
+ })();
+ const [archiveResult,audiusResult,openverseResult]=await Promise.allSettled([archiveSearch,audiusSearch,openverseSearch]);
  if(searchId!==window.aamSoundSearchId||!document.getElementById('aamSoundResults'))return;
  status.remove();
- const archiveItems=archiveResult.status==='fulfilled'?archiveResult.value:[],audiusItems=audiusResult.status==='fulfilled'?audiusResult.value:[];
- const items=[...audiusItems,...archiveItems];
+ const archiveItems=archiveResult.status==='fulfilled'?archiveResult.value:[],audiusItems=audiusResult.status==='fulfilled'?audiusResult.value:[],openverseItems=openverseResult.status==='fulfilled'?openverseResult.value:[];
+ const items=[...openverseItems,...audiusItems,...archiveItems];
  if(!items.length){
-  const errors=[archiveResult,audiusResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message).filter(Boolean);
+  const errors=[archiveResult,audiusResult,openverseResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message).filter(Boolean);
   if(!page)box.innerHTML='<p>No approved tracks found for this search. '+(errors.length?esc(errors.join(' ')):'Try a broader search or choose audio from your phone.')+'</p>';
   else box.insertAdjacentHTML('beforeend','<p>No more approved results were found for this search.</p>');
   return;
  }
  const html=items.map((item,i)=>{
   const creator=esc(String(item.creator||'Unknown creator').slice(0,90)),title=esc(item.title||'Untitled'),source=esc(item.source),license=esc(item.licenseLabel||item.license||'Licence not supplied');
-  const audioUrl=item.source==='Audius'?item.streamUrl:'https://archive.org/download/'+encodeURIComponent(item.id)+'/'+item.file.name.split('/').map(encodeURIComponent).join('/');
+  const audioUrl=item.source==='Audius'?item.streamUrl:item.source==='Openverse'?item.audioUrl:'https://archive.org/download/'+encodeURIComponent(item.id)+'/'+item.file.name.split('/').map(encodeURIComponent).join('/');
   return '<article><div><strong>'+title+'</strong><small>'+creator+' · '+license+' · '+source+'</small></div><button type="button" data-sound-index="'+i+'">Use sound</button><audio controls preload="none" src="'+esc(audioUrl)+'"></audio></article>';
  }).join('');
  const list=document.createElement('div');list.className='aam-sound-result-page';list.innerHTML=html;box.appendChild(list);
@@ -255,13 +270,14 @@ async function searchSoundLibrary(loadMore=false){
 async function selectLibrarySound(item){
  const label=document.getElementById(aamSoundLibraryTarget==='post'?'aamPostSoundName':aamSoundLibraryTarget==='admin'?'aamAdminSoundName':'aamStatusAudioName');if(label)label.textContent='Preparing '+item.title+'…';
  try{
-  const url=item.source==='Audius'?item.streamUrl:'https://archive.org/download/'+encodeURIComponent(item.id)+'/'+item.file.name.split('/').map(encodeURIComponent).join('/');
+  const url=item.source==='Audius'?item.streamUrl:item.source==='Openverse'?item.audioUrl:'https://archive.org/download/'+encodeURIComponent(item.id)+'/'+item.file.name.split('/').map(encodeURIComponent).join('/');
   const response=await fetch(url);if(!response.ok||!response.body)throw new Error('This track could not be downloaded by the browser. Choose another track.');
   const blob=await response.blob();if(!blob.size)throw new Error('The selected audio file is empty.');if(blob.size>20*1024*1024)throw new Error('This track is larger than the 20 MB upload limit. Choose a shorter track.');
-  const filename=item.source==='Audius'?(String(item.title||'audius-track').replace(/[^a-z0-9-_ ]/gi,'').trim().slice(0,80)||'audius-track')+'.mp3':item.file.name.split('/').pop();
+  const extension=item.source==='Internet Archive'?item.file.name.split('.').pop():item.source==='Openverse'?String(item.filetype||'mp3').replace(/^mpeg$/,'mp3'):'mp3';
+  const filename=(String(item.title||'licensed-audio').replace(/[^a-z0-9-_ ]/gi,'').trim().slice(0,70)||'licensed-audio')+'.'+extension;
   const type=blob.type&&blob.type.startsWith('audio/')?blob.type:(/\.ogg$/i.test(filename)?'audio/ogg':/\.wav$/i.test(filename)?'audio/wav':/\.m4a$/i.test(filename)?'audio/mp4':'audio/mpeg');
   const selected=new File([blob],filename,{type});
-  const attribution={title:item.title,creator:item.creator,license:item.license,source:item.source==='Audius'?(item.permalink||'https://audius.co'):'https://archive.org/details/'+encodeURIComponent(item.id)};
+  const attribution={title:item.title,creator:item.creator,license:item.license,source:item.permalink||(item.source==='Internet Archive'?'https://archive.org/details/'+encodeURIComponent(item.id):'https://openverse.org'),licenseUrl:item.licenseUrl||''};
   if(aamSoundLibraryTarget==='post'){window.aamSelectedPostAudio=selected;window.aamSelectedPostAudioAttribution=attribution;const postLabel=document.getElementById('aamPostSoundName');if(postLabel)postLabel.textContent='Selected: '+item.title+' · '+item.licenseLabel;}else if(aamSoundLibraryTarget==='admin'){window.aamSelectedAdminAudio=selected;window.aamSelectedAdminAudioAttribution=attribution;if(label)label.textContent='Selected: '+item.title+' · '+item.licenseLabel;}else{window.aamSelectedStatusAudio=selected;window.aamSelectedStatusAudioAttribution=attribution;if(label)label.textContent='Selected: '+item.title+' · '+item.licenseLabel;updateStatusAudioPreview(selected);}
   document.getElementById('aamSoundLibrary')?.remove();
  }catch(error){if(label)label.textContent=error.message;notice(error.message);}
