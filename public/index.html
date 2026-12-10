@@ -2325,7 +2325,8 @@ async function adminStaneCreateFromLastInstruction(){
  if(status)status.textContent='Passing your instruction to the existing Movie Studio production workflow…';
  try{
   await adminDramaGenerateFromIdea();
-  if(status)status.textContent='The Movie Studio workflow has returned. Check the screenplay and scene queue status before assuming rendering has started.';
+  const workflowStatus=String(document.getElementById('dramaImportStatus')?.textContent||'').trim();
+  if(status)status.textContent=workflowStatus||'The Movie Studio workflow returned. Verify the screenplay and scene queue; this does not prove GPU rendering has started.';
  }catch(error){if(status)status.textContent=error.message||'The Movie Studio workflow could not be started.';}
  finally{if(button)button.disabled=false;}
 }
