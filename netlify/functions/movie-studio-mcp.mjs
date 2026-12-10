@@ -170,8 +170,6 @@ export async function handler(event) {
     let origin;
     try { origin = new URL(suppliedOrigin).origin; } catch { return reply(403,{error:'Invalid request origin.'}); }
     const allowed = new Set([
-      'https://claude.ai',
-      'https://www.claude.ai',
       String(process.env.URL || '').replace(/\/$/,'')
     ].filter(value => value.startsWith('https://')));
     if (!allowed.has(origin)) return reply(403,{error:'Request origin is not allowed.'});
@@ -186,7 +184,7 @@ export async function handler(event) {
     const origin = String(process.env.URL || process.env.DEPLOY_PRIME_URL || '').replace(/\/$/, '');
     const metadata = origin + '/.well-known/oauth-protected-resource/mcp';
     const challenge = 'Bearer resource_metadata="' + metadata + '", scope="openid email profile"';
-    // Standard HTTP 401 challenges allow Claude and other remote MCP clients to start OAuth.
+    // Standard HTTP 401 challenges allow compatible remote MCP clients to start OAuth.
     return send(401, { error:'Supabase OAuth sign-in and an active administrator session are required.' }, {
       'WWW-Authenticate': challenge
     });
@@ -198,7 +196,7 @@ export async function handler(event) {
       protocolVersion: params.protocolVersion || '2025-11-25',
       capabilities:{ tools:{listChanged:false} },
       serverInfo:{name:'movie-studio',version:'1.1.0'},
-      instructions:'Connect to the user’s existing Movie Studio. Do not invent or create stories, projects, episodes, screenplays, or rendering jobs unless the user explicitly asks. Use read-only tools to inspect existing projects and episode status. Claude remote MCP connectors support tool calls; use get_movie_episode_playback_link to provide a signed playback link for an already finished episode when requested. GPU queueing, approval, and publishing are consequential and require explicit user authorization plus the server-side safeguards.'
+      instructions:'Connect to the user’s existing Movie Studio. Do not invent or create stories, projects, episodes, screenplays, or rendering jobs unless the user explicitly asks. Use read-only tools to inspect existing projects and episode status. Compatible remote MCP clients support tool calls; use get_movie_episode_playback_link to provide a signed playback link for an already finished episode when requested. GPU queueing, approval, and publishing are consequential and require explicit user authorization plus the server-side safeguards.'
     }), {'MCP-Protocol-Version':params.protocolVersion || '2025-11-25'});
     if (request.method === 'ping') return send(200,rpcResult(id,{}));
     if (request.method === 'tools/list') return send(200,rpcResult(id,{tools}));
