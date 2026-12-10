@@ -196,10 +196,10 @@ async function searchSoundLibrary(loadMore=false){
  const page=aamSoundLibraryPage,searchId=(window.aamSoundSearchId||0)+1;window.aamSoundSearchId=searchId;
  box.querySelector('#aamSoundMore')?.remove();
  const status=document.createElement('p');status.className='aam-sound-search-status';status.textContent=page?'Finding more licensed sounds…':'Searching licensed music and sound collections…';box.appendChild(status);
- const terms=q.toLowerCase().replace(/[^\\p{L}\\p{N}\\s-]/gu,' ').trim().split(/\\s+/).filter(Boolean).slice(0,6);
+ const terms=q.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,' ').trim().split(/\s+/).filter(Boolean).slice(0,6);
  if(!terms.length){box.innerHTML='<p>Enter a sound, artist, country or genre to search.</p>';return;}
  const archiveSearch=(async()=>{
-  const termQuery=terms.map(term=>{const safe=term.replace(/[^\\p{L}\\p{N}-]/gu,'');return '(title:'+safe+'* OR creator:'+safe+'* OR subject:'+safe+'* OR description:'+safe+'*)';}).join(' OR ');
+  const termQuery=terms.map(term=>{const safe=term.replace(/[^\p{L}\p{N}-]/gu,'');return '(title:'+safe+'* OR creator:'+safe+'* OR subject:'+safe+'* OR description:'+safe+'*)';}).join(' OR ');
   const query='mediatype:audio AND ('+termQuery+')';
   const endpoint='https://archive.org/advancedsearch.php?q='+encodeURIComponent(query)+'&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&fl[]=licenseurl&rows=40&page='+(page+1)+'&output=json';
   const response=await fetch(endpoint,{headers:{Accept:'application/json'}});if(!response.ok)throw new Error('Internet Archive search failed.');
@@ -207,7 +207,7 @@ async function searchSoundLibrary(loadMore=false){
   const candidates=await Promise.all(docs.slice(0,18).map(async item=>{
    try{const m=await fetch('https://archive.org/metadata/'+encodeURIComponent(item.identifier)).then(r=>r.json());const meta=m.metadata||{},license=String(meta.licenseurl||item.licenseurl||'').toLowerCase();
     const publicDomain=license.includes('creativecommons.org/publicdomain/zero')||license.includes('creativecommons.org/publicdomain/mark');
-    const attributionLicense=/creativecommons\\.org\\/licenses\\/by(-sa)?\\/([1-4]\\.0|3\\.0|2\\.0)/i.test(license);
+    const attributionLicense=['creativecommons.org/licenses/by/4.0','creativecommons.org/licenses/by/3.0','creativecommons.org/licenses/by/2.0','creativecommons.org/licenses/by-sa/4.0','creativecommons.org/licenses/by-sa/3.0','creativecommons.org/licenses/by-sa/2.0'].some(value=>license.includes(value));
     if(!publicDomain&&!attributionLicense)return null;
     const files=(m.files||[]).filter(f=>!f.private&&/\\.(mp3|ogg|wav|m4a)$/i.test(f.name||'')&&Number(f.size||0)>0&&Number(f.size)<=20*1024*1024).sort((a,b)=>Number(a.size||0)-Number(b.size||0));
     if(!files.length)return null;return {source:'Internet Archive',id:item.identifier,title:item.title||meta.title||item.identifier,creator:item.creator||meta.creator||'Unknown creator',license,licenseLabel:publicDomain?'Public domain / CC0':'Creative Commons · attribution required',file:files[0]};
@@ -221,12 +221,12 @@ async function searchSoundLibrary(loadMore=false){
   if(!response.ok)throw new Error('Audius search is temporarily unavailable.');
   const data=await response.json(),tracks=Array.isArray(data.data)?data.data:[];
   return tracks.filter(t=>{
-   const license=String(t.license||'').toLowerCase().replace(/[\\s_]/g,'-');
-   const allowed=license==='cc0'||license.startsWith('cc0-')||license==='cc-by'||license==='cc-by-sa'||/^cc-by(-sa)?-[1-4](\\.\\d+)?$/.test(license)||license==='public-domain'||license==='publicdomain';
+   const license=String(t.license||'').toLowerCase().replaceAll(' ','-').replaceAll('_','-');
+   const allowed=['cc0','cc0-1.0','cc-by','cc-by-sa','cc-by-2.0','cc-by-3.0','cc-by-4.0','cc-by-sa-2.0','cc-by-sa-3.0','cc-by-sa-4.0','public-domain','publicdomain'].includes(license);
    const streamConditions=t.stream_conditions&&typeof t.stream_conditions==='object'?Object.keys(t.stream_conditions).length>0:false;
    return !!t.id&&allowed&&Number(t.duration||0)<=600&&t.is_streamable!==false&&t.is_downloadable!==false&&t.is_available!==false&&!t.is_unlisted&&!t.is_stream_gated&&!streamConditions;
   }).slice(0,25).map(t=>{
-   const license=String(t.license||'');let permalink=String(t.permalink||'');if(permalink&&!/^https:\\/\\//i.test(permalink))permalink='https://audius.co/'+permalink.replace(/^\\/+/, '');
+   const license=String(t.license||'');let permalink=String(t.permalink||'');if(permalink&&!permalink.startsWith('https://'))permalink='https://audius.co/'+permalink.replace(/^\/+/, '');
    return {source:'Audius',id:String(t.id),title:t.title||'Untitled track',creator:t.user?.name||t.user?.handle||'Audius creator',license,licenseLabel:license.toUpperCase()+(license.toLowerCase().includes('by')?' · attribution required':''),streamUrl:'https://api.audius.co/v1/tracks/'+encodeURIComponent(t.id)+'/stream',permalink};
   });
  })();
