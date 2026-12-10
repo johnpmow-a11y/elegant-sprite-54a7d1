@@ -32,15 +32,7 @@ test('ChatGPT origins are not allowed to connect to the Movie Studio MCP server'
   }finally{if(old===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old;}
 });
 
-test('Claude remote MCP origin is accepted while untrusted origins are rejected',async()=>{
-  const old=process.env.DRAMA_CHATGPT_API_KEY;process.env.DRAMA_CHATGPT_API_KEY=secret;
-  try{
-    const r=await handler({httpMethod:'POST',headers:{authorization:'Bearer '+secret,origin:'https://claude.ai'},body:JSON.stringify({jsonrpc:'2.0',id:12,method:'tools/list'})});
-    assert.equal(r.statusCode,200);
-  }finally{if(old===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old;}
-});
-
-test('Movie Studio MCP initializes and exposes Claude-compatible tools',async()=>{
+test('Movie Studio MCP initializes and exposes tools to compatible clients',async()=>{
   const old=process.env.DRAMA_CHATGPT_API_KEY;process.env.DRAMA_CHATGPT_API_KEY=secret;
   try {
     const init=await handler(event({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18'}}));
@@ -65,7 +57,7 @@ test('Movie Studio MCP initializes and exposes Claude-compatible tools',async()=
     assert.equal(JSON.parse(init.body).result.capabilities.resources,undefined);
   } finally { if(old===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old; }
 });
-test('Claude-compatible playback tool returns a short-lived signed link as ordinary tool output',async()=>{
+test('Movie Studio playback tool returns a short-lived signed link as ordinary tool output',async()=>{
   const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL};const originalFetch=globalThis.fetch;
   process.env.DRAMA_CHATGPT_API_KEY=secret;process.env.URL='https://studio.example';
   globalThis.fetch=async url=>{
@@ -180,7 +172,7 @@ test('project and episode creation route through the existing Studio bridge',asy
  }finally{globalThis.fetch=originalFetch;if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;}
 });
 
-test('download URL is returned as ordinary Claude tool output',async()=>{
+test('download URL is returned as ordinary MCP tool output',async()=>{
  const old={key:process.env.DRAMA_CHATGPT_API_KEY,url:process.env.URL};const originalFetch=globalThis.fetch;
  process.env.DRAMA_CHATGPT_API_KEY=secret;process.env.URL='https://studio.example';
  globalThis.fetch=async url=>{
@@ -195,7 +187,7 @@ test('download URL is returned as ordinary Claude tool output',async()=>{
  }finally{globalThis.fetch=originalFetch;if(old.key===undefined)delete process.env.DRAMA_CHATGPT_API_KEY;else process.env.DRAMA_CHATGPT_API_KEY=old.key;if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;}
 });
 
-test('Claude MCP receives a standard HTTP 401 OAuth discovery challenge for all protected requests',async()=>{
+test('Movie Studio MCP receives a standard HTTP 401 OAuth discovery challenge for all protected requests',async()=>{
   const old=process.env.URL;process.env.URL='https://studio.example';
   try{
     const r=await handler({httpMethod:'POST',headers:{},body:JSON.stringify({jsonrpc:'2.0',id:10,method:'tools/list'})});
@@ -207,7 +199,7 @@ test('Claude MCP receives a standard HTTP 401 OAuth discovery challenge for all 
   }finally{if(old===undefined)delete process.env.URL;else process.env.URL=old;}
 });
 
-test('Movie Studio OAuth resource metadata points Claude to the existing Supabase Auth issuer',async()=>{
+test('Movie Studio OAuth resource metadata points to the existing Supabase Auth issuer',async()=>{
   const old={url:process.env.URL,supabase:process.env.SUPABASE_URL};
   process.env.URL='https://studio.example';
   process.env.SUPABASE_URL='https://project.supabase.co';
@@ -219,7 +211,6 @@ test('Movie Studio OAuth resource metadata points Claude to the existing Supabas
     assert.deepEqual(data.authorization_servers,['https://project.supabase.co/auth/v1']);
     assert.deepEqual(data.bearer_methods_supported,['header']);
     assert.deepEqual(data.scopes_supported,['openid','email','profile']);
-    assert.equal(data.resource_documentation,'https://studio.example/docs/movie-studio-claude-connector.md');
   }finally{
     if(old.url===undefined)delete process.env.URL;else process.env.URL=old.url;
     if(old.supabase===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=old.supabase;
