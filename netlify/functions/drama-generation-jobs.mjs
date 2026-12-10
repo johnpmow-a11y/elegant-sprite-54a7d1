@@ -62,9 +62,11 @@ function normalizeAudioLayers(value, expectedDuration) {
     const start = layer.start_seconds == null ? 0 : Number(layer.start_seconds);
     const volume = layer.volume == null ? 0.15 : Number(layer.volume);
     const loop = layer.loop == null ? ['ambience', 'music'].includes(kind) : layer.loop;
-    const safeAsset = asset.length <= 240 && /^[a-z0-9._/-]+$/i.test(asset) &&
+    const localSafeAsset = asset.length <= 240 && /^[a-z0-9._/-]+$/i.test(asset) &&
       !asset.startsWith('/') && !asset.includes('\\') &&
       asset.split('/').every(part => part && part !== '.' && part !== '..');
+    const storedSafeAsset = /^supabase:\/\/admin\/drama-audio\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:mp3|m4a|aac|wav|ogg|webm)$/i.test(asset);
+    const safeAsset = localSafeAsset || storedSafeAsset;
     const volumeLimit = kind === 'ambience' ? 0.5 : kind === 'music' ? 0.35 : kind === 'sfx' ? 1.5 : -1;
     if (!safeAsset || !['ambience', 'music', 'sfx'].includes(kind) ||
         !Number.isFinite(start) || start < 0 || start >= expectedDuration ||
@@ -72,7 +74,10 @@ function normalizeAudioLayers(value, expectedDuration) {
         typeof loop !== 'boolean' || (kind === 'sfx' && loop)) {
       return { error: `Sound layer ${index + 1} has an invalid asset, type, start time, volume or loop setting.` };
     }
-    normalized.push({ asset, kind, start_seconds: start, volume, loop });
+    const attribution = layer.attribution && typeof layer.attribution === 'object' && !Array.isArray(layer.attribution)
+      ? Object.fromEntries(['title', 'creator', 'license', 'source', 'licenseUrl', 'credit'].map(key => [key, String(layer.attribution[key] || '').slice(0, 500)]))
+      : undefined;
+    normalized.push({ asset, kind, start_seconds: start, volume, loop, ...(attribution ? { attribution } : {}) });
   }
   return normalized;
 }
@@ -123,6 +128,37 @@ export async function handler(event) {
     if (!internal && !await requireAdmin(String(body.token || ''))) return json(401, { error: 'Administrator login required.' });
     const action = String(body.action || '');
     if (internal && !['enqueue', 'list'].includes(action)) return json(403, { error: 'This private service credential cannot perform that generation action.' });
+
+    if (action === 'sign_audio_upload' || action === 'audio_library_list') {
+      const projectId = String(body.project_id || '');
+      if (!UUID.test(projectId)) return json(400, { error: 'Choose a valid Movie Studio project.' });
+      const prefix = `admin/drama-audio/${projectId}/`;
+      const { url, key } = config();
+      if (action === 'sign_audio_upload') {
+        const mime = String(body.mime_type || '').toLowerCase();
+        const ext = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'webm' }[mime];
+        if (!ext) return json(400, { error: 'Choose MP3, M4A, AAC, WAV, OGG or WebM audio.' });
+        const path = `${prefix}${randomUUID()}.${ext}`;
+        const response = await fetch(`${url}/storage/v1/object/upload/sign/aam-social-media/${path.split('/').map(encodeURIComponent).join('/')}`, {
+          method: 'POST',
+          headers: headers(key, { 'Content-Type': 'application/json' }),
+          body: '{}',
+          signal: AbortSignal.timeout(20000)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return json(502, { error: data.message || 'Could not prepare private Studio music storage.' });
+        return json(200, { ok: true, path, token: data.token });
+      }
+      const response = await fetch(`${url}/storage/v1/object/list/aam-social-media`, {
+        method: 'POST',
+        headers: headers(key, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ prefix, limit: 100, offset: 0, sortBy: { column: 'name', order: 'asc' } }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const items = await response.json().catch(() => []);
+      if (!response.ok) throw new Error(items.message || 'Could not load saved Studio music.');
+      return json(200, { ok: true, tracks: (Array.isArray(items) ? items : []).filter(item => item && item.name && /\\.(mp3|m4a|aac|wav|ogg|webm)$/i.test(item.name)).map(item => ({ name: item.name, asset: 'supabase://' + prefix + item.name, size: Number(item.metadata?.size || 0), mime_type: item.metadata?.mimetype || '' })) });
+    }
 
     if (action === 'pause' || action === 'resume') {
       const isPaused = action === 'pause';
