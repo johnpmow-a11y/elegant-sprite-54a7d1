@@ -227,7 +227,7 @@ async function searchSoundLibrary(loadMore=false){
    return !!t.id&&allowed&&Number(t.duration||0)<=600&&t.is_streamable!==false&&t.is_downloadable!==false&&t.is_available!==false&&!t.is_unlisted&&!t.is_stream_gated&&!streamConditions;
   }).slice(0,25).map(t=>{
    const license=String(t.license||'');let permalink=String(t.permalink||'');if(permalink&&!permalink.startsWith('https://'))permalink='https://audius.co/'+permalink.replace(/^\/+/, '');
-   return {source:'Audius',id:String(t.id),title:t.title||'Untitled track',creator:t.user?.name||t.user?.handle||'Audius creator',license,licenseLabel:license.toUpperCase()+(license.toLowerCase().includes('by-sa')?' · attribution + ShareAlike':license.toLowerCase().includes('by')?' · attribution required':''),streamUrl:'https://api.audius.co/v1/tracks/'+encodeURIComponent(t.id)+'/stream',permalink};
+   return {source:'Audius',id:String(t.id),title:t.title||'Untitled track',creator:t.user?.name||t.user?.handle||'Audius creator',license,licenseUrl:license.toLowerCase().includes('cc0')?'https://creativecommons.org/publicdomain/zero/1.0/':license.toLowerCase().includes('cc-by-sa')?'https://creativecommons.org/licenses/by-sa/4.0/':license.toLowerCase().includes('cc-by')?'https://creativecommons.org/licenses/by/4.0/':'',licenseLabel:license.toUpperCase()+(license.toLowerCase().includes('by-sa')?' · attribution + ShareAlike':license.toLowerCase().includes('by')?' · attribution required':''),streamUrl:'https://api.audius.co/v1/tracks/'+encodeURIComponent(t.id)+'/stream',permalink};
   });
  })();
  const openverseSearch=(async()=>{
