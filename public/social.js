@@ -275,12 +275,11 @@ async function selectLibrarySound(item){
   let response;
   try{response=await fetch(url,{signal:controller.signal,headers:{Accept:'audio/*,application/octet-stream;q=0.9'}});}
   catch(downloadError){throw new Error(downloadError.name==='AbortError'?'The sound download took too long. Try another track or choose audio from your phone.':'This provider does not allow this browser to import the track. You can still preview it above, try another source, or choose audio from your phone.');}
-  finally{clearTimeout(downloadTimer);}
-  if(!response.ok||!response.body)throw new Error('This provider could not supply the audio file. Preview it above, try another track, or choose audio from your phone.');
-  const declaredSize=Number(response.headers.get('content-length')||0);if(declaredSize>20*1024*1024)throw new Error('This track is larger than the 20 MB upload limit. Choose a shorter track.');
-  const contentType=String(response.headers.get('content-type')||'').toLowerCase();if(contentType&&!contentType.startsWith('audio/')&&!contentType.includes('octet-stream'))throw new Error('The provider returned a non-audio file. Choose another track.');
+  if(!response.ok||!response.body){clearTimeout(downloadTimer);throw new Error('This provider could not supply the audio file. Preview it above, try another track, or choose audio from your phone.');}
+  const declaredSize=Number(response.headers.get('content-length')||0);if(declaredSize>20*1024*1024){clearTimeout(downloadTimer);throw new Error('This track is larger than the 20 MB upload limit. Choose a shorter track.');}
+  const contentType=String(response.headers.get('content-type')||'').toLowerCase();if(contentType&&!contentType.startsWith('audio/')&&!contentType.includes('octet-stream')){clearTimeout(downloadTimer);throw new Error('The provider returned a non-audio file. Choose another track.');}
   const reader=response.body.getReader(),chunks=[];let total=0;
-  try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>20*1024*1024){await reader.cancel();throw new Error('This track is larger than the 20 MB upload limit. Choose a shorter track.');}chunks.push(part.value);}}catch(readError){await reader.cancel().catch(()=>{});throw readError;}
+  try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>20*1024*1024){await reader.cancel();throw new Error('This track is larger than the 20 MB upload limit. Choose a shorter track.');}chunks.push(part.value);}}catch(readError){await reader.cancel().catch(()=>{});throw readError;}finally{clearTimeout(downloadTimer);}
   const blob=new Blob(chunks,{type:contentType||'application/octet-stream'});if(!blob.size)throw new Error('The selected audio file is empty.');
   const openverseType=String(item.filetype||'').toLowerCase(),openversePath=String(item.audioUrl||'').split('?')[0],openverseExt=(openversePath.match(/\.(mp3|ogg|wav|m4a)$/i)||[])[1];
   const extension=item.source==='Internet Archive'?item.file.name.split('.').pop():item.source==='Openverse'?({'mp3':'mp3','mpeg':'mp3','audio/mpeg':'mp3','ogg':'ogg','audio/ogg':'ogg','wav':'wav','audio/wav':'wav','m4a':'m4a','mp4':'m4a','audio/mp4':'m4a'}[openverseType]||String(openverseExt||'mp3').toLowerCase()):'mp3';
