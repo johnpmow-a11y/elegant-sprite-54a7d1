@@ -95,7 +95,7 @@ const SHIPPING_EDITOR_REGIONS={
 };
 function editManagerShipment(id,all){
  const s=all.find(x=>x.id===id);if(!s)return;
- const countries=[...new Set([...Object.keys(SHIPPING_EDITOR_REGIONS),s.current_country,s.destination_country].filter(Boolean))].sort();
+ const countries=[...new Set([...Object.keys(SHIPPING_EDITOR_REGIONS),s.current_country,s.destination_country,s.origin_country].filter(Boolean))].sort();
  const countryOptions=(selected)=>countries.map(v=>'<option value="'+esc(v)+'"'+(v===selected?' selected':'')+'>'+esc(v)+'</option>').join('');
  const overlay=document.createElement('div');overlay.className='shipping-manager-edit-overlay shipping-reference-editor';
  overlay.innerHTML='<section class="shipping-manager-edit" role="dialog" aria-modal="true" aria-label="Edit shipment"><header><div><small>MANAGER SHIPMENT EDITOR</small><h2>Edit shipment</h2><p><strong>Tracking number: '+esc(s.tracking_code)+'</strong> · '+esc(s.customer_name)+'</p></div><button type="button" class="shipping-manager-close" aria-label="Close">×</button></header><form id="shippingReferenceEditForm"><div class="shipping-manager-form-grid">'+
