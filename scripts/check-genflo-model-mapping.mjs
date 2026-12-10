@@ -14,7 +14,7 @@ assert.ok(api.includes('details.safe_outfit_change_only!==true'),'Clothes Remove
 assert.ok(api.includes('details.photo_paths')&&api.includes("signedMedia(path,'read',86400)"),'Uploaded source images must be turned into secure HTTPS URLs before sending to Genflo.');
 assert.ok(api.includes("task.output?.url")&&api.includes("genflo_generation_status==='success'"),'Task polling must store successful output URLs.');
 assert.ok(settings.includes("fetch('https://api.genflo.io/api/saas?task_id=0'")&&settings.includes('if(check.status===404)return {ok:true}'),'API key verification must use a non-billable task lookup, not create a charged generation.');
-assert.ok(!/GENFLO_API_KEY\\s*[:=]\\s*['\"][^'\"]+['\"]/.test(ui),'A Genflo API key value must never be embedded in browser HTML; mentioning the server environment variable name is safe.');
+assert.ok(!/GENFLO_API_KEY\s*[:=]\s*['\"][^'\"]+['\"]/.test(ui),'A Genflo API key value must never be embedded in browser HTML; mentioning the server environment variable name is safe.');
 assert.ok(api.includes("if(action==='genflo_create'||action==='genflo_status')")&&api.includes('row.customer_id!==customer.customer_id'),'Customers may start or refresh only their own paid Genflo orders.');
 assert.ok(ui.includes('Start Genflo Generation')&&ui.includes('Refresh Genflo Status'),'Customers must have an explicit Genflo start and status control in History.');
 console.log('Genflo key isolation, model mapping, image inputs, required fields, consent gates and task polling checks passed.');
