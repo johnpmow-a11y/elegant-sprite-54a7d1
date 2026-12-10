@@ -273,7 +273,8 @@ async function selectLibrarySound(item){
   const url=item.source==='Audius'?item.streamUrl:item.source==='Openverse'?item.audioUrl:'https://archive.org/download/'+encodeURIComponent(item.id)+'/'+item.file.name.split('/').map(encodeURIComponent).join('/');
   const response=await fetch(url);if(!response.ok||!response.body)throw new Error('This track could not be downloaded by the browser. Choose another track.');
   const blob=await response.blob();if(!blob.size)throw new Error('The selected audio file is empty.');if(blob.size>20*1024*1024)throw new Error('This track is larger than the 20 MB upload limit. Choose a shorter track.');
-  const extension=item.source==='Internet Archive'?item.file.name.split('.').pop():item.source==='Openverse'?String(item.filetype||'mp3').replace(/^mpeg$/,'mp3'):'mp3';
+  const openverseType=String(item.filetype||'').toLowerCase(),openversePath=String(item.audioUrl||'').split('?')[0],openverseExt=(openversePath.match(/\.(mp3|ogg|wav|m4a)$/i)||[])[1];
+  const extension=item.source==='Internet Archive'?item.file.name.split('.').pop():item.source==='Openverse'?({'mp3':'mp3','mpeg':'mp3','audio/mpeg':'mp3','ogg':'ogg','audio/ogg':'ogg','wav':'wav','audio/wav':'wav','m4a':'m4a','mp4':'m4a','audio/mp4':'m4a'}[openverseType]||String(openverseExt||'mp3').toLowerCase()):'mp3';
   const filename=(String(item.title||'licensed-audio').replace(/[^a-z0-9-_ ]/gi,'').trim().slice(0,70)||'licensed-audio')+'.'+extension;
   const type=blob.type&&blob.type.startsWith('audio/')?blob.type:(/\.ogg$/i.test(filename)?'audio/ogg':/\.wav$/i.test(filename)?'audio/wav':/\.m4a$/i.test(filename)?'audio/mp4':'audio/mpeg');
   const selected=new File([blob],filename,{type});
