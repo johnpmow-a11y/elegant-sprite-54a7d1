@@ -33,6 +33,14 @@ export async function handler(event){
    const rows=await db('aam_social_admin_profile?id=eq.true',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({display_name:name,follower_count:count,updated_at:new Date().toISOString()})});
    return json(200,{saved:true,profile:rows[0]});
   }
+  if(b.action==='delete_upload'){
+   const path=String(b.path||''),allowed=['admin/','admin-audio/','thumbnails/admin/'];
+   if(path.length>500||path.includes('..')||!allowed.some(prefix=>path.startsWith(prefix)))return json(400,{error:'Invalid administrator upload path.'});
+   const u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;
+   const r=await fetch(`${u}/storage/v1/object/aam-social-media/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE',headers:h(k)});
+   if(!r.ok){const d=await r.json().catch(()=>({}));return json(502,{error:d.message||'Could not clean up unused administrator upload.'});}
+   return json(200,{ok:true});
+  }
   if(b.action==='sign_upload'){
    const mime=String(b.mime_type||''),ext=mimeExt[mime];if(!ext)return json(400,{error:'Choose a supported image or video.'});
    const path=`admin/${randomUUID()}.${ext}`,u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;
