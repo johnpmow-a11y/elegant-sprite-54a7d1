@@ -28,6 +28,9 @@ body[data-carrier="fedex"] .nslTrackSummary{background:linear-gradient(135deg,#f
 body[data-carrier="fedex"] .nslRouteCard{border-radius:18px!important;border:1px solid #ded0ef!important}
 body[data-carrier="fedex"] .nslVehicleGreenLine{background:#ff6200!important}
 body[data-carrier="fedex"] .nslTrackFooter{background:#4d148c!important;color:#fff!important;border-top:5px solid #ff6200!important}
+body[data-carrier="dhl"] .leaflet-overlay-pane path{stroke:#d40511!important}
+body[data-carrier="fedex"] .leaflet-overlay-pane path{stroke:#ff6200!important}
+body[data-carrier="dhl"] .nslMapVehicleIcon,body[data-carrier="fedex"] .nslMapVehicleIcon{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 </style></head>
 <body><main id="trackingRoot" class="nslTrackingScreen"><section id="trackResult" class="nslTrackShell"><div class="nslTrackCard nslTrackLoading"><div class="nslTrackSummary"><div class="nslLoadingRing"></div><h2>Preparing shipment tracking</h2><p>Loading the latest shipment status and route information…</p><div class="nslLoadingBar"><span></span></div><small>Please wait while the route information is prepared.</small></div></div></section></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
