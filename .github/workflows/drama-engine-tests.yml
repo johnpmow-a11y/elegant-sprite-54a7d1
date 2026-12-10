@@ -45,6 +45,7 @@ jobs:
           node --check netlify/functions/social-promotion-admin.mjs
           node --check netlify/functions/social-chat.mjs
           node --check netlify/functions/movie-studio-stane-chat.mjs
+          node scripts/check-social-contracts.mjs
       - name: Install lightweight worker test dependency
         run: python -m pip install requests
       - name: Validate self-hosted GPU installer shell syntax
