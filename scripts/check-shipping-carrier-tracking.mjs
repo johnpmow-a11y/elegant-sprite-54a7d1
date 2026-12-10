@@ -19,6 +19,8 @@ assert.ok(backend.includes('vehicle_type:vehicleType')&&backend.includes('destin
 assert.ok(backend.includes('history.push')&&backend.includes('current_state:currentState'),'Manager editor must append a dated tracking-history event with current region.');
 assert.ok(portal.includes('shippingVehicleBack')&&portal.includes('shippingVehicleForward')&&portal.includes('shippingVehicleProgress'),'Manager editor must provide vehicle movement controls and a position slider.');
 assert.ok(portal.includes('SHIPPING_EDITOR_REGIONS')&&portal.includes('shippingCurrentState')&&portal.includes('shippingDestinationState'),'Manager editor must provide country-dependent state/province selectors.');
+assert.ok(portal.includes('countries-browser@3.0.1')&&portal.includes('getCountries()')&&portal.includes('getStatesOfCountry'),'Manager editor must load the complete global country and region catalogue.');
+assert.ok(portal.includes('ODbL-1.0'),'Global location dataset attribution must be visible in the editor.');
 assert.ok(!portal.includes('data-edit=')&&!portal.includes('data-manage='),'Customer view must not expose editing or manager-only tracking controls.');
 assert.ok(backend.includes("if(action==='update')return json(403"),'Customer sessions must not be allowed to edit shipments.');
 assert.ok(tracking.includes('Tracking Number'),'Public tracking page must call it Tracking Number.');
@@ -26,7 +28,7 @@ assert.ok(backend.includes('function newTracking(carrier)'),'Tracking number mus
 assert.ok(backend.includes('tracking_code,public_token'),'Shipment creation must persist its generated tracking number.');
 assert.ok(backend.includes('tracking_code,public_token'),'The generated tracking number must remain associated with the private tracking link.');
 const managerUpdate=backend.slice(backend.indexOf("const id=clean(b.id,64)"),backend.indexOf("const session=await sessionFor"));
-assert.ok(managerUpdate.includes('body:JSON.stringify({status,current_location'),'Manager updates must only update tracking events and shipment progress.');
+assert.ok(managerUpdate.includes('body:JSON.stringify(patch)')&&managerUpdate.includes('history,updated_at'),'Manager detail edits must persist the complete allowlisted editor fields and tracking history.');
 assert.ok(!managerUpdate.includes('tracking_code:'),'Manager updates must never accept a replacement tracking number.');
 const customerUpdate=backend.slice(backend.indexOf("if(action==='update')"),backend.indexOf("return json(400,{error:'Unknown shipping action.'})"));
 assert.ok(!customerUpdate.includes('tracking_code:'),'Customer edits must never replace the generated tracking number.');
@@ -35,6 +37,7 @@ assert.ok(!customerUpdate.includes('tracking_code:'),'Customer edits must never 
 for (const carrier of ['nsl','dhl','fedex']) assert.ok(email.includes(`${carrier}:{name:`),'Email sender must have a separate ${carrier} brand profile.');
 assert.ok(email.includes('text-align:center') && email.includes('<table role="presentation"'),'Shipment emails must use a structured HTML email design.');
 assert.ok(email.includes('cid:national-way-email-logo')&&email.includes('cid:shipping-route-banner')&&email.includes('attachments'),'National Way email must embed its logo and shipment artwork inline.');
+assert.ok(email.includes("'nw-email-logo.jpg'")&&email.includes("'nw-cargo-aircraft.jpg'"),'National Way email must use the original logo and aircraft photo supplied in the ZIP.');
 assert.ok(email.includes('cid:shipment-parcel-photo')&&email.includes('DHL')&&email.includes('Fed'),'Email template must support parcel imagery and separate carrier identities.');
 assert.ok(email.includes('Tracking Number'),'Emails must label the immutable value Tracking Number.');
 
