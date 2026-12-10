@@ -67,6 +67,7 @@ function shipmentPayload(b, customerId, carrier) {
   const customer_email=clean(b.customer_email,254).toLowerCase();
   const customer_phone=clean(b.customer_phone,40);
   const description=clean(b.description,180) || 'Parcel / luggage';
+  const external_tracking_number=clean(b.external_tracking_number,100).replace(/[^A-Za-z0-9 -]/g,'');
   const origin_country=clean(b.origin_country,100), origin_state=clean(b.origin_state,100);
   const destination_country=clean(b.destination_country,100), destination=clean(b.destination,220);
   const expected_date=clean(b.expected_date,10), expected_time=clean(b.expected_time,5), customer_language=clean(b.customer_language,12)||'en', photo_data=clean(b.photo_data,500000);
@@ -79,7 +80,7 @@ function shipmentPayload(b, customerId, carrier) {
   if (!['en','fr','es','ar','zh','hi'].includes(customer_language)) throw Object.assign(new Error('Choose a supported customer language.'),{status:400});
   return {
     customer_id: customerId, carrier, sender_name, customer_name, customer_email, customer_phone,
-    description, origin_country, origin_state, destination_country, destination,
+    description, external_tracking_number, origin_country, origin_state, destination_country, destination,
     amount: Math.max(0, Number(b.amount)||0), currency: clean(b.currency,3).toUpperCase() || 'USD',
     expected_date: expected_date || null, expected_time: expected_time || null, customer_language, photo_data
   };
@@ -271,7 +272,7 @@ export async function handler(event) {
         sender_name:payload.sender_name,customer_name:payload.customer_name,customer_email:payload.customer_email,customer_phone:payload.customer_phone,
         description:payload.description,origin_country:payload.origin_country,origin_state:payload.origin_state,
         destination_country:payload.destination_country,destination:payload.destination,amount:payload.amount,currency:payload.currency,
-        expected_date:payload.expected_date,expected_time:payload.expected_time
+        expected_date:payload.expected_date,expected_time:payload.expected_time,external_tracking_number:payload.external_tracking_number
       })});
       return json(200,{ok:true,shipment:rows[0]});
     }
