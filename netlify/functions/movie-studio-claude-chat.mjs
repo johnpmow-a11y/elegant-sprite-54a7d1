@@ -29,7 +29,7 @@ export async function handler(event){
   if(safe[safe.length-1].role!=='user')return json(400,{error:'The latest message must be from you.'});
   const apiKey=await configuredClaudeKey();
   if(!apiKey)return json(503,{error:'Claude is not configured yet. Add an Anthropic API key under Admin → AI Studio Provider Keys. The chat is built, but it cannot answer until a key is configured.'});
-  const model=String(process.env.MOVIE_STUDIO_CLAUDE_MODEL||'claude-sonnet-5').trim();
+  const model=String(process.env.MOVIE_STUDIO_CLAUDE_MODEL||'claude-sonnet-5-5').trim();
   let apiMessages=safe.map(m=>({role:m.role,content:m.content})),answer='',toolCalls=[];
   for(let turn=0;turn<5;turn++){
    const response=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':apiKey,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model,max_tokens:1800,system:SYSTEM,messages:apiMessages,tools:toolDefs}),signal:AbortSignal.timeout(45000)});
