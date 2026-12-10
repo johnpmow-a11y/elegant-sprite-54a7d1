@@ -150,7 +150,7 @@ export async function handler(event) {
         return json(200, { ok: true, path, token: data.token });
       }
       const path = String(body.path || '');
-      if (!path.startsWith(prefix) || !/^[0-9a-f-]{36}\\.(?:mp3|m4a|aac|wav|ogg|webm)$/i.test(path.slice(prefix.length))) {
+      if (!path.startsWith(prefix) || !/^[0-9a-f-]{36}\.(?:mp3|m4a|aac|wav|ogg|webm)$/i.test(path.slice(prefix.length))) {
         return json(400, { error: 'Invalid Studio music cleanup path.' });
       }
       const response = await fetch(`${url}/storage/v1/object/aam-social-media/${path.split('/').map(encodeURIComponent).join('/')}`, {
