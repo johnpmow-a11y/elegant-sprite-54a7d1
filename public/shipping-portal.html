@@ -93,10 +93,31 @@ const SHIPPING_EDITOR_REGIONS={
   "Kenya":["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"],
   "Ireland":["Carlow","Cavan","Clare","Cork","Donegal","Dublin","Galway","Kerry","Kildare","Kilkenny","Laois","Leitrim","Limerick","Longford","Louth","Mayo","Meath","Monaghan","Offaly","Roscommon","Sligo","Tipperary","Waterford","Westmeath","Wexford","Wicklow"]
 };
-function editManagerShipment(id,all){
+let shippingWorldModule=null,shippingWorldCountries=null;
+async function loadShippingWorldCatalog(){
+ if(shippingWorldCountries)return shippingWorldCountries;
+ try{
+  if(!shippingWorldModule)shippingWorldModule=await import('https://cdn.jsdelivr.net/npm/@countrystatecity/countries-browser@3.0.1/+esm');
+  const rows=await shippingWorldModule.getCountries();
+  if(!Array.isArray(rows)||!rows.length)throw new Error('World country list unavailable');
+  shippingWorldCountries=rows.map(x=>({name:x.name,code:x.iso2})).filter(x=>x.name&&x.code);
+  return shippingWorldCountries;
+ }catch(error){console.warn('World location catalogue unavailable; using the built-in region list.',error);return [];}
+}
+async function editManagerShipment(id,all){
  const s=all.find(x=>x.id===id);if(!s)return;
- const countries=[...new Set([...Object.keys(SHIPPING_EDITOR_REGIONS),s.current_country,s.destination_country,s.origin_country].filter(Boolean))].sort();
- const countryOptions=(selected)=>countries.map(v=>'<option value="'+esc(v)+'"'+(v===selected?' selected':'')+'>'+esc(v)+'</option>').join('');
+ const worldCountries=await loadShippingWorldCatalog();
+ const countryByName=new Map(worldCountries.map(x=>[x.name.toLowerCase(),x]));
+ const countryOptions=(selected)=>{const names=[...new Set([...worldCountries.map(x=>x.name),...Object.keys(SHIPPING_EDITOR_REGIONS),s.current_country,s.destination_country,s.origin_country].filter(Boolean))].sort((a,b)=>a.localeCompare(b));return names.map(v=>'<option value="'+esc(v)+'"'+(v===selected?' selected':'')+'>'+esc(v)+'</option>').join('');};
+ async function statesForCountry(countryName,selected){
+  const legacy=SHIPPING_EDITOR_REGIONS[countryName]||[];
+  const country=countryByName.get(String(countryName||'').toLowerCase());
+  if(country&&shippingWorldModule?.getStatesOfCountry){
+   try{const rows=await shippingWorldModule.getStatesOfCountry(country.code);if(Array.isArray(rows)&&rows.length)return [...new Set([...rows.map(x=>x.name),selected].filter(Boolean))].sort((a,b)=>a.localeCompare(b));}catch(error){console.warn('Could not load regions for '+countryName,error);}
+  }
+  return [...new Set([...legacy,selected].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ }
+
  const overlay=document.createElement('div');overlay.className='shipping-manager-edit-overlay shipping-reference-editor';
  overlay.innerHTML='<section class="shipping-manager-edit" role="dialog" aria-modal="true" aria-label="Edit shipment"><header><div><small>MANAGER SHIPMENT EDITOR</small><h2>Edit shipment</h2><p><strong>Tracking number: '+esc(s.tracking_code)+'</strong> · '+esc(s.customer_name)+'</p></div><button type="button" class="shipping-manager-close" aria-label="Close">×</button></header><form id="shippingReferenceEditForm"><div class="shipping-manager-form-grid">'+
  '<label class="wide">Current location<input name="current_location" maxlength="180" required value="'+esc(s.current_location||'')+'" placeholder="Enter the customer’s current location"></label>'+
@@ -114,8 +135,8 @@ function editManagerShipment(id,all){
  const form=overlay.querySelector('#shippingReferenceEditForm'),close=()=>{overlay.remove();document.getElementById('shipping-reference-editor-css')?.remove()};
  overlay.querySelector('.shipping-manager-close').onclick=close;overlay.querySelector('.shipping-manager-cancel').onclick=close;overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
  const fillStates=(countryId,stateId,selected)=>{const country=overlay.querySelector('[name="'+countryId+'"]'),state=overlay.querySelector('#'+stateId);const list=SHIPPING_EDITOR_REGIONS[country.value]||[];const options=[...new Set([...list,selected].filter(Boolean))];state.innerHTML=options.length?options.map(v=>'<option value="'+esc(v)+'"'+(v===selected?' selected':'')+'>'+esc(v)+'</option>').join(''):'<option value="">Region not listed</option>';};
- fillStates('current_country','shippingCurrentState',s.current_state||s.origin_state||'');
- fillStates('destination_country','shippingDestinationState',s.destination_state||'');
+ const fillStates=async(countryField,stateId,selected)=>{const countryName=form.elements[countryField].value,state=overlay.querySelector('#'+stateId),values=await statesForCountry(countryName,selected);state.innerHTML=values.length?values.map(v=>'<option value="'+esc(v)+'"'+(v===selected?' selected':'')+'>'+esc(v)+'</option>').join(''):'<option value="">No regions listed — enter country only</option>';};
+ await Promise.all([fillStates('current_country','shippingCurrentState',s.current_state||s.origin_state||''),fillStates('destination_country','shippingDestinationState',s.destination_state||'')]);
  form.elements.current_country.onchange=()=>fillStates('current_country','shippingCurrentState','');
  form.elements.destination_country.onchange=()=>fillStates('destination_country','shippingDestinationState','');
  const vehicle=form.elements.vehicle_type,slider=form.elements.vehicle_progress,icon=overlay.querySelector('#shippingVehicleIcon'),position=overlay.querySelector('#shippingVehiclePosition');
