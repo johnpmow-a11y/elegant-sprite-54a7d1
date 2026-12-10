@@ -51,6 +51,9 @@ jobs:
           node scripts/check-genflo-model-mapping.mjs
           node scripts/check-webrtc-stack.mjs
           node scripts/check-chat-voice-note-contracts.mjs
+          node scripts/check-dansms-contracts.mjs
+          node scripts/check-nexotp-uncertain-outcome.mjs
+          node scripts/check-shadowotp-safe-reconciliation.mjs
           node --check netlify/functions/media-edit-orders.mjs
           node --check netlify/functions/genflo-settings.mjs
           node --check netlify/functions/admin-shadowotp-sms-orders.mjs
