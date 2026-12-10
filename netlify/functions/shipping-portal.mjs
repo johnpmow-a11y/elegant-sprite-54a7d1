@@ -211,8 +211,8 @@ export async function handler(event) {
         const vehicleType=clean(b.vehicle_type,16).toLowerCase();
         if(!location||!['Shipment Registered','At Warehouse','In Transit','Out for Delivery','Delivered','On Hold'].includes(status))return json(400,{error:'Enter a current location and a valid shipment status.'});
         if(!['car','airplane','ship'].includes(vehicleType))return json(400,{error:'Choose car, airplane or ship as the transport type.'});
-        if(expectedDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(expectedDate))return json(400,{error:'Expected delivery date is invalid.'});
-        if(expectedTime&&!/^\\d{2}:\\d{2}$/.test(expectedTime))return json(400,{error:'Expected delivery time is invalid.'});
+        if(expectedDate&&!/^\d{4}-\d{2}-\d{2}$/.test(expectedDate))return json(400,{error:'Expected delivery date is invalid.'});
+        if(expectedTime&&!/^\d{2}:\d{2}$/.test(expectedTime))return json(400,{error:'Expected delivery time is invalid.'});
         let vehicleProgress=Math.max(6,Math.min(92,Number(b.vehicle_progress)||8));
         let progress=vehicleProgress;
         if(status==='Delivered'){progress=100;vehicleProgress=100;}
