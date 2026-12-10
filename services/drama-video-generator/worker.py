@@ -697,22 +697,67 @@ def _auto_select_audio_layers(job: dict, asset_root: Path) -> list[dict]:
     return selected[:3]
 
 
+def _resolve_audio_asset(asset: str, asset_root: Path) -> Path:
+    """Resolve a local sound file or fetch a project-owned track from private Supabase storage."""
+    if asset.startswith("supabase://"):
+        storage_path = asset[len("supabase://"):]
+        if not re.fullmatch(
+            r"admin/drama-audio/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(?:mp3|m4a|aac|wav|ogg|webm)",
+            storage_path,
+            flags=re.IGNORECASE,
+        ):
+            raise RuntimeError("Studio audio storage reference is invalid.")
+        project_id, filename = storage_path.split("/")[-2:]
+        destination = asset_root / "_supabase" / project_id / filename
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.is_file() and destination.stat().st_size > 0:
+            return destination
+        url = f"{SUPABASE_URL}/storage/v1/object/authenticated/{BUCKET}/{quote(storage_path, safe='/')}"
+        response = SESSION.get(url, stream=True, timeout=(15, 45))
+        response.raise_for_status()
+        temporary = destination.with_suffix(destination.suffix + ".part")
+        total = 0
+        try:
+            with temporary.open("wb") as output:
+                for chunk in response.iter_content(chunk_size=256 * 1024):
+                    if not chunk:
+                        continue
+                    total += len(chunk)
+                    if total > 20 * 1024 * 1024:
+                        raise RuntimeError("A saved Studio music track exceeds the 20 MiB worker limit.")
+                    output.write(chunk)
+            if total <= 0:
+                raise RuntimeError("A saved Studio music track downloaded empty.")
+            temporary.replace(destination)
+        except Exception:
+            temporary.unlink(missing_ok=True)
+            raise
+        finally:
+            response.close()
+        return destination
+
+    candidate = (asset_root / asset).resolve()
+    try:
+        candidate.relative_to(asset_root)
+    except ValueError as exc:
+        raise RuntimeError("Audio layer escapes the configured asset directory.") from exc
+    return candidate
+
+
 def build_audio_layers_manifest(job: dict, work_dir: Path) -> Path | None:
-    """Resolve explicit layers or scene-aware catalog matches from trusted local assets."""
+    """Resolve explicit local or saved project tracks, then write the FFmpeg mix manifest."""
     layers = job.get("audio_layers")
     asset_root_value = os.environ.get("DRAMA_AUDIO_ASSET_ROOT", "").strip()
+    asset_root = Path(asset_root_value).expanduser().resolve() if asset_root_value else (OUT / "audio-assets").resolve()
+    asset_root.mkdir(parents=True, exist_ok=True)
     if layers is None:
-        if not asset_root_value or job.get("audio_design_auto") is False:
+        if job.get("audio_design_auto") is False:
             return None
-        asset_root = Path(asset_root_value).expanduser().resolve()
         layers = _auto_select_audio_layers(job, asset_root)
     if not isinstance(layers, list):
         raise RuntimeError("Queued audio_layers must be an array.")
     if not layers:
         return None
-    if not asset_root_value:
-        raise RuntimeError("Audio layers were queued but DRAMA_AUDIO_ASSET_ROOT is not configured.")
-    asset_root = Path(asset_root_value).expanduser().resolve()
     expected_value = job.get("expected_duration_seconds")
     expected_duration = None
     if expected_value is not None:
@@ -734,11 +779,7 @@ def build_audio_layers_manifest(job: dict, work_dir: Path) -> Path | None:
         relative = str(layer.get("asset") or "").strip()
         if not relative:
             raise RuntimeError(f"Audio layer {index} is missing its asset path.")
-        candidate = (asset_root / relative).resolve()
-        try:
-            candidate.relative_to(asset_root)
-        except ValueError as exc:
-            raise RuntimeError(f"Audio layer {index} escapes the configured asset directory.") from exc
+        candidate = _resolve_audio_asset(relative, asset_root)
         if not candidate.is_file():
             raise RuntimeError(f"Audio layer {index} asset is missing: {relative}")
         raw_start = layer.get("start_seconds", 0)
