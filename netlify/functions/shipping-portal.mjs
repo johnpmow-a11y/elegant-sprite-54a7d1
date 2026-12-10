@@ -161,7 +161,7 @@ export async function handler(event) {
       if(token) await db(`shipping_sessions?token_hash=eq.${sha(token)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});
       return json(200,{ok:true});
     }
-    if(['manager_list','manager_update','manager_create','manager_email_inbox','manager_email_messages','manager_email_reply'].includes(action)){
+    if(['manager_list','manager_update','manager_create','manager_shipment_update','manager_email_inbox','manager_email_messages','manager_email_reply'].includes(action)){
       const adminToken=String(b.admin_token||'');
       const adminRows=await db(`admin_sessions?select=token&token=eq.${encodeURIComponent(adminToken)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&limit=1`);
       if(!adminRows.length)return json(401,{error:'Manager session expired. Sign in to All Ads Manager again.'});
@@ -200,6 +200,19 @@ export async function handler(event) {
       if(action==='manager_list'){
         const rows=await db(`shipping_shipments?select=*&carrier=eq.${carrier}&order=created_at.desc`);
         return json(200,{shipments:rows});
+      }
+      if(action==='manager_shipment_update'){
+        const id=clean(b.id,64);
+        const current=(await db(`shipping_shipments?select=id,customer_id,tracking_code,public_token&carrier=eq.${carrier}&id=eq.${encodeURIComponent(id)}&limit=1`))[0];
+        if(!current)return json(404,{error:'Shipment not found for this delivery service.'});
+        const payload=shipmentPayload(b,current.customer_id,carrier);
+        const rows=await db(`shipping_shipments?id=eq.${encodeURIComponent(id)}&carrier=eq.${carrier}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({
+          sender_name:payload.sender_name,customer_name:payload.customer_name,customer_email:payload.customer_email,customer_phone:payload.customer_phone,
+          description:payload.description,origin_country:payload.origin_country,origin_state:payload.origin_state,
+          destination_country:payload.destination_country,destination:payload.destination,amount:payload.amount,currency:payload.currency,
+          expected_date:payload.expected_date,expected_time:payload.expected_time,customer_language:payload.customer_language,photo_data:payload.photo_data
+        })});
+        return json(200,{ok:true,shipment:rows[0],tracking_number:current.tracking_code,public_token:current.public_token});
       }
       if(action==='manager_create'){
         const recipientEmail=clean(b.customer_email,254).toLowerCase();
@@ -280,7 +293,7 @@ export async function handler(event) {
         sender_name:payload.sender_name,customer_name:payload.customer_name,customer_email:payload.customer_email,customer_phone:payload.customer_phone,
         description:payload.description,origin_country:payload.origin_country,origin_state:payload.origin_state,
         destination_country:payload.destination_country,destination:payload.destination,amount:payload.amount,currency:payload.currency,
-        expected_date:payload.expected_date,expected_time:payload.expected_time
+        expected_date:payload.expected_date,expected_time:payload.expected_time,customer_language:payload.customer_language,photo_data:payload.photo_data
       })});
       return json(200,{ok:true,shipment:rows[0]});
     }
