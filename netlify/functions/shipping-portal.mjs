@@ -101,8 +101,16 @@ async function createShipment(payload, carrier, siteOrigin='') {
   return {shipment,tracking_url:`${String(siteOrigin||'').replace(/\/$/,'')}/shipment-track.html?carrier=${encodeURIComponent(carrier)}&track=${public_token}`};
 }
 function safeOrigin(value, fallback) {
-  try { const u=new URL(String(value||fallback||'')); if(!['https:','http:'].includes(u.protocol)) return fallback; return u.origin; }
-  catch { return fallback; }
+  const configured=[process.env.URL,process.env.DEPLOY_PRIME_URL,process.env.SITE_URL,...String(process.env.SHIPPING_ALLOWED_ORIGINS||'').split(',')]
+    .map(v=>String(v||'').trim()).filter(Boolean).map(v=>{try{return new URL(v).origin;}catch{return '';} }).filter(Boolean);
+  const safeFallback=configured[0]||'';
+  try {
+    const candidate=new URL(String(value||fallback||safeFallback||''));
+    if(!['https:','http:'].includes(candidate.protocol) || candidate.username || candidate.password) return safeFallback;
+    if(configured.length && !configured.includes(candidate.origin)) return safeFallback;
+    if(!configured.length && candidate.protocol!=='https:') return '';
+    return candidate.origin;
+  } catch { return safeFallback; }
 }
 export async function handler(event) {
   try {
@@ -240,7 +248,7 @@ export async function handler(event) {
       const payment=rows[0];
       if(payment.status==='paid' && payment.shipment_id){
         const existing=await db(`shipping_shipments?select=*&id=eq.${encodeURIComponent(payment.shipment_id)}&limit=1`);
-        if(existing.length)return json(200,{ok:true,already_created:true,shipment:existing[0],tracking_url:`${payment.site_origin}/shipment-track.html?track=${existing[0].public_token}`});
+        if(existing.length)return json(200,{ok:true,already_created:true,shipment:existing[0],tracking_url:`${payment.site_origin}/shipment-track.html?carrier=${encodeURIComponent(payment.carrier)}&track=${existing[0].public_token}`});
       }
       const secret=process.env.PAYSTACK_SECRET_KEY;
       if(!secret || !secret.startsWith('sk_live_'))return json(503,{error:'Live Paystack verification is not configured.'});
@@ -250,7 +258,7 @@ export async function handler(event) {
       if(Number(tx.amount)!==500000 || String(tx.currency||'').toUpperCase()!=='NGN' || String(tx.reference||'')!==reference || String(tx.metadata?.shipping_payment_reference||'')!==reference || String(tx.metadata?.product||'')!=='All Ads Manager shipping creation' || String(tx.metadata?.customer_id||'')!==String(session.customer_id) || String(tx.metadata?.carrier||'')!==String(payment.carrier))return json(400,{error:'Payment details did not match the required ₦5,000 shipment fee. Contact support with your payment reference.'});
       const existingByPayment=await db(`shipping_shipments?select=*&payment_reference=eq.${encodeURIComponent(reference)}&limit=1`);
       let created;
-      if(existingByPayment.length){const shipment=existingByPayment[0];created={shipment,tracking_url:`${payment.site_origin}/shipment-track.html?track=${shipment.public_token}`};}
+      if(existingByPayment.length){const shipment=existingByPayment[0];created={shipment,tracking_url:`${payment.site_origin}/shipment-track.html?carrier=${encodeURIComponent(payment.carrier)}&track=${shipment.public_token}`};}
       else {const payload={...payment.shipment_payload,customer_id:session.customer_id,payment_reference:reference};created=await createShipment(payload,payment.carrier,payment.site_origin);}
       await db(`shipping_payments?reference=eq.${encodeURIComponent(reference)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'paid',shipment_id:created.shipment.id,paystack_transaction_id:String(tx.id),paid_at:tx.paid_at||tx.paidAt||new Date().toISOString()})});
       return json(200,{ok:true,...created,message:'Payment successful. Your shipment and tracking code have been created.'});
