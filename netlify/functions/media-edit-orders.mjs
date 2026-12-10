@@ -1,6 +1,6 @@
 import {sendPush} from './_push.mjs';
 import nodemailer from 'nodemailer';
-import {randomUUID} from 'node:crypto';
+import {createDecipheriv,randomUUID} from 'node:crypto';
 const json=(statusCode,body)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(body)});
 const EDIT_SERVICES=['Clothes Changer','Clothes Remover','Clothes Remover +18','Face Swap','Swap Face','Text to Image','Image to Video','Kissing Image','Adjust Clothes','Picture to Video Editing'];
 const VIDEO_SERVICES=new Set(['Image to Video','Picture to Video Editing']);
@@ -14,10 +14,24 @@ async function paidOrder(reference){if(!/^adssvc[0-9a-z-]+$/i.test(reference))re
 async function notify(customerId,completed){try{await sendPush({role:'customer',customerId,title:completed?'Your editing order is complete':'Your editing order is being processed',body:completed?'Your finished result is ready. Open All Ads Manager History to view it.':'Your editing order is now being processed.',url:'/'});}catch(e){console.warn('Editing-order status push failed:',e.message);}try{const rows=await db(`customer_contact_emails?select=email&customer_id=eq.${encodeURIComponent(customerId)}&limit=1`),to=rows[0]?.email,user=process.env.GMAIL_USER,password=process.env.GMAIL_APP_PASSWORD;if(to&&user&&password){const transporter=nodemailer.createTransport({service:'gmail',auth:{user,pass:String(password).replace(/\s+/g,'')},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:12000});await transporter.sendMail({from:{name:'All Ads Manager',address:user},to,subject:completed?'ALL ADS MANAGER — Your Edited Result is Ready':'ALL ADS MANAGER — Editing Order Update',text:`Hello,\n\n${completed?'Your edited result is ready.':'Your editing order is now being processed.'}\n\nPlease open All Ads Manager History to view the latest status and result.\n\nALL ADS MANAGER`});}}catch(e){console.warn('Editing-order status email failed:',e.message);}}
 
 async function genfloKey(){
- let saved=null;
- try{const rows=await db('aam_provider_api_keys?select=api_key&provider=eq.genflo&limit=1');saved=rows[0]?.api_key||null;}catch{}
- const key=String(saved||process.env.GENFLO_API_KEY||'').trim();
- if(!key)throw new Error('The private media connection is not configured. Add its key in All Ads Manager settings.');
+ let encryptedRows=[];
+ try{encryptedRows=await db('aam_ai_studio_provider_secrets?select=ciphertext,iv,auth_tag&provider=eq.genflo&limit=1');}
+ catch(error){if(!/relation .* does not exist|could not find the table|404/i.test(String(error.message||'')))throw error;}
+ if(encryptedRows[0]){
+  const secret=String(process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY||'');
+  if(!/^[a-f0-9]{64}$/i.test(secret))throw new Error('The saved Genflo key is encrypted, but the Studio secrets encryption key is not configured correctly.');
+  try{
+   const row=encryptedRows[0],decipher=createDecipheriv('aes-256-gcm',Buffer.from(secret,'hex'),Buffer.from(row.iv,'base64'));
+   decipher.setAuthTag(Buffer.from(row.auth_tag,'base64'));
+   const decrypted=Buffer.concat([decipher.update(Buffer.from(row.ciphertext,'base64')),decipher.final()]).toString('utf8').trim();
+   if(decrypted.length<8||decrypted.length>4096)throw new Error('Invalid decrypted key length.');
+   return decrypted;
+  }catch(error){throw new Error('The saved Genflo key could not be decrypted. Check the Studio secrets encryption configuration; no generation request was sent.');}
+ }
+ let legacy=null;
+ try{const rows=await db('aam_provider_api_keys?select=api_key&provider=eq.genflo&limit=1');legacy=rows[0]?.api_key||null;}catch{}
+ const key=String(legacy||process.env.GENFLO_API_KEY||'').trim();
+ if(!key)throw new Error('The private Genflo connection is not configured. Add its key in AI Studio Provider Keys.');
  return key;
 }
 function genfloPlan(row,details,imageUrls){
