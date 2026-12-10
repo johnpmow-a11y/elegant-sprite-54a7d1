@@ -113,7 +113,7 @@ export async function handler(event) {
       // Public tracking must use the unguessable 192-bit per-shipment token.
       // Tracking codes are display identifiers only and are not lookup credentials.
       if (!/^[a-f0-9]{48}$/i.test(token)) return json(400,{error:'A valid private shipment tracking link is required.'});
-      const rows=await db(`shipping_shipments?select=carrier,tracking_code,sender_name,customer_name,description,origin_country,origin_state,destination_country,destination,current_country,current_state,current_location,status,reason,expected_date,expected_time,progress,vehicle_progress,history,photo_data,customer_language,created_at,updated_at&public_token=eq.${encodeURIComponent(token)}&limit=1`);
+      const rows=await db(`shipping_shipments?select=carrier,tracking_code,sender_name,customer_name,description,origin_country,origin_state,destination_country,destination,current_country,current_state,current_location,status,reason,external_tracking_number,expected_date,expected_time,progress,vehicle_progress,history,photo_data,customer_language,created_at,updated_at&public_token=eq.${encodeURIComponent(token)}&limit=1`);
       if(!rows.length)return json(404,{error:'Tracking code not found.'});
       return json(200,{shipment:rows[0]});
     }
@@ -200,14 +200,14 @@ export async function handler(event) {
         const created=await createShipment(payload,carrier,safeOrigin(event.headers?.origin||'',process.env.URL||''));
         return json(200,{ok:true,...created,free_admin_creation:true});
       }
-      const id=clean(b.id,64), status=clean(b.status,40), location=clean(b.current_location,180), country=clean(b.current_country,100), state=clean(b.current_state,100), reason=clean(b.reason,500);
+      const id=clean(b.id,64), status=clean(b.status,40), location=clean(b.current_location,180), country=clean(b.current_country,100), state=clean(b.current_state,100), reason=clean(b.reason,500), external_tracking_number=clean(b.external_tracking_number,100).replace(/[^A-Za-z0-9 -]/g,'');
       const progress=Math.max(0,Math.min(100,Number(b.progress)||0)), vehicle=Math.max(0,Math.min(100,Number(b.vehicle_progress)||0));
       if(!statuses.includes(status) || !id || !location)return json(400,{error:'Enter a valid status and current location.'});
       const found=await db(`shipping_shipments?select=id,history&carrier=eq.${carrier}&id=eq.${encodeURIComponent(id)}&limit=1`);
       if(!found.length)return json(404,{error:'Shipment not found.'});
       const history=Array.isArray(found[0].history)?found[0].history:[];
       history.push({status,location,reason,at:new Date().toISOString()});
-      const rows=await db(`shipping_shipments?id=eq.${encodeURIComponent(id)}&carrier=eq.${carrier}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({status,current_location:location,current_country:country,current_state:state,reason,progress,vehicle_progress:vehicle,history,updated_at:new Date().toISOString()})});
+      const rows=await db(`shipping_shipments?id=eq.${encodeURIComponent(id)}&carrier=eq.${carrier}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({status,current_location:location,current_country:country,current_state:state,reason,external_tracking_number,progress,vehicle_progress:vehicle,history,updated_at:new Date().toISOString()})});
       return json(200,{ok:true,shipment:rows[0]});
     }
     const session=await sessionFor(String(b.token||''));
