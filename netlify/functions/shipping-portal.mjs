@@ -203,15 +203,31 @@ export async function handler(event) {
       }
       if(action==='manager_shipment_update'){
         const id=clean(b.id,64);
-        const current=(await db(`shipping_shipments?select=id,customer_id,tracking_code,public_token&carrier=eq.${carrier}&id=eq.${encodeURIComponent(id)}&limit=1`))[0];
+        const current=(await db(`shipping_shipments?select=id,history,tracking_code,public_token&carrier=eq.${carrier}&id=eq.${encodeURIComponent(id)}&limit=1`))[0];
         if(!current)return json(404,{error:'Shipment not found for this delivery service.'});
-        const payload=shipmentPayload(b,current.customer_id,carrier);
-        const rows=await db(`shipping_shipments?id=eq.${encodeURIComponent(id)}&carrier=eq.${carrier}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({
-          sender_name:payload.sender_name,customer_name:payload.customer_name,customer_email:payload.customer_email,customer_phone:payload.customer_phone,
-          description:payload.description,origin_country:payload.origin_country,origin_state:payload.origin_state,
-          destination_country:payload.destination_country,destination:payload.destination,amount:payload.amount,currency:payload.currency,
-          expected_date:payload.expected_date,expected_time:payload.expected_time,customer_language:payload.customer_language,photo_data:payload.photo_data
-        })});
+        const location=clean(b.current_location,180),currentCountry=clean(b.current_country,100),currentState=clean(b.current_state,100);
+        const status=clean(b.status,40),reason=clean(b.reason,500),expectedDate=clean(b.expected_date,10),expectedTime=clean(b.expected_time,5);
+        const destinationCountry=clean(b.destination_country,100),destinationState=clean(b.destination_state,100);
+        const vehicleType=clean(b.vehicle_type,16).toLowerCase();
+        if(!location||!['Shipment Registered','At Warehouse','In Transit','Out for Delivery','Delivered','On Hold'].includes(status))return json(400,{error:'Enter a current location and a valid shipment status.'});
+        if(!['car','airplane','ship'].includes(vehicleType))return json(400,{error:'Choose car, airplane or ship as the transport type.'});
+        if(expectedDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(expectedDate))return json(400,{error:'Expected delivery date is invalid.'});
+        if(expectedTime&&!/^\\d{2}:\\d{2}$/.test(expectedTime))return json(400,{error:'Expected delivery time is invalid.'});
+        let vehicleProgress=Math.max(6,Math.min(92,Number(b.vehicle_progress)||8));
+        let progress=vehicleProgress;
+        if(status==='Delivered'){progress=100;vehicleProgress=100;}
+        else if(status==='At Warehouse'||status==='On Hold'||status==='Shipment Registered'){progress=0;vehicleProgress=0;}
+        const destination=[destinationState,destinationCountry].filter(Boolean).join(', ');
+        const history=Array.isArray(current.history)?current.history:[];
+        history.push({status,location,current_country:currentCountry,current_state:currentState,reason,at:new Date().toISOString()});
+        const patch={
+          current_location:location,current_country:currentCountry,current_state:currentState,status,reason,
+          expected_date:expectedDate||null,expected_time:expectedTime||null,
+          destination_country:destinationCountry,destination_state:destinationState,
+          destination:destination||destinationCountry,vehicle_type:vehicleType,
+          progress,vehicle_progress:vehicleProgress,history,updated_at:new Date().toISOString()
+        };
+        const rows=await db(`shipping_shipments?id=eq.${encodeURIComponent(id)}&carrier=eq.${carrier}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(patch)});
         return json(200,{ok:true,shipment:rows[0],tracking_number:current.tracking_code,public_token:current.public_token});
       }
       if(action==='manager_create'){
