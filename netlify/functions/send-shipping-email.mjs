@@ -31,7 +31,7 @@ export async function handler(event){
   if(!isManager&&shipment.customer_id!==customerId)return json(403,{ok:false,error:'You can only email your own shipment.'});
   const gmailUser=process.env.GMAIL_USER,gmailPass=process.env.GMAIL_APP_PASSWORD;
   if(!gmailUser||!gmailPass)return json(503,{ok:false,error:'Email sending is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in Netlify environment variables, then redeploy.'});
-  const brands={nsl:{name:'National Way Delivery Logistics',main:'#596247',deep:'#252b23',accent:'#e9ecdf',footer:'Safe • Reliable • On Time'},dhl:{name:'DHL Delivery',main:'#d40511',deep:'#b9000b',accent:'#ffcc00',footer:'DHL Delivery • Shipment notification'},fedex:{name:'FedEx Delivery',main:'#4d148c',deep:'#2e0b59',accent:'#f1eafb',footer:'FedEx Delivery • Shipment notification'}};
+  const brands={nsl:{name:'National Way Delivery Logistics',main:'#126b40',deep:'#071d39',accent:'#f0f7f1',footer:'Safe • Reliable • On Time'},dhl:{name:'DHL Delivery',main:'#d40511',deep:'#b9000b',accent:'#ffcc00',footer:'DHL Delivery • Shipment notification'},fedex:{name:'FedEx Delivery',main:'#4d148c',deep:'#2e0b59',accent:'#f1eafb',footer:'FedEx Delivery • Shipment notification'}};
   const brand=brands[carrier],origin=String(process.env.URL||'').replace(/\/$/,'');
   const trackUrl=`${origin}/shipment-track.html?carrier=${encodeURIComponent(carrier)}&track=${encodeURIComponent(shipment.public_token||'')}`;
   const htmlMessage=esc(message).replace(/\n/g,'<br>');
