@@ -748,16 +748,22 @@ def build_audio_layers_manifest(job: dict, work_dir: Path) -> Path | None:
     """Resolve explicit local or saved project tracks, then write the FFmpeg mix manifest."""
     layers = job.get("audio_layers")
     asset_root_value = os.environ.get("DRAMA_AUDIO_ASSET_ROOT", "").strip()
-    asset_root = Path(asset_root_value).expanduser().resolve() if asset_root_value else (OUT / "audio-assets").resolve()
-    asset_root.mkdir(parents=True, exist_ok=True)
     if layers is None:
-        if job.get("audio_design_auto") is False:
+        if not asset_root_value or job.get("audio_design_auto") is False:
             return None
-        layers = _auto_select_audio_layers(job, asset_root)
+        catalog_root = Path(asset_root_value).expanduser().resolve()
+        layers = _auto_select_audio_layers(job, catalog_root)
     if not isinstance(layers, list):
         raise RuntimeError("Queued audio_layers must be an array.")
     if not layers:
         return None
+    if not asset_root_value and not all(
+        isinstance(layer, dict) and str(layer.get("asset") or "").startswith("supabase://")
+        for layer in layers
+    ):
+        raise RuntimeError("DRAMA_AUDIO_ASSET_ROOT is not configured")
+    asset_root = Path(asset_root_value).expanduser().resolve() if asset_root_value else (OUT / "audio-assets").resolve()
+    asset_root.mkdir(parents=True, exist_ok=True)
     expected_value = job.get("expected_duration_seconds")
     expected_duration = None
     if expected_value is not None:
