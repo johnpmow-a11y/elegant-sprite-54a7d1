@@ -40,5 +40,5 @@ export async function handler(event){
    return json(200,{order:{reference,status:'cancelled',number:order.phone_number,otp:null},refunded:true});
   }
   return json(200,{order:{reference,status,number:order.phone_number,otp:null},pending:true});
- }catch(e){return json(e.status||502,{error:e.message||'Could not refresh DanSMS OTP.',provider_code:e.providerCode||null,pending:e.providerCode==='TOO_MANY_REQUESTS'||e.providerCode==='ERROR_PROVIDER'});}
+ }catch(e){if(e.status===404)return json(503,{error:'DanSMS OTP status database setup is incomplete. Apply migration 20261128210000_dansms_global_rate_limit_and_poll_cooldown before checking SMS codes.',provider_code:null,pending:true});return json(e.status||502,{error:e.message||'Could not refresh DanSMS OTP.',provider_code:e.providerCode||null,pending:e.providerCode==='TOO_MANY_REQUESTS'||e.providerCode==='ERROR_PROVIDER'});}
 }
