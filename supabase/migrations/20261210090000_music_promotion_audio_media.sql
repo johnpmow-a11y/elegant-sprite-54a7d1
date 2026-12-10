@@ -81,10 +81,10 @@ begin
   if (v_type='music' and v_media_type<>'audio') or (v_type<>'music' and v_media_type<>'image') then
     raise exception 'Music Promotion requires audio; other promotion types require a picture';
   end if;
-  if v_media_type='audio' and v_path !~* '\\.(mp3|m4a|aac|wav|ogg|webm)$' then
+  if v_media_type='audio' and v_path !~* '\.(mp3|m4a|aac|wav|ogg|webm)$' then
     raise exception 'Upload a supported music audio file';
   end if;
-  if v_media_type='image' and v_path !~* '\\.(jpg|jpeg|png|webp)$' then
+  if v_media_type='image' and v_path !~* '\.(jpg|jpeg|png|webp)$' then
     raise exception 'Upload a supported promotion picture';
   end if;
   if coalesce(p_requested_days,0) not between 1 and 90 then
