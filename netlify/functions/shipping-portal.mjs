@@ -44,6 +44,7 @@ async function db(path, options={}) {
   }
   return data;
 }
+// Tracking numbers are generated server-side and are never editable by customers or managers.
 function newTracking(carrier) {
   const prefix = carriers[carrier].prefix;
   return `${prefix}-${new Date().getUTCFullYear()}-${randomBytes(4).toString('hex').toUpperCase()}`;
