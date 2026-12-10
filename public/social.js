@@ -880,7 +880,7 @@ async function recordVideoMix(){
   let audioPath=null;const audio=window.aamSelectedAdminAudio;
   if(audio){const audioSigned=await adminApi('POST',{action:'sign_audio_upload',mime_type:audio.type}),audioUpload=await socialDb.storage.from('aam-social-media').uploadToSignedUrl(audioSigned.path,audioSigned.token,audio,{contentType:audio.type,upsert:false});if(audioUpload.error)throw audioUpload.error;audioPath=audioSigned.path;uploadedPaths.push(audioPath);}
   const attribution=window.aamSelectedAdminAudioAttribution;
-  const caption=[document.getElementById('aamAdminCaption')?.value||'',attribution?('Music: '+attribution.title+' — '+attribution.creator+' ('+attribution.license+') '+attribution.source):''].filter(Boolean).join('\n\n');
+  const caption=[document.getElementById('aamAdminCaption')?.value||'',attribution?('Music: '+attribution.title+' — '+attribution.creator+' ('+attribution.license+') '+attribution.source+(attribution.licenseUrl?' · Licence: '+attribution.licenseUrl:'')) :''].filter(Boolean).join('\n\n');
   publishAttempted=true;
   await adminApi('POST',{action:'publish_post',media_path:signed.path,thumbnail_path:thumbnailPath,audio_path:audioPath,mime_type:file.type,is_locked:file.type.startsWith('video/')&&!!document.getElementById('aamAdminLockVideo')?.checked,caption});
   window.aamSelectedAdminAudio=null;window.aamSelectedAdminAudioAttribution=null;
