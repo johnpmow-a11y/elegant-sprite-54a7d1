@@ -44,6 +44,8 @@ jobs:
           node scripts/check-social-music-promotion.mjs
           node --check netlify/functions/social-promotion-admin.mjs
           node --check netlify/functions/social-chat.mjs
+          node --check netlify/functions/customer-wallet-balance.mjs
+          node scripts/check-customer-wallet-history.mjs
           node --check netlify/functions/movie-studio-stane-chat.mjs
           node scripts/check-social-contracts.mjs
       - name: Install lightweight worker test dependency
