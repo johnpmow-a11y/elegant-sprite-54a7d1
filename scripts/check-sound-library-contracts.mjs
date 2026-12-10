@@ -44,4 +44,9 @@ assert.ok(discover.includes('audio_url:audio_path?await signedRead(audio_path):n
 assert.ok(feed.includes('audio_url:p.audio_path?await signedRead(p.audio_path):null'));
 assert.ok(feed.includes('audioPath?{audio_path:audioPath}:{}'));
 assert.ok(source.includes("attribution.licenseUrl?' · Licence: '+attribution.licenseUrl:''"));
+assert.ok(source.includes("licenseUrl:license,permalink:'https://archive.org/details/'+encodeURIComponent(item.identifier)"));
+assert.ok(source.includes('credit:item.attribution||\'\''));
+assert.ok(source.includes('aamSelectedPostAudioAttribution.credit'));
+assert.ok(source.includes('aamSelectedStatusAudioAttribution.credit'));
+assert.ok(source.includes('attribution.credit'));
 console.log('Expanded Openverse + Audius + Internet Archive sound-library categories, pagination and licence filters passed.');
