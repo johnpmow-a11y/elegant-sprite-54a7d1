@@ -184,59 +184,73 @@ let aamSelectedStatusAudio=null;
 let aamSoundLibraryTarget='status';window.aamSelectedPostAudio=null;
 function openSoundLibrary(target='status'){
  aamSoundLibraryTarget=target;document.getElementById('aamSoundLibrary')?.remove();
- const modal=document.createElement('div');modal.id='aamSoundLibrary';modal.className='aam-sound-library';modal.innerHTML='<section><header><button type="button" id="aamSoundClose">←</button><strong>Sound Library</strong></header><p>Search Audius tracks with CC0 / attribution-friendly licences and Internet Archive public-domain / CC0 audio. Read-only search; no API key required.</p><div class="aam-sound-search"><input id="aamSoundSearchInput" placeholder="Search music, genre, country or sound…" maxlength="100"><button type="button" id="aamSoundSearchBtn">Search</button></div><div class="aam-sound-categories"><button type="button" data-sound-query="afrobeats">Afrobeats</button><button type="button" data-sound-query="hip hop">Hip-hop</button><button type="button" data-sound-query="bollywood">Bollywood</button><button type="button" data-sound-query="funny sound effect">Funny</button><button type="button" data-sound-query="ambient nature">Nature</button><button type="button" data-sound-query="electronic dance">Electronic</button><button type="button" data-sound-query="traditional world music">World music</button></div><div id="aamSoundResults" aria-live="polite"><p>Search the free library to find a sound.</p></div><hr><label class="aam-social-btn secondary aam-sound-local">Choose audio from this phone<input id="aamSoundLocalInput" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/webm" hidden></label></section>';
+ const modal=document.createElement('div');modal.id='aamSoundLibrary';modal.className='aam-sound-library';modal.innerHTML='<section><header><button type="button" id="aamSoundClose">←</button><strong>Sound Library</strong></header><p>Search Audius tracks with CC0 / attribution-friendly licences and Internet Archive public-domain / CC0 audio. Read-only search; no API key required.</p><div class="aam-sound-search"><input id="aamSoundSearchInput" placeholder="Search music, genre, country or sound…" maxlength="100"><button type="button" id="aamSoundSearchBtn">Search</button></div><div class="aam-sound-categories"><button type="button" data-sound-query="Nigerian Afrobeats">🇳🇬 Nigeria · Afrobeats</button><button type="button" data-sound-query="Nigerian Pidgin comedy voice reaction">Nigerian comedy voices</button><button type="button" data-sound-query="Lagos market street ambience Nigeria">Lagos & street sounds</button><button type="button" data-sound-query="African highlife juju talking drums">African traditional</button><button type="button" data-sound-query="Nigerian gospel inspirational">Gospel</button><button type="button" data-sound-query="Afrobeats amapiano afro house">Afrobeats & Amapiano</button><button type="button" data-sound-query="Bollywood Indian film instrumental">Bollywood</button><button type="button" data-sound-query="Indian classical music tabla sitar">Indian classical</button><button type="button" data-sound-query="Korean pop K-pop instrumental">K-pop</button><button type="button" data-sound-query="Latin salsa reggaeton">Latin</button><button type="button" data-sound-query="country folk acoustic">Country</button><button type="button" data-sound-query="Arabic world music oud">Arabic & Middle Eastern</button><button type="button" data-sound-query="gospel choir worship">Gospel & worship</button><button type="button" data-sound-query="funny comedy sound effects">Funny effects</button><button type="button" data-sound-query="cartoon boing slapstick sound effect">Cartoon & slapstick</button><button type="button" data-sound-query="reaction voice gasp laugh wow sound effect">Reactions</button><button type="button" data-sound-query="romantic love soft piano music">Love & romance</button><button type="button" data-sound-query="sad emotional heartbreak piano music">Sad & emotional</button><button type="button" data-sound-query="hip hop rap beats">Hip-hop & rap</button><button type="button" data-sound-query="pop dance party music">Pop & party</button><button type="button" data-sound-query="instrumental lofi chill beats">Instrumental & chill</button><button type="button" data-sound-query="cinematic suspense dramatic music">Cinematic</button><button type="button" data-sound-query="birthday celebration applause crowd cheer">Celebration</button><button type="button" data-sound-query="rain ocean birds forest nature ambience">Nature & ambience</button><button type="button" data-sound-query="world music traditional folk instruments">World music</button></div><div id="aamSoundResults" aria-live="polite"><p>Search the free library to find a sound.</p></div><hr><label class="aam-social-btn secondary aam-sound-local">Choose audio from this phone<input id="aamSoundLocalInput" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/webm" hidden></label></section>';
  document.body.appendChild(modal);modal.querySelector('#aamSoundClose').onclick=()=>modal.remove();modal.querySelector('#aamSoundSearchBtn').onclick=searchSoundLibrary;modal.querySelector('#aamSoundSearchInput').onkeydown=e=>{if(e.key==='Enter')searchSoundLibrary();};modal.querySelectorAll('[data-sound-query]').forEach(button=>button.onclick=()=>{modal.querySelector('#aamSoundSearchInput').value=button.dataset.soundQuery;searchSoundLibrary();});
  modal.querySelector('#aamSoundLocalInput').onchange=e=>{const file=e.target.files?.[0];if(!file)return;if(aamSoundLibraryTarget==='post'){window.aamSelectedPostAudio=file;window.aamSelectedPostAudioAttribution=null;const label=document.getElementById('aamPostSoundName');if(label)label.textContent='Selected: '+file.name;}else if(aamSoundLibraryTarget==='admin'){window.aamSelectedAdminAudio=file;window.aamSelectedAdminAudioAttribution=null;const label=document.getElementById('aamAdminSoundName');if(label)label.textContent='Selected: '+file.name;}else{window.aamSelectedStatusAudio=file;window.aamSelectedStatusAudioAttribution=null;const label=document.getElementById('aamStatusAudioName');if(label)label.textContent='Selected: '+file.name;updateStatusAudioPreview(file);}modal.remove();};
 }
-async function searchSoundLibrary(){
- const q=document.getElementById('aamSoundSearchInput')?.value?.trim()||'music';if(!q)return;
- const box=document.getElementById('aamSoundResults');if(!box)return;
- const searchId=(window.aamSoundSearchId||0)+1;window.aamSoundSearchId=searchId;
- box.innerHTML='<p>Searching Audius and the free public-domain library…</p>';
- const terms=q.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,' ').trim().split(/\s+/).filter(Boolean).slice(0,6);
+let aamSoundLibraryPage=0,aamSoundLibraryLastQuery='';
+async function searchSoundLibrary(loadMore=false){
+ const input=document.getElementById('aamSoundSearchInput'),box=document.getElementById('aamSoundResults');
+ const q=input?.value?.trim()||'music';if(!q||!box)return;
+ if(!loadMore||q!==aamSoundLibraryLastQuery){aamSoundLibraryPage=0;aamSoundLibraryLastQuery=q;box.innerHTML='';}
+ const page=aamSoundLibraryPage,searchId=(window.aamSoundSearchId||0)+1;window.aamSoundSearchId=searchId;
+ box.querySelector('#aamSoundMore')?.remove();
+ const status=document.createElement('p');status.className='aam-sound-search-status';status.textContent=page?'Finding more licensed sounds…':'Searching licensed music and sound collections…';box.appendChild(status);
+ const terms=q.toLowerCase().replace(/[^\\p{L}\\p{N}\\s-]/gu,' ').trim().split(/\\s+/).filter(Boolean).slice(0,6);
  if(!terms.length){box.innerHTML='<p>Enter a sound, artist, country or genre to search.</p>';return;}
  const archiveSearch=(async()=>{
-  const termQuery=terms.map(term=>{const safe=term.replace(/[^\p{L}\p{N}-]/gu,'');return '(title:'+safe+'* OR creator:'+safe+'* OR subject:'+safe+'* OR description:'+safe+'*)';}).join(' AND ');
+  const termQuery=terms.map(term=>{const safe=term.replace(/[^\\p{L}\\p{N}-]/gu,'');return '(title:'+safe+'* OR creator:'+safe+'* OR subject:'+safe+'* OR description:'+safe+'*)';}).join(' OR ');
   const query='mediatype:audio AND ('+termQuery+')';
-  const endpoint='https://archive.org/advancedsearch.php?q='+encodeURIComponent(query)+'&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&fl[]=licenseurl&rows=30&page=1&output=json';
+  const endpoint='https://archive.org/advancedsearch.php?q='+encodeURIComponent(query)+'&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&fl[]=licenseurl&rows=40&page='+(page+1)+'&output=json';
   const response=await fetch(endpoint,{headers:{Accept:'application/json'}});if(!response.ok)throw new Error('Internet Archive search failed.');
   const data=await response.json(),docs=data.response?.docs||[];
-  const candidates=await Promise.all(docs.slice(0,12).map(async item=>{
+  const candidates=await Promise.all(docs.slice(0,18).map(async item=>{
    try{const m=await fetch('https://archive.org/metadata/'+encodeURIComponent(item.identifier)).then(r=>r.json());const meta=m.metadata||{},license=String(meta.licenseurl||item.licenseurl||'').toLowerCase();
-    const allowed=license.includes('creativecommons.org/publicdomain/zero')||license.includes('creativecommons.org/publicdomain/mark');
-    if(!allowed)return null;
-    const files=(m.files||[]).filter(f=>!f.private&&/\.(mp3|ogg|wav|m4a)$/i.test(f.name||'')&&Number(f.size||0)>0&&Number(f.size)<=20*1024*1024).sort((a,b)=>Number(a.size||0)-Number(b.size||0));
-    if(!files.length)return null;return {source:'Internet Archive',id:item.identifier,title:item.title||meta.title||item.identifier,creator:item.creator||meta.creator||'Unknown creator',license,licenseLabel:'Public domain / CC0',file:files[0]};
+    const publicDomain=license.includes('creativecommons.org/publicdomain/zero')||license.includes('creativecommons.org/publicdomain/mark');
+    const attributionLicense=/creativecommons\\.org\\/licenses\\/by(-sa)?\\/([1-4]\\.0|3\\.0|2\\.0)/i.test(license);
+    if(!publicDomain&&!attributionLicense)return null;
+    const files=(m.files||[]).filter(f=>!f.private&&/\\.(mp3|ogg|wav|m4a)$/i.test(f.name||'')&&Number(f.size||0)>0&&Number(f.size)<=20*1024*1024).sort((a,b)=>Number(a.size||0)-Number(b.size||0));
+    if(!files.length)return null;return {source:'Internet Archive',id:item.identifier,title:item.title||meta.title||item.identifier,creator:item.creator||meta.creator||'Unknown creator',license,licenseLabel:publicDomain?'Public domain / CC0':'Creative Commons · attribution required',file:files[0]};
    }catch(e){return null;}
   }));
   return candidates.filter(Boolean);
  })();
  const audiusSearch=(async()=>{
-  const params=new URLSearchParams({query:q,limit:'30',offset:'0',only_downloadable:'true',sort_method:'relevant'});
+  const params=new URLSearchParams({query:q,limit:'30',offset:String(page*30),only_downloadable:'true',sort_method:'relevant'});
   const response=await fetch('https://api.audius.co/v1/tracks/search?'+params.toString(),{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error('Audius search is temporarily unavailable.');
   const data=await response.json(),tracks=Array.isArray(data.data)?data.data:[];
   return tracks.filter(t=>{
-   const license=String(t.license||'').toLowerCase().replace(/[\s_]/g,'-');
-   const allowed=license.startsWith('cc0')||license==='cc-by'||license.startsWith('cc-by-4')||license==='cc-by-sa'||license.startsWith('cc-by-sa-4')||license==='public-domain'||license==='publicdomain';
+   const license=String(t.license||'').toLowerCase().replace(/[\\s_]/g,'-');
+   const allowed=license==='cc0'||license.startsWith('cc0-')||license==='cc-by'||license==='cc-by-sa'||/^cc-by(-sa)?-[1-4](\\.\\d+)?$/.test(license)||license==='public-domain'||license==='publicdomain';
    const streamConditions=t.stream_conditions&&typeof t.stream_conditions==='object'?Object.keys(t.stream_conditions).length>0:false;
    return !!t.id&&allowed&&Number(t.duration||0)<=600&&t.is_streamable!==false&&t.is_downloadable!==false&&t.is_available!==false&&!t.is_unlisted&&!t.is_stream_gated&&!streamConditions;
-  }).slice(0,20).map(t=>{
-   const license=String(t.license||'');let permalink=String(t.permalink||'');if(permalink&&!/^https:\/\//i.test(permalink))permalink='https://audius.co/'+permalink.replace(/^\/+/, '');
-   return {source:'Audius',id:String(t.id),title:t.title||'Untitled track',creator:t.user?.name||t.user?.handle||'Audius creator',license,licenseLabel:license.toUpperCase(),streamUrl:'https://api.audius.co/v1/tracks/'+encodeURIComponent(t.id)+'/stream',permalink};
+  }).slice(0,25).map(t=>{
+   const license=String(t.license||'');let permalink=String(t.permalink||'');if(permalink&&!/^https:\\/\\//i.test(permalink))permalink='https://audius.co/'+permalink.replace(/^\\/+/, '');
+   return {source:'Audius',id:String(t.id),title:t.title||'Untitled track',creator:t.user?.name||t.user?.handle||'Audius creator',license,licenseLabel:license.toUpperCase()+(license.toLowerCase().includes('by')?' · attribution required':''),streamUrl:'https://api.audius.co/v1/tracks/'+encodeURIComponent(t.id)+'/stream',permalink};
   });
  })();
  const [archiveResult,audiusResult]=await Promise.allSettled([archiveSearch,audiusSearch]);
  if(searchId!==window.aamSoundSearchId||!document.getElementById('aamSoundResults'))return;
+ status.remove();
  const archiveItems=archiveResult.status==='fulfilled'?archiveResult.value:[],audiusItems=audiusResult.status==='fulfilled'?audiusResult.value:[];
  const items=[...audiusItems,...archiveItems];
- if(!items.length){const errors=[archiveResult,audiusResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message).filter(Boolean);box.innerHTML='<p>No approved tracks found. '+(errors.length?esc(errors.join(' ')):'Try another search or choose audio from your phone.')+'</p>';return;}
- box.innerHTML=items.map((item,i)=>{
+ if(!items.length){
+  const errors=[archiveResult,audiusResult].filter(x=>x.status==='rejected').map(x=>x.reason?.message).filter(Boolean);
+  if(!page)box.innerHTML='<p>No approved tracks found for this search. '+(errors.length?esc(errors.join(' ')):'Try a broader search or choose audio from your phone.')+'</p>';
+  else box.insertAdjacentHTML('beforeend','<p>No more approved results were found for this search.</p>');
+  return;
+ }
+ const html=items.map((item,i)=>{
   const creator=esc(String(item.creator||'Unknown creator').slice(0,90)),title=esc(item.title||'Untitled'),source=esc(item.source),license=esc(item.licenseLabel||item.license||'Licence not supplied');
   const audioUrl=item.source==='Audius'?item.streamUrl:'https://archive.org/download/'+encodeURIComponent(item.id)+'/'+item.file.name.split('/').map(encodeURIComponent).join('/');
   return '<article><div><strong>'+title+'</strong><small>'+creator+' · '+license+' · '+source+'</small></div><button type="button" data-sound-index="'+i+'">Use sound</button><audio controls preload="none" src="'+esc(audioUrl)+'"></audio></article>';
  }).join('');
- box.querySelectorAll('[data-sound-index]').forEach(button=>button.onclick=()=>{const item=items[Number(button.dataset.soundIndex)];if(item)selectLibrarySound(item);});
+ const list=document.createElement('div');list.className='aam-sound-result-page';list.innerHTML=html;box.appendChild(list);
+ list.querySelectorAll('[data-sound-index]').forEach(button=>button.onclick=()=>{const item=items[Number(button.dataset.soundIndex)];if(item)selectLibrarySound(item);});
+ if(items.length>=20||archiveItems.length>=12||audiusItems.length>=20){
+  const more=document.createElement('button');more.type='button';more.id='aamSoundMore';more.className='aam-social-btn secondary';more.textContent='Load more sounds';more.onclick=()=>{aamSoundLibraryPage=page+1;searchSoundLibrary(true);};box.appendChild(more);
+ }
 }
 async function selectLibrarySound(item){
  const label=document.getElementById(aamSoundLibraryTarget==='post'?'aamPostSoundName':aamSoundLibraryTarget==='admin'?'aamAdminSoundName':'aamStatusAudioName');if(label)label.textContent='Preparing '+item.title+'…';
