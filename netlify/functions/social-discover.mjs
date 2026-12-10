@@ -17,7 +17,7 @@ export async function handler(event){
    await db('aam_social_profile_views?on_conflict=profile_key,viewer_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({profile_key:'admin',viewer_id:s.customer_id,viewed_at:new Date().toISOString()})});
    await sendPush({role:'admin',title:'Creator profile view',body:'Someone viewed the All Ads Manager creator profile.'}).catch(()=>{});
    const adminRows=await db('aam_social_admin_profile?select=display_name,avatar_path,follower_count,is_verified&id=eq.true&limit=1'),admin=adminRows[0]||{display_name:'All Ads Manager',follower_count:0,is_verified:true};
-   const posts=await db('aam_social_posts?select=id,media_type,media_path,thumbnail_path,caption,comments_enabled,created_at,is_locked&author_role=eq.admin&moderation_status=eq.published&order=created_at.desc&limit=30');
+   const posts=await db('aam_social_posts?select=id,media_type,media_path,thumbnail_path,audio_path,caption,comments_enabled,created_at,is_locked&author_role=eq.admin&moderation_status=eq.published&order=created_at.desc&limit=30');
    const ids=posts.map(p=>p.id),inList=ids.length?'in.('+ids.join(',')+')':null;
    const [likes,comments,mine,unlocks]=inList?await Promise.all([
     db('aam_social_likes?select=post_id&post_id='+inList),
@@ -26,7 +26,7 @@ export async function handler(event){
     db('aam_social_video_unlocks?select=post_id&customer_id=eq.'+s.customer_id+'&post_id='+inList)
    ]):[[],[],[],[]];
    const liked=new Set(mine.map(x=>x.post_id)),unlocked=new Set(unlocks.map(x=>x.post_id)),likeCounts=new Map();for(const row of likes)likeCounts.set(row.post_id,(likeCounts.get(row.post_id)||0)+1);
-   const resultPosts=await Promise.all(posts.map(async p=>{const locked=p.media_type==='video'&&p.is_locked===true&&!unlocked.has(p.id),{media_path,thumbnail_path,...publicPost}=p;return {...publicPost,like_count:likeCounts.get(p.id)||0,comment_count:comments.filter(x=>x.post_id===p.id).length,liked:liked.has(p.id),follower_count:Number(admin.follower_count||0),following_count:0,verified:!!admin.is_verified,locked_video:locked,media_url:locked?null:await signedRead(media_path),thumbnail_url:thumbnail_path?await signedRead(thumbnail_path):null,creator:{id:null,name:publicAdminName(admin.display_name),avatar_url:admin.avatar_path?await signedRead(admin.avatar_path):null}};}));
+   const resultPosts=await Promise.all(posts.map(async p=>{const locked=p.media_type==='video'&&p.is_locked===true&&!unlocked.has(p.id),{media_path,thumbnail_path,audio_path,...publicPost}=p;return {...publicPost,like_count:likeCounts.get(p.id)||0,comment_count:comments.filter(x=>x.post_id===p.id).length,liked:liked.has(p.id),follower_count:Number(admin.follower_count||0),following_count:0,verified:!!admin.is_verified,locked_video:locked,media_url:locked?null:await signedRead(media_path),audio_url:audio_path?await signedRead(audio_path):null,thumbnail_url:thumbnail_path?await signedRead(thumbnail_path):null,creator:{id:null,name:publicAdminName(admin.display_name),avatar_url:admin.avatar_path?await signedRead(admin.avatar_path):null}};}));
    const profileViews=await db('aam_social_profile_views?select=viewer_id&profile_key=eq.admin');
    return json(200,{profile:{display_name:publicAdminName(admin.display_name),avatar_url:admin.avatar_path?await signedRead(admin.avatar_path):null,is_verified:!!admin.is_verified},followers:Number(admin.follower_count||0),following:0,likes:likes.length,profile_views:profileViews.length,posts:resultPosts});
   }
