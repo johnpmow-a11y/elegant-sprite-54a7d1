@@ -1,7 +1,7 @@
 import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto';
 
 const json=(statusCode,body)=>({statusCode,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, no-cache, must-revalidate'},body:JSON.stringify(body)});
-const providers=new Set(['genflo','fal','openai']);
+const providers=new Set(['genflo','fal','openai','anthropic']);
 function dbHeaders(key){return key.startsWith('sb_secret_')?{apikey:key}:{apikey:key,Authorization:'Bearer '+key};}
 async function db(path,options={}){
  const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -49,6 +49,13 @@ async function verifyOpenAIKey(apiKey){
  }
  return {ok:false,message:String(result?.error?.message||'OpenAI could not verify this key right now.').slice(0,300)};
 }
+async function verifyAnthropicKey(apiKey){
+ const response=await fetch('https://api.anthropic.com/v1/models?limit=1',{headers:{'x-api-key':apiKey,'anthropic-version':'2023-06-01'},signal:AbortSignal.timeout(12000)});
+ const result=await response.json().catch(()=>({}));
+ if(response.status===401)return {ok:false,message:'Anthropic rejected this API key. Check the key and try again.'};
+ if(response.ok)return {ok:true};
+ return {ok:false,message:String(result?.error?.message||'Anthropic could not verify this key right now.').slice(0,300)};
+}
 export async function handler(event){
  try{
   const body=event.httpMethod==='POST'?JSON.parse(event.body||'{}'):{};
@@ -59,8 +66,9 @@ export async function handler(event){
    let legacyGenflo=null;try{const legacy=await db('aam_provider_api_keys?select=api_key,updated_at&provider=eq.genflo&limit=1');legacyGenflo=legacy[0]||null;}catch{}
    const envGenflo=String(process.env.GENFLO_API_KEY||'').trim();
    const envOpenAI=String(process.env.OPENAI_API_KEY||'').trim();
-   return json(200,{ok:true,encryption_key_ready:/^[a-f0-9]{64}$/i.test(String(process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY||'')),providers:['genflo','fal','openai'].map(provider=>{
-    const row=rows.find(x=>x.provider===provider),legacy=provider==='genflo'?legacyGenflo:null,envKey=provider==='genflo'?envGenflo:provider==='openai'?envOpenAI:'';
+   const envAnthropic=String(process.env.ANTHROPIC_API_KEY||'').trim();
+   return json(200,{ok:true,encryption_key_ready:/^[a-f0-9]{64}$/i.test(String(process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY||'')),providers:['genflo','fal','openai','anthropic'].map(provider=>{
+    const row=rows.find(x=>x.provider===provider),legacy=provider==='genflo'?legacyGenflo:null,envKey=provider==='genflo'?envGenflo:provider==='openai'?envOpenAI:provider==='anthropic'?envAnthropic:'';
     return {provider,configured:!!(row||legacy?.api_key||envKey),key_last_four:row?.key_last_four||(legacy?.api_key?String(legacy.api_key).slice(-4):envKey?envKey.slice(-4):null),updated_at:row?.updated_at||legacy?.updated_at||null,source:row?'encrypted_settings':legacy?.api_key?'legacy_private_settings':envKey?'server_environment':null};
    })});
   }
