@@ -36,8 +36,7 @@ assert.ok(backend.includes('payment_reference:reference'),'Created shipments mus
 assert.ok(backend.includes('carrier=${encodeURIComponent(payment.carrier)}&track='),'Retry tracking links must preserve the selected carrier.');
 
 for (const [label,html] of [['shipping portal',portal],['tracking page',tracking]]) {
-  for (const match of html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)) {
-    if (match[1].trim()) new Function(match[1]);
-  }
+  const scripts=html.split('<script').slice(1).map(block=>block.split('</script>')[0].replace(/^[^>]*>/,''));
+  for (const script of scripts) if (script.trim()) new Function(script);
 }
 console.log('Immutable tracking number, carrier-branded email, payment safeguards and inline JavaScript syntax passed.');
