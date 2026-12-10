@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const social=readFileSync(new URL('../public/social.js',import.meta.url),'utf8');
+const styles=readFileSync(new URL('../public/social.css',import.meta.url),'utf8');
+assert.ok(social.includes(`data-post-id="'+esc(post.id)+'" data-media-type="'+esc(post.media_type)+'"`),'Profile post tiles must expose their media type to the Photos/Videos filters.');
+assert.ok(social.includes("● Recording · 0:00")&&social.includes('voiceTime(state.seconds)'),'Voice-note recording must start at zero and count upward.');
+assert.ok(social.includes('function toggleVoiceNotePause()')&&social.includes('state.recorder.pause()')&&social.includes('state.recorder.resume()'),'Voice-note recording must pause and resume.');
+assert.ok(social.includes("state.recorder.state==='paused'"),'A paused voice note must still be stoppable.');
+assert.ok(social.includes('function seekVoicePlayback(event,wave)')&&social.includes('function cycleVoicePlaybackSpeed(button)'),'Sent voice notes must support seeking and playback speed controls.');
+assert.ok(social.includes('[1,1.5,2]'),'Voice-note playback speeds must include 1x, 1.5x and 2x.');
+assert.ok(!social.includes('Voice settings are managed from your Profile'),'Voice changer instructions must not be shown inside the chat composer.');
+assert.ok(social.includes('await prepareConvertedVoice(state);}')&&!social.includes('await prepareConvertedVoice(state);return;'),'Voice changer conversion must continue into a single send action without a second tap.');
+assert.ok(styles.includes('.aam-chat-voice-pause')&&styles.includes('.aam-chat-voice-speed'),'New voice-note controls must have mobile styling.');
+console.log('Chat voice-note recording, pause/resume, send, seek, speed and profile filter contracts passed.');
