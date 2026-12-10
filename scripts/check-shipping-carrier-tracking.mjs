@@ -18,6 +18,13 @@ assert.ok(tracking.includes('https://www.dhl.com/global-en/home/tracking.html?tr
 assert.ok(tracking.includes('https://www.fedex.com/fedextrack/?trknbr='),'FedEx link must use FedEx official tracking.');
 assert.ok(tracking.includes('Open official '),'Tracking page must label external links clearly.');
 assert.ok(migration.includes('add column if not exists external_tracking_number'),'Migration must be safe to re-run.');
+assert.ok(backend.includes('process.env.SHIPPING_ALLOWED_ORIGINS'),'Payment return origins must be restricted to configured site origins.');
+assert.ok(backend.includes('candidate.origin)) return safeFallback'),'Untrusted Origin headers must not control Paystack callback destinations.');
+assert.ok(backend.includes("tx?.status!=='success'"),'A shipment must not be created until Paystack reports success.');
+assert.ok(backend.includes('Number(tx.amount)!==500000'),'Payment verification must check the exact NGN 5,000 amount.');
+assert.ok(backend.includes('existingByPayment'),'Payment verification must check for an already-created shipment before creating another.');
+assert.ok(backend.includes('payment_reference:reference'),'Created shipments must retain the payment reference for retry-safe reconciliation.');
+assert.ok(backend.includes('carrier=${encodeURIComponent(payment.carrier)}&track='),'Retry tracking links must preserve the selected carrier.');
 for (const [label,html] of [['shipping portal',portal],['tracking page',tracking]]) {
   for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
     if (match[1].trim()) new Function(match[1]);
