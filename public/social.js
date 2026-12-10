@@ -239,7 +239,7 @@ async function searchSoundLibrary(loadMore=false){
    const license=String(item.license||'').toLowerCase();
    const allowed=['cc0','by','by-sa','pdm'].includes(license);
    const size=Number(item.filesize||0),duration=Number(item.duration||0);
-   return allowed&&/^https:\\/\\//i.test(String(item.url||''))&&item.mature!==true&&(!size||size<=20*1024*1024)&&(!duration||duration<=600000);
+   return allowed&&String(item.url||'').startsWith('https://')&&item.mature!==true&&(!size||size<=20*1024*1024)&&(!duration||duration<=600000);
   }).map(item=>{
    const license=String(item.license||'').toUpperCase()+(item.license_version&&item.license_version!=='N/A'?' '+item.license_version:'');
    return {source:'Openverse',id:String(item.id),title:item.title||'Untitled audio',creator:item.creator||'Unknown creator',license,licenseLabel:['CC0','PDM'].includes(String(item.license||'').toUpperCase())?'Public domain / CC0':license+' · attribution required',audioUrl:item.url,permalink:item.foreign_landing_url||item.detail_url||'https://openverse.org',licenseUrl:item.license_url||'',filetype:item.filetype||'mp3',attribution:item.attribution||''};
