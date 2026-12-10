@@ -17,4 +17,6 @@ assert.ok(settings.includes("fetch('https://api.genflo.io/api/saas?task_id=0'")&
 assert.ok(!/GENFLO_API_KEY\s*[:=]\s*['\"][^'\"]+['\"]/.test(ui),'A Genflo API key value must never be embedded in browser HTML; mentioning the server environment variable name is safe.');
 assert.ok(api.includes("if(action==='genflo_create'||action==='genflo_status')")&&api.includes('row.customer_id!==customer.customer_id'),'Customers may start or refresh only their own paid Genflo orders.');
 assert.ok(ui.includes('Start Genflo Generation')&&ui.includes('Refresh Genflo Status'),'Customers must have an explicit Genflo start and status control in History.');
+assert.ok(api.includes('aam_ai_studio_provider_secrets')&&api.includes("createDecipheriv('aes-256-gcm'"),'Media generation must decrypt the encrypted Studio Genflo key before using fallbacks.');
+assert.ok(api.includes('row.customer_id!==customer.customer_id'),'Customers must only control their own paid Genflo orders.');
 console.log('Genflo key isolation, model mapping, image inputs, required fields, consent gates and task polling checks passed.');
