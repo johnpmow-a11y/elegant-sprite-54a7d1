@@ -2313,7 +2313,7 @@ async function adminStaneCreateFromLastInstruction(){
  const button=document.getElementById('aamStaneCreate');
  const lastUser=adminStaneRead().filter(item=>item.role==='user').at(-1);
  const idea=String(lastUser?.content||'').trim();
- if(idea.length<5){if(status)status.textContent='Send STANE a complete story or episode instruction first.';return;}
+ if(idea.length<20){if(status)status.textContent='The last message is too short to be a production brief. Send STANE a clear story or episode instruction first.';return;}
  const selectedProject=document.getElementById('dramaMovieProject')?.value||'';
  if(selectedProject)localStorage.setItem('aamMovieStudioProjectId',selectedProject);
  const confirmed=confirm('This will pass your last STANE instruction into the existing Movie Studio screenplay workflow. It may create an episode draft, call the configured AI provider (which may be billable), and queue scene jobs for the GPU worker. No job will start unless you confirm. Continue?');
