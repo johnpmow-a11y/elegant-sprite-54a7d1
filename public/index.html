@@ -2246,7 +2246,7 @@ async function adminStaneSend(){
  const messages=adminStaneRead();messages.push({role:'user',content:message});adminStaneSave(messages);input.value='';adminStaneRender();button.disabled=true;if(status)status.textContent='STANE is thinking…';
  try{
   const projectId=localStorage.getItem('aamMovieStudioProjectId')||'',projectData=projectId?JSON.parse(localStorage.getItem('aamMovieStudioProjectData:'+projectId)||'{}'):{};
-  const projectTitle=String(projectData.title||'').slice(0,160);
+  const projectTitle=String(document.getElementById('dramaMovieProject')?.selectedOptions?.[0]?.textContent||projectData.title||'').slice(0,160);
   const response=await fetch('/.netlify/functions/movie-studio-stane-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:sessionStorage.getItem('btAdminToken'),project_title:projectTitle,messages:messages.slice(-12)}),cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.error||'STANE could not reply.');
