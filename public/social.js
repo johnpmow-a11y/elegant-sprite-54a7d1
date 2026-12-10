@@ -838,7 +838,28 @@ async function recordVideoMix(){
   if(status)status.textContent=e.message+' You can still publish the original video.';
   notice(e.message);
  }
-}async function adminPublish(){let file=document.getElementById('aamAdminMedia')?.files?.[0];if(!file)return notice('Choose a picture or video first.');if(file.type.startsWith('video/')&&aamAdminMixedBlob)file=new File([aamAdminMixedBlob],'aam-mixed-video.'+(aamAdminMixedBlob.type.includes('mp4')?'mp4':'webm'),{type:aamAdminMixedBlob.type});try{let thumbnailPath=null;if(file.type.startsWith('video/')){const preview=await createAdminVideoThumbnail(file),thumb=await adminApi('POST',{action:'sign_thumbnail_upload'}),thumbUpload=await socialDb.storage.from('aam-social-media').uploadToSignedUrl(thumb.path,thumb.token,preview,{contentType:'image/jpeg',upsert:false});if(thumbUpload.error)throw thumbUpload.error;thumbnailPath=thumb.path;}const signed=await adminApi('POST',{action:'sign_upload',mime_type:file.type}),up=await socialDb.storage.from('aam-social-media').uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;await adminApi('POST',{action:'publish_post',media_path:signed.path,thumbnail_path:thumbnailPath,mime_type:file.type,is_locked:file.type.startsWith('video/')&&!!document.getElementById('aamAdminLockVideo')?.checked,caption:document.getElementById('aamAdminCaption')?.value||''});notice('Administrator post published.');aamAdminMixedBlob=null;admin();}catch(e){notice(e.message);}}
+}async function adminPublish(){
+ let file=document.getElementById('aamAdminMedia')?.files?.[0];if(!file)return notice('Choose a picture or video first.');
+ if(file.type.startsWith('video/')&&aamAdminMixedBlob)file=new File([aamAdminMixedBlob],'aam-mixed-video.'+(aamAdminMixedBlob.type.includes('mp4')?'mp4':'webm'),{type:aamAdminMixedBlob.type});
+ const uploadedPaths=[];let publishAttempted=false;
+ try{
+  let thumbnailPath=null;
+  if(file.type.startsWith('video/')){const preview=await createAdminVideoThumbnail(file),thumb=await adminApi('POST',{action:'sign_thumbnail_upload'}),thumbUpload=await socialDb.storage.from('aam-social-media').uploadToSignedUrl(thumb.path,thumb.token,preview,{contentType:'image/jpeg',upsert:false});if(thumbUpload.error)throw thumbUpload.error;thumbnailPath=thumb.path;uploadedPaths.push(thumb.path);}
+  const signed=await adminApi('POST',{action:'sign_upload',mime_type:file.type}),up=await socialDb.storage.from('aam-social-media').uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;uploadedPaths.push(signed.path);
+  let audioPath=null;const audio=window.aamSelectedAdminAudio;
+  if(audio){const audioSigned=await adminApi('POST',{action:'sign_audio_upload',mime_type:audio.type}),audioUpload=await socialDb.storage.from('aam-social-media').uploadToSignedUrl(audioSigned.path,audioSigned.token,audio,{contentType:audio.type,upsert:false});if(audioUpload.error)throw audioUpload.error;audioPath=audioSigned.path;uploadedPaths.push(audioPath);}
+  const attribution=window.aamSelectedAdminAudioAttribution;
+  const caption=[document.getElementById('aamAdminCaption')?.value||'',attribution?('Music: '+attribution.title+' — '+attribution.creator+' ('+attribution.license+') '+attribution.source):''].filter(Boolean).join('\n\n');
+  publishAttempted=true;
+  await adminApi('POST',{action:'publish_post',media_path:signed.path,thumbnail_path:thumbnailPath,audio_path:audioPath,mime_type:file.type,is_locked:file.type.startsWith('video/')&&!!document.getElementById('aamAdminLockVideo')?.checked,caption});
+  window.aamSelectedAdminAudio=null;window.aamSelectedAdminAudioAttribution=null;
+  const soundLabel=document.getElementById('aamAdminSoundName');if(soundLabel)soundLabel.textContent='No sound selected';
+  notice('Administrator post published.');aamAdminMixedBlob=null;admin();
+ }catch(e){
+  if(!publishAttempted&&uploadedPaths.length)await Promise.allSettled(uploadedPaths.map(path=>adminApi('POST',{action:'delete_upload',path})));
+  notice(e.message);
+ }
+}
 async function adminDeletePost(id){if(!confirm('Remove this social post?'))return;try{await adminApi('POST',{action:'delete_post',post_id:id});admin();}catch(e){notice(e.message);}}
 async function adminDeleteComment(id){if(!confirm('Delete this comment?'))return;try{await adminApi('POST',{action:'delete_comment',comment_id:id});admin();}catch(e){notice(e.message);}}
 function openTools(){if(!customer()||!token())return;if(typeof window.toolHoldGate==='function'){window.toolHoldGate(()=>{if(typeof window.toolsServicesPage==='function')window.toolsServicesPage();});return;}if(typeof window.toolsServicesPage==='function')window.toolsServicesPage();}
