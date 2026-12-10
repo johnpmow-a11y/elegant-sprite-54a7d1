@@ -5,7 +5,6 @@ const social=readFileSync(new URL('../public/social.js',import.meta.url),'utf8')
 const signals=readFileSync(new URL('../netlify/functions/social-calls.mjs',import.meta.url),'utf8');
 const adminSignals=readFileSync(new URL('../netlify/functions/admin-social-calls.mjs',import.meta.url),'utf8');
 const relay=readFileSync(new URL('../netlify/functions/webrtc-ice-servers.mjs',import.meta.url),'utf8');
-const notices=readFileSync(new URL('../public/third-party-notices.html',import.meta.url),'utf8');
 import { existsSync } from 'node:fs';
 for(const [name,source] of [['call runtime',call],['social call UI',social],['customer signaling',signals],['admin signaling',adminSignals]])assert.ok(!/livekit/i.test(source),`${name} must not use LiveKit`);
 assert.ok(!existsSync(new URL('../public/avatar-lab.html',import.meta.url)));
