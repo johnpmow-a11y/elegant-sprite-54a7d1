@@ -40,6 +40,8 @@ jobs:
         run: |
           node --check public/social.js
           node --check netlify/functions/social-admin.mjs
+          node --check netlify/functions/social-promotions.mjs
+          node --check netlify/functions/social-promotion-admin.mjs
           node --check netlify/functions/social-chat.mjs
           node --check netlify/functions/movie-studio-stane-chat.mjs
       - name: Install lightweight worker test dependency
