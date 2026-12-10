@@ -31,6 +31,9 @@ body[data-carrier="fedex"] .nslTrackFooter{background:#4d148c!important;color:#f
 body[data-carrier="dhl"] .leaflet-overlay-pane path{stroke:#d40511!important}
 body[data-carrier="fedex"] .leaflet-overlay-pane path{stroke:#ff6200!important}
 body[data-carrier="dhl"] .nslMapVehicleIcon,body[data-carrier="fedex"] .nslMapVehicleIcon{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+body[data-carrier="nsl"] .nslTrackTop{background:linear-gradient(90deg,rgba(31,36,29,.96),rgba(58,65,46,.78)),url('/national-way-hero.svg') center/cover no-repeat!important;border-bottom:1px solid #69764a!important}
+body[data-carrier="nsl"] .nslTrackCard{border:1px solid #69764a!important;box-shadow:0 12px 32px rgba(22,29,20,.16)!important}
+body[data-carrier="nsl"] .nslTrackBrand img{width:42px;height:42px;object-fit:contain;border-radius:8px}
 </style></head>
 <body><main id="trackingRoot" class="nslTrackingScreen"><section id="trackResult" class="nslTrackShell"><div class="nslTrackCard nslTrackLoading"><div class="nslTrackSummary"><div class="nslLoadingRing"></div><h2>Preparing shipment tracking</h2><p>Loading the latest shipment status and route information…</p><div class="nslLoadingBar"><span></span></div><small>Please wait while the route information is prepared.</small></div></div></section></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -42,7 +45,7 @@ const clean=v=>String(v||'').trim();
 const expected=s=>{if(!s.expected_date)return 'Not specified';const d=new Date(s.expected_date+'T00:00:00');const date=Number.isNaN(d.getTime())?s.expected_date:d.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});let time='';if(s.expected_time){const tm=new Date('1970-01-01T'+s.expected_time+':00');time=' · '+(Number.isNaN(tm.getTime())?s.expected_time:tm.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}));}return date+time};
 const copyCode=async(code,button)=>{try{await navigator.clipboard.writeText(code);button.textContent='Copied';}catch{prompt('Copy tracking code',code)}};
 const statusLabel=s=>s.status||'Shipment Registered';
-function loading(){box.innerHTML='<div class="nslTrackCard nslTrackLoading"><div class="nslTrackSummary"><div class="nslLoadingRing"></div><h2>Preparing FAST route</h2><p>Loading shipment route and map information…</p><div class="nslLoadingBar"><span></span></div><small>Please wait while the route information is prepared.</small></div></div>';}
+function loading(){box.innerHTML='<div class="nslTrackCard nslTrackLoading"><div class="nslTrackSummary"><div class="nslLoadingRing"></div><h2>Preparing shipment tracking</h2><p>Loading the latest shipment status and route information…</p><div class="nslLoadingBar"><span></span></div><small>Please wait while the route information is prepared.</small></div></div>';}
 function countryFlag(country){const c=clean(country).toLowerCase();const map={'nigeria':'🇳🇬','united states':'🇺🇸','usa':'🇺🇸','united kingdom':'🇬🇧','canada':'🇨🇦','india':'🇮🇳','france':'🇫🇷','germany':'🇩🇪','china':'🇨🇳','united arab emirates':'🇦🇪','uae':'🇦🇪','south africa':'🇿🇦','australia':'🇦🇺','ghana':'🇬🇭','kenya':'🇰🇪','saudi arabia':'🇸🇦','qatar':'🇶🇦','japan':'🇯🇵'};return map[c]||'🌍'}
 function render(s){
  const carrier=s.carrier||'nsl';document.body.dataset.carrier=carrier;const brand=carrier==='dhl'?'DHL Delivery':carrier==='fedex'?'FedEx Delivery':'National Way Delivery Logistics',brandLogo=carrier==='nsl'?'<img src="/national-way-logo.svg" alt="National Way Delivery Logistics">':'<span class="nslTrackCarrierMark">'+(carrier==='dhl'?'DHL':'FedEx')+'</span>';const routeLabel=brand.toUpperCase()+' ROUTE';
