@@ -49,17 +49,6 @@ export async function handler(event){
    const ext=photoMatch[1].toLowerCase().replace('jpeg','jpg');
    attachments.push({filename:'shipment-parcel.'+ext,content:Buffer.from(photoMatch[2].replace(/\s+/g,''),'base64'),contentType:'image/'+(ext==='jpg'?'jpeg':ext),cid:'shipment-parcel-photo'});
   }
-  const htmlMessage=esc(message).replace(/\n/g,'<br>');
-  const details=[
-   [carrier==='nsl'?'Sender name':'Sender',shipment.sender_name],
-   ['Customer phone number',shipment.customer_phone],
-   ['Current status',shipment.status],
-   ['Current location',[shipment.current_location,shipment.current_state,shipment.current_country].filter(Boolean).join(', ')],
-   ['Destination',[shipment.destination_state,shipment.destination,shipment.destination_country].filter(Boolean).join(', ')],
-   ['Expected delivery',[shipment.expected_date,shipment.expected_time].filter(Boolean).join(' ')||'To be confirmed'],
-   ['Reason / note',shipment.reason]
-  ].map(([label,value])=>value?`<tr><td style="padding:10px 12px;color:#50627b;border-bottom:1px solid #e5ebf3;width:42%">${esc(label)}</td><td style="padding:10px 12px;color:#122642;font-weight:600;border-bottom:1px solid #e5ebf3">${esc(value)}</td></tr>`:'').join('');
-  const origin=String(process.env.URL||'').replace(/\/$/,'');
   const copyUrl=`${origin}/copy-tracking.html?code=${encodeURIComponent(shipment.tracking_code)}&carrier=${encodeURIComponent(carrier)}&track=${encodeURIComponent(shipment.public_token||'')}`;
   const header=carrier==='nsl'
    ?`<div style="padding:26px 24px;background:#071d39;color:#fff;text-align:center"><div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap">${brandMark}</div><img src="cid:shipping-route-banner" alt="National Way aircraft and transport banner" style="display:block;width:100%;max-width:560px;height:auto;max-height:170px;object-fit:cover;border-radius:12px;margin:16px auto 0;border:1px solid rgba(255,255,255,.3)"><h1 style="font-size:23px;line-height:1.3;margin:18px 0 6px;color:#fff">Shipment Delivery Update</h1><p style="margin:0;color:#d8e6fb">National Way Delivery Logistics • Customer Delivery Notice</p></div>`
