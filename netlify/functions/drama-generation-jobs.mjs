@@ -129,7 +129,7 @@ export async function handler(event) {
     const action = String(body.action || '');
     if (internal && !['enqueue', 'list'].includes(action)) return json(403, { error: 'This private service credential cannot perform that generation action.' });
 
-    if (action === 'sign_audio_upload' || action === 'audio_library_list') {
+    if (action === 'sign_audio_upload' || action === 'delete_audio_upload') {
       const projectId = String(body.project_id || '');
       if (!UUID.test(projectId)) return json(400, { error: 'Choose a valid Movie Studio project.' });
       const prefix = `admin/drama-audio/${projectId}/`;
@@ -149,15 +149,15 @@ export async function handler(event) {
         if (!response.ok) return json(502, { error: data.message || 'Could not prepare private Studio music storage.' });
         return json(200, { ok: true, path, token: data.token });
       }
-      const response = await fetch(`${url}/storage/v1/object/list/aam-social-media`, {
-        method: 'POST',
-        headers: headers(key, { 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ prefix, limit: 100, offset: 0, sortBy: { column: 'name', order: 'asc' } }),
-        signal: AbortSignal.timeout(20000)
+      const path = String(body.path || '');
+      if (!path.startsWith(prefix) || !/^[0-9a-f-]{36}\\.(?:mp3|m4a|aac|wav|ogg|webm)$/i.test(path.slice(prefix.length))) {
+        return json(400, { error: 'Invalid Studio music cleanup path.' });
+      }
+      const response = await fetch(`${url}/storage/v1/object/aam-social-media/${path.split('/').map(encodeURIComponent).join('/')}`, {
+        method: 'DELETE', headers: headers(key), signal: AbortSignal.timeout(20000)
       });
-      const items = await response.json().catch(() => []);
-      if (!response.ok) throw new Error(items.message || 'Could not load saved Studio music.');
-      return json(200, { ok: true, tracks: (Array.isArray(items) ? items : []).filter(item => item && item.name && /\\.(mp3|m4a|aac|wav|ogg|webm)$/i.test(item.name)).map(item => ({ name: item.name, asset: 'supabase://' + prefix + item.name, size: Number(item.metadata?.size || 0), mime_type: item.metadata?.mimetype || '' })) });
+      if (!response.ok) throw new Error('Could not clean up the unused Studio music upload.');
+      return json(200, { ok: true });
     }
 
     if (action === 'pause' || action === 'resume') {
