@@ -66,3 +66,38 @@ test('admin Genflo order access remains supported',async()=>{
   assert.equal(providerCalls(),0);
  });
 });
+
+test('Genflo generation decrypts and uses the encrypted Studio provider key first',async()=>{
+ const {createCipheriv,randomBytes}=await import('node:crypto');
+ const originalFetch=globalThis.fetch;
+ const old={url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY,secret:process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY,legacy:process.env.GENFLO_API_KEY};
+ const master=Buffer.alloc(32,7),plain='genflo-test-key-987654321',iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',master,iv);
+ const ciphertext=Buffer.concat([cipher.update(plain,'utf8'),cipher.final()]);
+ process.env.SUPABASE_URL='https://media-edit-test.supabase.co';
+ process.env.SUPABASE_SERVICE_ROLE_KEY='test-service-role-key';
+ process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY=master.toString('hex');
+ process.env.GENFLO_API_KEY='legacy-key-must-not-be-used';
+ let legacyRead=false,providerKey='';
+ globalThis.fetch=async(url,options={})=>{
+  const target=String(url);
+  if(target.includes('/rest/v1/admin_sessions'))return new Response(JSON.stringify([{token:adminToken}]),{status:200});
+  if(target.includes('/rest/v1/service_payments')&&(!options.method||options.method==='GET'))return new Response(JSON.stringify([{reference,customer_id:'customer-1',service:'Face Swap',status:'paid',details:{photo_paths:['media-edit-orders/customer-1/source.jpg','media-edit-orders/customer-1/target.jpg'],consent_confirmed:true,edit_instruction:'Natural blend'}}]),{status:200});
+  if(target.includes('/rest/v1/aam_ai_studio_provider_secrets'))return new Response(JSON.stringify([{ciphertext:ciphertext.toString('base64'),iv:iv.toString('base64'),auth_tag:cipher.getAuthTag().toString('base64')}]),{status:200});
+  if(target.includes('/rest/v1/aam_provider_api_keys')){legacyRead=true;return new Response(JSON.stringify([{api_key:process.env.GENFLO_API_KEY}]),{status:200});}
+  if(target.includes('/storage/v1/object/sign/ads-manager-private/'))return new Response(JSON.stringify({signedURL:'https://storage.example.test/signed-image'}),{status:200});
+  if(target==='https://api.genflo.io/api/saas'){providerKey=options.headers['x-apikey'];return new Response(JSON.stringify({id:987,status:'pending',usage:{credits:1}}),{status:200});}
+  if(target.includes('/rest/v1/service_payments')&&options.method==='PATCH')return new Response('[]',{status:200});
+  throw new Error('Unexpected request: '+target);
+ };
+ try{
+  const response=await handler({httpMethod:'POST',body:JSON.stringify({token:adminToken,reference,action:'genflo_create'})});
+  const data=JSON.parse(response.body);
+  assert.equal(response.statusCode,200);
+  assert.equal(data.task_id,987);
+  assert.equal(providerKey,plain);
+  assert.equal(legacyRead,false);
+ }finally{
+  globalThis.fetch=originalFetch;
+  for(const [name,value] of Object.entries({SUPABASE_URL:old.url,SUPABASE_SERVICE_ROLE_KEY:old.key,AAM_STUDIO_SECRETS_ENCRYPTION_KEY:old.secret,GENFLO_API_KEY:old.legacy})){if(value===undefined)delete process.env[name];else process.env[name]=value;}
+ }
+});
