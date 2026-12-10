@@ -200,7 +200,7 @@ test('Claude MCP receives a standard HTTP 401 OAuth discovery challenge for all 
   try{
     const r=await handler({httpMethod:'POST',headers:{},body:JSON.stringify({jsonrpc:'2.0',id:10,method:'tools/list'})});
     assert.equal(r.statusCode,401);
-    assert.match(r.headers['WWW-Authenticate'],/resource_metadata="https:\/\/studio\.example\/\.well-known\/oauth-protected-resource"/);
+    assert.match(r.headers['WWW-Authenticate'],/resource_metadata="https:\/\/studio\.example\/\.well-known\/oauth-protected-resource\/mcp"/);
     const call=await handler({httpMethod:'POST',headers:{},body:JSON.stringify({jsonrpc:'2.0',id:11,method:'tools/call',params:{name:'list_movie_projects',arguments:{}}})});
     assert.equal(call.statusCode,401);
     assert.equal(call.headers['WWW-Authenticate'],r.headers['WWW-Authenticate']);
