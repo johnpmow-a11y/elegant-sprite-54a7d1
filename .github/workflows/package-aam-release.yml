@@ -1,3 +1,4 @@
+# Packages the exact feature-branch source without deploying it.
 name: Package All Ads Manager release ZIP
 on:
   push:
