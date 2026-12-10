@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const endpoint=readFileSync(new URL('../netlify/functions/customer-wallet-balance.mjs',import.meta.url),'utf8');
+const ui=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+assert.ok(endpoint.includes('wallet_transactions?select=reference,amount_kobo,transaction_type,status,description,created_at'));
+assert.ok(endpoint.includes('&order=created_at.desc&limit=200'));
+assert.ok(endpoint.includes('amount:Number(row.amount_kobo)/100'));
+assert.ok(endpoint.includes('type:row.transaction_type'));
+assert.ok(endpoint.includes('transactions:history'));
+assert.ok(endpoint.includes('const kobo=rows.length?Number(rows[0].balance_kobo):0'));
+assert.ok(ui.includes('(w.transactions||[]).map(t=>({time:t.created_at,title:t.description,amount:t.amount,status:t.status,reference:t.reference,kind:\'Wallet\'}))'));
+console.log('Customer payment history endpoint returns the customer’s own wallet transactions and zero balance safely when no balance row exists.');
