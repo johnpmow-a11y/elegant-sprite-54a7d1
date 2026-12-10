@@ -126,7 +126,6 @@ export async function handler(event) {
       const rows=await db('shipping_customers?select=id,name,email&on_conflict=email',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{name,email,phone,pin_salt:salt,pin_hash:pinHash(pin,salt)}])});
       const customer=rows[0];
       if(!customer) return json(500,{error:'Could not create your customer account.'});
-      await db(`shipping_shipments?customer_id=is.null&customer_email=eq.${encodeURIComponent(email)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({customer_id:customer.id})});
       const token=randomBytes(32).toString('hex');
       await db('shipping_sessions',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{customer_id:customer.id,token_hash:sha(token),expires_at:new Date(Date.now()+30*86400000).toISOString()}])});
       return json(200,{ok:true,token,customer:{id:customer.id,name:customer.name,email:customer.email}});
@@ -195,8 +194,10 @@ export async function handler(event) {
         return json(200,{shipments:rows});
       }
       if(action==='manager_create'){
-        const payload=shipmentPayload(b,null,carrier);
-        const created=await createShipment(payload,carrier,safeOrigin(b.site_origin,event.headers?.origin||''));
+        const recipientEmail=clean(b.customer_email,254).toLowerCase();
+        const matchingCustomer=recipientEmail?await db(`shipping_customers?select=id&email=eq.${encodeURIComponent(recipientEmail)}&limit=1`):[];
+        const payload=shipmentPayload(b,matchingCustomer[0]?.id||null,carrier);
+        const created=await createShipment(payload,carrier,safeOrigin(event.headers?.origin||'',process.env.URL||''));
         return json(200,{ok:true,...created,free_admin_creation:true});
       }
       const id=clean(b.id,64), status=clean(b.status,40), location=clean(b.current_location,180), country=clean(b.current_country,100), state=clean(b.current_state,100), reason=clean(b.reason,500);
