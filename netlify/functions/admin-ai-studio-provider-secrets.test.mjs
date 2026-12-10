@@ -119,3 +119,43 @@ test('OpenAI screenplay key is verified, encrypted and never returned to the bro
     if (old.model === undefined) delete process.env.DRAMA_SCREENPLAY_MODEL; else process.env.DRAMA_SCREENPLAY_MODEL = old.model;
   }
 });
+
+test('Anthropic Claude key is verified, encrypted and never returned to the browser', async () => {
+  const originalFetch = globalThis.fetch;
+  const old = { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY, encryption: process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY };
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+  process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY = encryptionKey;
+  const secret = 'sk-ant-test-secret-9876';
+  let stored = null;
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes('/rest/v1/admin_sessions')) return new Response(JSON.stringify([{ token }]), { status: 200 });
+    if (target === 'https://api.anthropic.com/v1/models?limit=1') {
+      assert.equal(options.headers['x-api-key'], secret);
+      assert.equal(options.headers['anthropic-version'], '2023-06-01');
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    }
+    if (target.includes('/rest/v1/aam_ai_studio_provider_secrets') && options.method === 'POST') {
+      stored = JSON.parse(options.body);
+      return new Response(null, { status: 204 });
+    }
+    throw new Error('Unexpected fetch: ' + target);
+  };
+  try {
+    const response = await handler({ httpMethod: 'POST', body: JSON.stringify({ token, provider: 'anthropic', action: 'save', api_key: secret }) });
+    const result = JSON.parse(response.body);
+    assert.equal(response.statusCode, 200);
+    assert.equal(result.provider, 'anthropic');
+    assert.equal(result.key_last_four, '9876');
+    assert.equal(result.secret_returned, false);
+    assert.equal(stored.provider, 'anthropic');
+    assert.notEqual(stored.ciphertext, secret);
+    assert.equal(response.body.includes(secret), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (old.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = old.url;
+    if (old.key === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = old.key;
+    if (old.encryption === undefined) delete process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY; else process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY = old.encryption;
+  }
+});
