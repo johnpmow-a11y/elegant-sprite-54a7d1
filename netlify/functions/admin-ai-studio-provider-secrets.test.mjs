@@ -52,7 +52,7 @@ test('provider settings GET exposes configured status and last four characters o
   const old = { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY, openai: process.env.OPENAI_API_KEY };
   process.env.SUPABASE_URL = 'https://example.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
-  process.env.OPENAI_API_KEY = 'sk-openai-env-1234';
+  process.env.OPENAI_API_KEY = 'test_openai_env_key_1234';
   globalThis.fetch = async (url) => {
     const target = String(url);
     if (target.includes('/rest/v1/admin_sessions')) return new Response(JSON.stringify([{ token }]), { status: 200 });
@@ -86,7 +86,7 @@ test('OpenAI screenplay key is verified, encrypted and never returned to the bro
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
   process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY = encryptionKey;
   process.env.DRAMA_SCREENPLAY_MODEL = 'gpt-6.2-sol';
-  const secret = 'sk-test-openai-secret-9876';
+  const secret = 'test_openai_provider_secret_9876';
   let stored = null;
   globalThis.fetch = async (url, options = {}) => {
     const target = String(url);
