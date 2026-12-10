@@ -18,13 +18,13 @@ test('STANE uses the configured private OpenAI key and returns a chat reply',asy
   if(target.includes('/rest/v1/aam_ai_studio_provider_secrets'))return new Response('[]',{status:200});
   if(target==='https://api.openai.com/v1/responses'){
    assert.equal(options.headers.Authorization,'Bearer test-openai-key');
-   const body=JSON.parse(options.body);assert.match(body.instructions,/You are STANE/);assert.equal(body.input.at(-1).role,'user');
+   const body=JSON.parse(options.body);assert.match(body.instructions,/You are STANE/);assert.match(body.instructions,/EXISTING PROJECT CONTEXT/);assert.match(body.instructions,/Amara/);assert.equal(body.input.at(-1).role,'user');
    return new Response(JSON.stringify({output_text:'Hello. I am STANE, your Movie Studio assistant.'}),{status:200});
   }
   throw new Error('Unexpected request '+target);
  };
  try{
-  const r=await handler({httpMethod:'POST',body:JSON.stringify({token,project_title:'Test project',messages:[{role:'user',content:'Hello STANE'}]})});
+  const r=await handler({httpMethod:'POST',body:JSON.stringify({token,project_title:'Test project',project_context:JSON.stringify({characters:{Amara:{appearance:'Reference character'}}}),messages:[{role:'user',content:'Hello STANE'}]})});
   const data=JSON.parse(r.body);assert.equal(r.statusCode,200);assert.equal(data.ok,true);assert.match(data.reply,/I am STANE/);
  }finally{
   globalThis.fetch=oldFetch;
