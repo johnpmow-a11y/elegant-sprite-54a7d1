@@ -231,7 +231,7 @@ async function searchSoundLibrary(loadMore=false){
   });
  })();
  const openverseSearch=(async()=>{
-  const params=new URLSearchParams({q,license:'cc0,by,by-sa,pdm',page:String(page+1),page_size:'30',mature:'false',filter_dead:'true'});
+  const params=new URLSearchParams({q,license:'cc0,by,by-sa,pdm',license_type:'commercial',page:String(page+1),page_size:'20',mature:'false',filter_dead:'true'});
   const response=await fetch('https://api.openverse.org/v1/audio/?'+params.toString(),{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error('Openverse search is temporarily unavailable.');
   const data=await response.json(),results=Array.isArray(data.results)?data.results:[];
