@@ -34,12 +34,19 @@ body[data-carrier="dhl"] .nslMapVehicleIcon,body[data-carrier="fedex"] .nslMapVe
 body[data-carrier="nsl"] .nslTrackTop{background:linear-gradient(90deg,rgba(31,36,29,.96),rgba(58,65,46,.78)),url('/national-way-hero.svg') center/cover no-repeat!important;border-bottom:1px solid #69764a!important}
 body[data-carrier="nsl"] .nslTrackCard{border:1px solid #69764a!important;box-shadow:0 12px 32px rgba(22,29,20,.16)!important}
 body[data-carrier="nsl"] .nslTrackBrand img{width:42px;height:42px;object-fit:contain;border-radius:8px}
+.nslTrackLoading .nslTrackBrand{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 18px;font-weight:900;font-size:15px}
+.nslTrackLoading .nslTrackBrand img{width:44px;height:44px;object-fit:contain;border-radius:8px}
+.nslTrackLoading .nslTrackCarrierMark{display:inline-flex;align-items:center;justify-content:center;min-width:54px;height:34px;padding:0 8px;border-radius:7px;font-size:20px;font-weight:1000;background:#fff;color:#d40511}
+body[data-carrier="dhl"] .nslTrackLoading .nslTrackCarrierMark{background:#ffcc00;color:#d40511}
+body[data-carrier="fedex"] .nslTrackLoading .nslTrackCarrierMark{background:#4d148c;color:#fff}
+body[data-carrier="fedex"] .nslTrackLoading .nslTrackCarrierMark span{color:#ff6200}
 </style></head>
-<body><main id="trackingRoot" class="nslTrackingScreen"><section id="trackResult" class="nslTrackShell"><div class="nslTrackCard nslTrackLoading"><div class="nslTrackSummary"><div class="nslLoadingRing"></div><h2>Preparing shipment tracking</h2><p>Loading the latest shipment status and route information…</p><div class="nslLoadingBar"><span></span></div><small>Please wait while the route information is prepared.</small></div></div></section></main>
+<body><main id="trackingRoot" class="nslTrackingScreen"><section id="trackResult" class="nslTrackShell"><div class="nslTrackCard nslTrackLoading"><div class="nslTrackSummary"><div id="trackLoaderBrand" class="nslTrackBrand"></div><div class="nslLoadingRing"></div><h2>Preparing shipment tracking</h2><p>Loading the latest shipment status and route information…</p><div class="nslLoadingBar"><span></span></div><small>Please wait while the route information is prepared.</small></div></div></section></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (async()=>{
-const q=new URLSearchParams(location.search),token=q.get('track')||'',API='/.netlify/functions/shipping-portal',box=document.getElementById('trackResult');
+const q=new URLSearchParams(location.search),token=q.get('track')||'',API='/.netlify/functions/shipping-portal',box=document.getElementById('trackResult'),carrierHint=(q.get('carrier')||'nsl').toLowerCase(),initialCarrier=['nsl','dhl','fedex'].includes(carrierHint)?carrierHint:'nsl';
+document.body.dataset.carrier=initialCarrier;const loaderBrand=document.getElementById('trackLoaderBrand');if(loaderBrand){loaderBrand.innerHTML=initialCarrier==='nsl'?'<img src="/national-way-logo.svg" alt="National Way Delivery Logistics"><span>National Way Delivery Logistics</span>':initialCarrier==='dhl'?'<span class="nslTrackCarrierMark">DHL</span><span>DHL Delivery</span>':'<span class="nslTrackCarrierMark">Fed<span>Ex</span></span><span>FedEx Delivery</span>';}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=v=>String(v||'').trim();
 const expected=s=>{if(!s.expected_date)return 'Not specified';const d=new Date(s.expected_date+'T00:00:00');const date=Number.isNaN(d.getTime())?s.expected_date:d.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});let time='';if(s.expected_time){const tm=new Date('1970-01-01T'+s.expected_time+':00');time=' · '+(Number.isNaN(tm.getTime())?s.expected_time:tm.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}));}return date+time};
