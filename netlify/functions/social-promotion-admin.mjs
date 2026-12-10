@@ -3,7 +3,7 @@ const uuid=/^[0-9a-f-]{36}$/i;
 const h=(key,extra={})=>({apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:`Bearer ${key}`}),...extra});
 async function db(path,options={}){const u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!u||!k)throw new Error('Promotion admin service is not configured.');const r=await fetch(`${u}/rest/v1/${path}`,{...options,headers:h(k,{'Content-Type':'application/json',...(options.headers||{})})});const d=await r.json().catch(()=>[]);if(!r.ok)throw new Error(d.message||d.error||'Promotion admin request failed.');return d;}
 async function adminSession(token){if(!uuid.test(token))return null;const rows=await db(`admin_sessions?select=token&token=eq.${encodeURIComponent(token)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&limit=1`);return rows[0]||null;}
-async function signedRead(path){const u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;const r=await fetch(`${u}/storage/v1/object/sign/aam-social-media/${path}`,{method:'POST',headers:h(k,{'Content-Type':'application/json'}),body:JSON.stringify({expiresIn:1800})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'Could not load promotion picture.');const p=d.signedURL||d.signedUrl||'';return (p.startsWith('http://')||p.startsWith('https://'))?p:u+(p.startsWith('/storage/v1/')?p:'/storage/v1'+(p.startsWith('/')?p:'/'));}
+async function signedRead(path){const u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY,encoded=String(path).split('/').map(encodeURIComponent).join('/');const r=await fetch(`${u}/storage/v1/object/sign/aam-social-media/${encoded}`,{method:'POST',headers:h(k,{'Content-Type':'application/json'}),body:JSON.stringify({expiresIn:1800})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||'Could not load promotion picture.');const p=d.signedURL||d.signedUrl||'';return (p.startsWith('http://')||p.startsWith('https://'))?p:u+(p.startsWith('/storage/v1/')?p:'/storage/v1'+(p.startsWith('/')?p:'/'));}
 export async function handler(event){
  if(event.httpMethod==='OPTIONS')return json(204,{});
  try{
@@ -13,7 +13,7 @@ export async function handler(event){
    const ids=[...new Set(rows.map(x=>x.customer_id))];
    const profiles=ids.length?await db('aam_social_profiles?select=customer_id,display_name,avatar_path&customer_id=in.('+ids.join(',')+')'):[];
    const names=new Map(profiles.map(x=>[x.customer_id,x.display_name||'Customer']));
-   const items=await Promise.all(rows.map(async x=>({...x,customer_name:names.get(x.customer_id)||'Customer',media_url:await signedRead(x.media_path)})));
+   const items=await Promise.all(rows.map(async x=>({...x,media_type:x.media_type||'image',customer_name:names.get(x.customer_id)||'Customer',media_url:await signedRead(x.media_path)})));
    return json(200,{promotions:items,provider_connected:false});
   }
   if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed.'});
