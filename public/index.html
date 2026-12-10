@@ -2011,28 +2011,33 @@ function adminDramaAppendAudioTrack(track,kind){
  box.value=JSON.stringify([...layers,layer],null,2);
  toast('Added '+(track.title||'sound')+' to this scene.');
 }
-function adminDramaStudioAudioSaved(track){
+async function adminDramaStudioAudioSaved(track){
+ const projectId=localStorage.getItem('aamMovieStudioProjectId')||'';
+ if(!projectId)throw new Error('Select a Movie Studio project before saving music.');
+ let projectData={};try{projectData=JSON.parse(localStorage.getItem('aamMovieStudioProjectData:'+projectId)||'{}');}catch{}
+ const library=Array.isArray(projectData.studio_audio_library)?projectData.studio_audio_library:[];
+ if(library.some(item=>item.asset===track.asset))return;
+ const nextData={...projectData,studio_audio_library:[...library,track].slice(-200)};
+ const result=await adminDramaApi({action:'project_update',movie_project_id:projectId,project_data:nextData});
+ const saved=result.project?.project_data||nextData;
+ localStorage.setItem('aamMovieStudioProjectData:'+projectId,JSON.stringify(saved));
  const attribution={title:track.title,creator:track.creator,license:track.license,source:track.source,licenseUrl:track.licenseUrl,credit:track.credit};
  adminDramaAppendAudioTrack({asset:track.asset,title:track.title,attribution});
  adminDramaLoadStudioMusic();
 }
-function adminDramaUseSavedAudio(asset,name){
+function adminDramaUseSavedAudio(track){
  const kind=document.getElementById('dramaStudioAudioKind')?.value||'music';
- adminDramaAppendAudioTrack({asset,title:name,attribution:{title:name,creator:'Saved Studio upload',license:'User-owned audio',source:'Private Movie Studio library'}},kind);
+ const attribution={title:track.title,creator:track.creator,license:track.license,source:track.source,licenseUrl:track.licenseUrl,credit:track.credit};
+ adminDramaAppendAudioTrack({asset:track.asset,title:track.title,attribution},kind);
 }
 async function adminDramaLoadStudioMusic(){
  const box=document.getElementById('dramaStudioMusicTracks');if(!box)return;
- const projectId=localStorage.getItem('aamMovieStudioProjectId')||'',token=sessionStorage.getItem('btAdminToken')||'';
+ const projectId=localStorage.getItem('aamMovieStudioProjectId')||'';
  if(!projectId){box.textContent='Select a movie project to view its private music.';return;}
- box.textContent='Loading saved music…';
- try{
-  const response=await fetch('/.netlify/functions/drama-generation-jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'audio_library_list',token,project_id:projectId})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'Could not load saved Studio music.');
-  const tracks=data.tracks||[];
-  box.innerHTML=tracks.length?tracks.map((track,index)=>'<div class="history-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>'+esc(track.name)+' <small>· '+(Number(track.size||0)/1048576).toFixed(2)+' MB</small></span><button class="btn secondary" type="button" data-studio-audio-index="'+index+'">Add to scene</button></div>').join(''):'No music has been saved to this project yet. Browse the library or choose audio from your phone.';
-  box.querySelectorAll('[data-studio-audio-index]').forEach(button=>button.addEventListener('click',()=>{const track=tracks[Number(button.dataset.studioAudioIndex)];if(track)adminDramaUseSavedAudio(track.asset,track.name);}));
- }catch(error){box.textContent=error.message||'Could not load saved Studio music.';}
+ let projectData={};try{projectData=JSON.parse(localStorage.getItem('aamMovieStudioProjectData:'+projectId)||'{}');}catch{}
+ const tracks=Array.isArray(projectData.studio_audio_library)?projectData.studio_audio_library:[];
+ box.innerHTML=tracks.length?tracks.map((track,index)=>'<div class="history-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>'+esc(track.title||'Studio music')+' <small>· '+esc(track.creator||'')+' · '+esc(track.license||'')+'</small></span><button class="btn secondary" type="button" data-studio-audio-index="'+index+'">Add to scene</button></div>').join(''):'No music has been saved to this project yet. Browse the library or choose audio from your phone.';
+ box.querySelectorAll('[data-studio-audio-index]').forEach(button=>button.addEventListener('click',()=>{const track=tracks[Number(button.dataset.studioAudioIndex)];if(track)adminDramaUseSavedAudio(track);}));
 }
 window.aamStudioAudioSaved=adminDramaStudioAudioSaved;
 async function adminDramaQueueScene(){
