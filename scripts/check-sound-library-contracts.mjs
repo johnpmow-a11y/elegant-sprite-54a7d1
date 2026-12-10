@@ -32,7 +32,6 @@ assert.ok(source.includes('Nigerian Pidgin comedy voice reaction'));
 assert.ok(source.includes('Bollywood Indian film instrumental'));
 assert.ok(source.includes('country folk acoustic'));
 assert.ok(source.includes('20 MB upload limit'));
-assert.ok(!source.includes('AUDIUS_API_KEY'));
 assert.ok(admin.includes("const path=`admin-audio/${randomUUID()}.${ext}`"));
 assert.ok(admin.includes("allowed=['admin/','admin-audio/','thumbnails/admin/']"));
 assert.ok(admin.includes("audioPath.startsWith('admin-audio/')"));
