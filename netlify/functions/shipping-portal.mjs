@@ -213,7 +213,7 @@ export async function handler(event) {
         if(!['car','airplane','ship'].includes(vehicleType))return json(400,{error:'Choose car, airplane or ship as the transport type.'});
         if(expectedDate&&!/^\d{4}-\d{2}-\d{2}$/.test(expectedDate))return json(400,{error:'Expected delivery date is invalid.'});
         if(expectedTime&&!/^\d{2}:\d{2}$/.test(expectedTime))return json(400,{error:'Expected delivery time is invalid.'});
-        let vehicleProgress=Math.max(6,Math.min(92,Number(b.vehicle_progress)||8));
+        let vehicleProgress=Math.max(0,Math.min(100,Number(b.vehicle_progress)||0));
         let progress=vehicleProgress;
         if(status==='Delivered'){progress=100;vehicleProgress=100;}
         else if(status==='At Warehouse'||status==='On Hold'||status==='Shipment Registered'){progress=0;vehicleProgress=0;}
