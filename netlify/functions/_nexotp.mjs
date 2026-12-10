@@ -6,7 +6,7 @@ export async function supplier(path,options={}){
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||d.message||'NexOTP request failed.'),{status:r.status,details:d});return d;
 }
 export async function db(path,options={}){
- const base=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!base||!key)throw new Error('Supabase server settings are missing.');
+ const base=String(process.env.SUPABASE_URL||'').replace(/\/+$/,''),key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!base||!key)throw new Error('Supabase server settings are missing.');
  const r=await fetch(base+'/rest/v1/'+path,{...options,signal:AbortSignal.timeout(12000),headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':'application/json',...(options.headers||{})}});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.message||d.error||'Database request failed.'),{status:r.status,details:d});return d;
 }
