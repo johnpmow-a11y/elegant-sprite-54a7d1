@@ -39,6 +39,7 @@ jobs:
       - name: Check chat media UI syntax
         run: |
           node --check public/social.js
+          node --check netlify/functions/social-admin.mjs
           node --check netlify/functions/social-chat.mjs
           node --check netlify/functions/movie-studio-stane-chat.mjs
       - name: Install lightweight worker test dependency
