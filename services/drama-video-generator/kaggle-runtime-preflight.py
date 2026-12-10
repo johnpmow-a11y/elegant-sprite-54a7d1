@@ -101,8 +101,26 @@ def main() -> int:
         for item in checks.values()
         if isinstance(item, dict)
     )
+    gpu_present = bool(gpu_rows) and max_vram >= MIN_VRAM_MIB
+    report["preflight_status"] = (
+        "gpu_ready" if report["safe_to_install"]
+        else "cpu_only" if not gpu_rows
+        else "gpu_present_requirements_not_met"
+    )
+    report["gpu_ready"] = gpu_present and bool(checks["pytorch_cuda"].get("ok"))
+    if not gpu_present:
+        report["note"] = (
+            "CPU-only runtime detected. This read-only diagnostic completed normally; "
+            "GPU installation and rendering remain unavailable until a GPU runtime is selected."
+        )
+    elif not report["safe_to_install"]:
+        report["note"] = (
+            "GPU detected, but one or more installation prerequisites failed. "
+            "No installation or rendering was started."
+        )
     print(json.dumps(report, indent=2))
-    return 0 if report["safe_to_install"] else 2
+    # Diagnostic completion is distinct from GPU readiness. CPU-only is not GPU-ready.
+    return 0
 
 
 if __name__ == "__main__":
