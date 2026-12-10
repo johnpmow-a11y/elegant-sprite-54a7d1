@@ -31,5 +31,5 @@ jobs:
           node-version: '22'
       - name: Check shipping backend syntax
         run: node --check netlify/functions/shipping-portal.mjs
-      - name: Check waybill and tracking contracts
+      - name: Check immutable tracking number and carrier email contracts
         run: node scripts/check-shipping-carrier-tracking.mjs
