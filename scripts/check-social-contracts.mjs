@@ -9,7 +9,6 @@ const chat=read('netlify/functions/social-chat.mjs');
 const calls=read('netlify/functions/social-calls.mjs');
 const adminCalls=read('netlify/functions/admin-social-calls.mjs');
 const rtc=read('public/aam-webrtc-call.js');
-const avatar=read('public/aam-webrtc-avatar.js');
 const voice=read('public/aam-webrtc-voice.js');
 const ice=read('netlify/functions/webrtc-ice-servers.mjs');
 const sw=read('public/sw.js');
@@ -25,7 +24,7 @@ const checks=[
  ['WebRTC uses authenticated database signalling and realtime wake-ups',rtc.includes("channel('aam-call-' + callId")&&rtc.includes("channel.on('broadcast'")&&calls.includes('signal_send')&&signalMigration.includes('aam_call_signal_events')],
  ['Free TURN relay credentials are requested server-side from Metered Open Relay',ice.includes('METERED_TURN_API_KEY')&&ice.includes('.metered.live/api/v1/turn/credentials')&&ui.includes('/.netlify/functions/webrtc-ice-servers')],
  ['no LiveKit runtime, SDK, credentials, or legacy call endpoints are shipped',!existsSync(new URL('../netlify/functions/livekit-calls.mjs',import.meta.url))&&!existsSync(new URL('../netlify/functions/admin-livekit-calls.mjs',import.meta.url))&&!existsSync(new URL('../netlify/functions/livekit-token.mjs',import.meta.url))&&!existsSync(new URL('../public/aam-livekit-voice.js',import.meta.url))&&!ui.includes('livekit-client')&&!calls.toLowerCase().includes('livekit')&&!adminCalls.toLowerCase().includes('livekit')],
- ['avatar uses on-device face, pose and hand tracking with canvas video output',avatar.includes('FaceLandmarker')&&avatar.includes('PoseLandmarker')&&avatar.includes('HandLandmarker')&&avatar.includes('captureStream(24)')&&avatar.includes("session.replaceTrack('video',avatarTrack)")],
+ ['real-person replacement does not ship the removed avatar or faceplate renderer',!existsSync(new URL('../public/aam-webrtc-avatar.js',import.meta.url))&&!ui.includes('aam-webrtc-avatar.js')],
  ['voice effects support original, female, male, echo and robot modes over WebRTC',voice.includes("female:{pitch:4.5")&&voice.includes("male:{pitch:-3.5")&&voice.includes("echo:{")&&voice.includes("robot:{")&&voice.includes("session.replaceTrack('audio',outputTrack)")&&ui.includes('aam-webrtc-voice.js')],
  ['voice effect controls are wired into calls and microphone mute state',ui.includes('ensureCallVoiceControls()')&&ui.includes('setCallVoiceStyle')&&ui.includes('aamCallVoiceController?.setMuted(!track.enabled)')],
  ['opening a private chat creates a full-screen conversation view',ui.includes("document.body.classList.add('aam-chat-fullscreen-active')")&&css.includes('body.aam-chat-fullscreen-active .topbar')&&css.includes('.aam-social-chat-screen{position:fixed!important;inset:0!important')],
@@ -46,7 +45,7 @@ const checks=[
  ['Paystack checkout and verification reject test keys and require live keys',paystackCreate.includes("startsWith('sk_live_')")&&paystackVerify.includes("startsWith('sk_live_')")],
  ['existing Gmail sender configuration remains server-side',mail.includes('GMAIL_USER')&&mail.includes('GMAIL_APP_PASSWORD')&&mail.includes('nodemailer')],
  ['customer login remains username plus four-digit code with existing session RPC',index.includes('bt_customer_login')&&index.includes('exactly four digits')&&!index.includes('supabase.auth.signInWithPassword')],
- ['service worker caches the current WebRTC call, avatar and voice modules',sw.includes('/aam-webrtc-call.js')&&sw.includes('/aam-webrtc-avatar.js')&&sw.includes('/aam-webrtc-voice.js')],
+ ['service worker caches only shipped WebRTC call and voice modules',sw.includes('/aam-webrtc-call.js')&&!sw.includes('/aam-webrtc-avatar.js')&&sw.includes('/aam-webrtc-voice.js')],
  ['deployment guide documents WebRTC, Metered Open Relay and the new chat migrations',deployment.includes('WEBRTC AUDIO AND VIDEO CALLING')&&deployment.includes('METERED_TURN_API_KEY')&&deployment.includes('20261125100000_chat_message_reactions.sql')],
  ['TOOLS access requires a continuous 3-second hold, not biometrics',index.includes('function toolHoldGate(')&&index.includes('},3000)')&&!index.includes('navigator.credentials')&&!existsSync(new URL('../netlify/functions/tools-biometric.mjs',import.meta.url))]
 ];
