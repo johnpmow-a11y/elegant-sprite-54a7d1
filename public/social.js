@@ -529,12 +529,21 @@ async function connectCall(callId,callType='audio',authToken=null,preparedCamera
    onState:state=>{setCallStatus(state);if(state==='Connected'){const b=document.getElementById('aamEnableCallAudio');if(b)b.style.display='none';}},
    onRemoteStream:stream=>{
     aamRemoteCallStream=stream;const media=document.getElementById('aamCallMedia');if(!media)return;
-    let el=media.querySelector('[data-remote="true"]');
-    const hasVideo=stream.getVideoTracks().length>0;
-    if(el&&((hasVideo&&el.tagName!=='VIDEO')||(!hasVideo&&el.tagName!=='AUDIO'))){el.remove();el=null;}
-    if(!el){el=document.createElement(hasVideo?'video':'audio');el.dataset.remote='true';el.autoplay=true;el.playsInline=true;el.setAttribute('playsinline','');el.className=hasVideo?'aam-social-remote-video':'aam-social-remote-audio';if(hasVideo){el.controls=false;el.muted=false;el.disablePictureInPicture=true;el.setAttribute('aria-label','Other caller video');}media.appendChild(el);}
-    if(el.srcObject!==stream)el.srcObject=stream;
-    el.play?.().catch(()=>{const b=document.getElementById('aamEnableCallAudio');if(b)b.style.display='inline-flex';});
+    const hasVideo=stream.getVideoTracks().length>0,audioTracks=stream.getAudioTracks();
+    let video=media.querySelector('video[data-remote="true"]'),audio=media.querySelector('audio[data-remote-audio="true"]');
+    if(hasVideo){
+     if(!video){video=document.createElement('video');video.dataset.remote='true';video.autoplay=true;video.playsInline=true;video.muted=true;video.setAttribute('playsinline','');video.className='aam-social-remote-video';video.controls=false;video.disablePictureInPicture=true;video.setAttribute('aria-label','Other caller video');media.appendChild(video);}
+     if(video.srcObject!==stream)video.srcObject=stream;
+     // Muted remote video can autoplay on iOS; remote sound is played separately.
+     video.play?.().catch(()=>{});
+    }else if(video){video.remove();video=null;}
+    if(audioTracks.length){
+     if(!audio){audio=document.createElement('audio');audio.dataset.remoteAudio='true';audio.autoplay=true;audio.playsInline=true;audio.setAttribute('playsinline','');audio.className='aam-social-remote-audio';audio.setAttribute('aria-label','Other caller audio');media.appendChild(audio);}
+     const audioStream=new MediaStream(audioTracks);
+     if(!audio.srcObject||audio.srcObject.getAudioTracks().map(t=>t.id).join(',')!==audioTracks.map(t=>t.id).join(','))audio.srcObject=audioStream;
+     audio.play?.().then(()=>{const b=document.getElementById('aamEnableCallAudio');if(b)b.style.display='none';}).catch(()=>{const b=document.getElementById('aamEnableCallAudio');if(b)b.style.display='inline-flex';});
+    }else if(audio){audio.pause();audio.srcObject=null;audio.remove();}
+    if(!hasVideo&&audio&&!media.querySelector('[data-remote="true"]')){audio.dataset.remote='true';}
     arrangeCallVideoTiles();
    }
   });
@@ -560,7 +569,7 @@ async function toggleCallMicrophone(){if(!aamWebRtcSession)return;const track=aa
 function ensureCallVoiceControls(){const actions=document.querySelector('.aam-social-call-actions');if(!actions)return;let select=document.getElementById('aamCallVoiceStyle');if(!select){select=document.createElement('select');select.id='aamCallVoiceStyle';select.className='aam-social-btn secondary aam-call-voice-style';select.setAttribute('aria-label','Voice effect');select.innerHTML='<option value="natural">Voice: Original</option><option value="female">Female style</option><option value="male">Male style</option><option value="echo">Echo</option><option value="robot">Robot</option>';select.addEventListener('change',()=>setCallVoiceStyle(select.value));actions.appendChild(select);}select.style.display='inline-flex';select.value='natural';}
 async function setCallVoiceStyle(mode){if(!aamWebRtcSession||!aamLocalCallStream)return notice('Start an audio or video call before choosing a voice effect.');const select=document.getElementById('aamCallVoiceStyle');try{if(mode==='natural'){if(aamCallVoiceController){await aamCallVoiceController.stop({restoreMic:true});aamCallVoiceController=null;}if(select)select.value='natural';setCallStatus('Original microphone voice restored.');return;}if(aamCallVoiceController){aamCallVoiceController.setMode(mode);}else{const module=await import('./aam-webrtc-voice.js?v=20261128formantvoice1');aamCallVoiceController=await module.createAamWebRtcVoiceChanger({session:aamWebRtcSession,localStream:aamLocalCallStream,mode});}setCallStatus(({female:'Female-style voice is active.',male:'Male-style voice is active.',echo:'Echo voice effect is active.',robot:'Robot voice effect is active.'})[mode]||'Voice effect is active.');}catch(error){if(!aamCallVoiceController&&select)select.value='natural';notice(error.message||'Could not apply the voice effect.');}}
 async function toggleCallCamera(){if(!aamWebRtcSession)return;const track=aamLocalCallStream?.getVideoTracks()?.[0];if(!track)return notice('This is an audio-only call.');track.enabled=!track.enabled;const button=document.getElementById('aamCameraCallBtn');if(button)button.textContent=track.enabled?'Turn camera off':'Turn camera on';}
-async function enableCallAudio(){const media=document.getElementById('aamCallMedia');const el=media?.querySelector('[data-remote="true"]');if(!el)return notice('The other caller has not connected yet.');try{await el.play();const button=document.getElementById('aamEnableCallAudio');if(button)button.style.display='none';}catch(_){notice('Tap again to enable call audio.');}}
+async function enableCallAudio(){const media=document.getElementById('aamCallMedia');const el=media?.querySelector('audio[data-remote-audio="true"],audio[data-remote="true"]');if(!el)return notice('The other caller audio has not connected yet.');try{await el.play();const button=document.getElementById('aamEnableCallAudio');if(button)button.style.display='none';}catch(_){notice('Tap again to enable call audio.');}}
 let aamAdminCallToken=null,aamAdminCallMode=false,aamAdminCallPollTimer=null;
 async function adminCallAction(action,callId='',extra={}){const r=await fetch('/.netlify/functions/admin-social-calls',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,call_id:callId,token:adminToken(),...extra})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Administrator call failed.');return d;}
 async function startAdminCall(customerId,type='video'){
