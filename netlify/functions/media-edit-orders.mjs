@@ -35,7 +35,7 @@ async function genfloKey(){
  return key;
 }
 function genfloPlan(row,details,imageUrls){
- const service=String(row.service||''),instruction=String(details.edit_instruction||'').trim();
+ const rawService=String(row.service||''),service=rawService==='Adjust Clothes'?'Clothes Remover +18':rawService,instruction=String(details.edit_instruction||'').trim();
  if(['Clothes Changer','Clothes Remover','Clothes Remover +18'].includes(service)){
   if(imageUrls.length!==1)throw new Error('This edit requires one source photo.');
   if(service==='Clothes Remover +18'&&(details.adult_fictional_character_confirmed!==true||details.consent_confirmed!==true))throw new Error('The +18 confirmation is missing.');
