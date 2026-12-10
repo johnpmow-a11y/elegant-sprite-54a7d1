@@ -11,14 +11,18 @@
 </head>
 <body>
 <main class="card">
-<header><img src="/public/nw-email-logo.jpg" alt="National Way Delivery Logistics"><h1>Copy your tracking number</h1><p>Keep this number to check your shipment.</p></header>
+<header><div id="brandMark"><img src="/public/nw-email-logo.jpg" alt="National Way Delivery Logistics"></div><h1>Copy your tracking number</h1><p id="brandTagline">Keep this number to check your shipment.</p></header>
 <section class="body"><div class="label">YOUR TRACKING NUMBER</div><div class="code" id="trackingCode">Loading…</div><button class="button" id="copyButton" type="button">COPY TRACKING NUMBER</button><a class="button secondary" id="trackButton" href="#" hidden>OPEN TRACKING PAGE</a><p class="hint" id="copyStatus" role="status" aria-live="polite"></p></section>
 <footer>Safe • Reliable • On Time</footer>
 </main>
 <script>
 (function(){
  const q=new URLSearchParams(location.search),code=q.get('code')||'',carrier=q.get('carrier')||'nsl',token=q.get('track')||'';
+ const brands={nsl:{name:'National Way Delivery Logistics',deep:'#071d39',main:'#126b40',accent:'#ffd43b',mark:'<img src="/public/nw-email-logo.jpg" alt="National Way Delivery Logistics" style="width:210px;max-width:80%;height:auto">'},dhl:{name:'DHL Delivery',deep:'#d40511',main:'#d40511',accent:'#ffcc00',mark:'<div style="font-size:44px;font-weight:1000;font-style:italic;color:#d40511">DHL</div>'},fedex:{name:'FedEx Delivery',deep:'#4d148c',main:'#4d148c',accent:'#ff6200',mark:'<div style="font-size:42px;font-weight:1000;font-style:italic;color:#4d148c">Fed<span style="color:#ff6200">Ex</span></div>'}};
+ const brand=brands[carrier]||brands.nsl,header=document.querySelector('header'),mark=document.getElementById('brandMark');
+ header.style.background=brand.deep;mark.innerHTML=brand.mark;document.getElementById('brandTagline').textContent=brand.name+' · Keep this number to check your shipment.';
  const codeNode=document.getElementById('trackingCode'),button=document.getElementById('copyButton'),status=document.getElementById('copyStatus'),track=document.getElementById('trackButton');
+ button.style.background=brand.accent;button.style.color=brand.deep;track.style.background=brand.main;
  codeNode.textContent=code||'Tracking number unavailable';
  button.disabled=!code;button.style.opacity=code?'1':'.5';
  button.addEventListener('click',async()=>{
