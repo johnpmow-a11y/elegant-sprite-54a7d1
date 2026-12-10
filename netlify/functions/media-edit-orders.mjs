@@ -62,7 +62,7 @@ async function genfloCreateTask(row,reference){
  catch(error){details.genflo_generation_status='unknown';details.genflo_generation_error='The generation request timed out or lost its connection. Check the service account before retrying to avoid a duplicate charge.';await saveGenfloDetails(reference,details);throw new Error(details.genflo_generation_error);}
  const result=await response.json().catch(()=>({}));
  if(!response.ok||!(Number.isInteger(result.id)||(/^\d+$/.test(String(result.id||''))&&Number.isSafeInteger(Number(result.id))))){details.genflo_generation_status='failed';details.genflo_generation_error=String(result.error?.message||result.message||result.detail||'The generation service did not accept this request.').slice(0,500);await saveGenfloDetails(reference,details);throw new Error(details.genflo_generation_error);}
- details.genflo_task_id=Number(result.id);details.genflo_generation_status=String(result.status||'pending');details.genflo_generation_error=null;details.genflo_credits=result.usage?.credits??null;
+ details.genflo_task_id=Number(result.id);details.genflo_generation_status=String(result.status||'pending').toLowerCase();details.genflo_generation_error=null;details.genflo_credits=result.usage?.credits??null;
  await saveGenfloDetails(reference,details);
  return {task_id:details.genflo_task_id,status:details.genflo_generation_status,model:details.genflo_model,credits:details.genflo_credits};
 }
@@ -70,7 +70,7 @@ async function genfloRefreshTask(row,reference){
  const details=detailsOf(row.details);if(!(Number.isInteger(details.genflo_task_id)||(/^\d+$/.test(String(details.genflo_task_id||''))&&Number.isSafeInteger(Number(details.genflo_task_id)))))throw new Error('No generation task has been created for this order yet.');
  const key=await genfloKey(),response=await fetch('https://api.genflo.io/api/saas?task_id='+encodeURIComponent(details.genflo_task_id),{headers:{'x-apikey':key},signal:AbortSignal.timeout(30000)}),task=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(task.error?.message||task.detail||'Could not refresh the generation status.');
- details.genflo_generation_status=String(task.status||details.genflo_generation_status||'pending');details.genflo_credits=task.usage?.credits??details.genflo_credits??null;
+ details.genflo_generation_status=String(task.status||details.genflo_generation_status||'pending').toLowerCase();details.genflo_credits=task.usage?.credits??details.genflo_credits??null;
  if(details.genflo_generation_status==='success'&&task.output?.url){details.genflo_result_url=String(task.output.url);details.genflo_result_type=String(task.output.type||task.type||'image');details.genflo_generation_error=null;}
  if(['failed','rejected'].includes(details.genflo_generation_status))details.genflo_generation_error=String(task.error?.message||'Generation did not complete.').slice(0,500);
  await saveGenfloDetails(reference,details);
@@ -85,9 +85,9 @@ export async function handler(event){try{
   const orders=await Promise.all(selected.map(async x=>{const details=detailsOf(x.details),inputPaths=Array.isArray(details.photo_paths)?details.photo_paths.filter(Boolean):details.photo_path?[details.photo_path]:[];return {...x,details,customer_name:names[x.customer_id]||'Customer',photo_url:inputPaths[0]?await signedMedia(inputPaths[0],'read'):null,input_media_urls:await Promise.all(inputPaths.slice(1).map(path=>signedMedia(path,'read'))),result_media_url:details.result_path?await signedMedia(details.result_path,'read'):null,genflo_result_url:details.genflo_result_url||null};}));
   return json(200,{orders});
  }
- if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed.'});const b=JSON.parse(event.body||'{}'),token=String(b.token||'');if(!await getSession(token,true))return json(401,{error:'Administrator session expired.'});const reference=String(b.reference||''),action=String(b.action||'');
- if(action==='genflo_create'){const row=await paidOrder(reference);if(!row)return json(404,{error:'Paid media order not found.'});const result=await genfloCreateTask(row,reference);return json(200,{ok:true,...result});}
- if(action==='genflo_status'){const row=await paidOrder(reference);if(!row)return json(404,{error:'Paid media order not found.'});const result=await genfloRefreshTask(row,reference);return json(200,{ok:true,...result});}
+ if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed.'});const b=JSON.parse(event.body||'{}'),token=String(b.token||''),admin=await getSession(token,true),customer=admin?null:await getSession(token,false);if(!admin&&!customer)return json(401,{error:'Please log in again.'});const reference=String(b.reference||''),action=String(b.action||'');
+ if(action==='genflo_create'||action==='genflo_status'){const row=await paidOrder(reference);if(!row)return json(404,{error:'Paid media order not found.'});if(customer&&row.customer_id!==customer.customer_id)return json(404,{error:'Paid media order not found.'});const result=action==='genflo_create'?await genfloCreateTask(row,reference):await genfloRefreshTask(row,reference);return json(200,{ok:true,...result});}
+ if(!admin)return json(403,{error:'Administrator access is required for this order action.'});
  if(action==='sign_result_upload'){
   const row=await paidOrder(reference);if(!row)return json(404,{error:'Paid editing order not found.'});const mime=String(b.mime_type||''),isVideo=VIDEO_SERVICES.has(row.service),extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'}[mime];
   if(!extensions||isVideo!==mime.startsWith('video/'))return json(400,{error:isVideo?'Choose an MP4, MOV or WebM result video.':'Choose a JPG, PNG or WebP result image.'});
