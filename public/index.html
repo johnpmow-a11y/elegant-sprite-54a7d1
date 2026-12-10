@@ -1862,7 +1862,11 @@ async function adminDramaImportScreenplay(mode='queue'){
    profile.visual_style||script.visual_style||''
   ].filter(Boolean).join(' ');
   if(prompt.length>12000){if(status)status.textContent='Scene '+n+' prompt is too long. Nothing was queued.';return;}
-  prepared.push({scene_number:n,prompt,negative_prompt:String(scene.negative_prompt||'cartoon, anime, CGI, distorted face, duplicate people, extra limbs, flicker, text, watermark'),expected_duration_seconds:duration,dialogue,audio_layers:Array.isArray(scene.audio_layers)?scene.audio_layers:[],characters:scene.characters});
+  const defaultMusic=savedProjectData.studio_default_audio;
+  const sceneText=[scene.action,scene.music_notes,scene.sound_design].filter(Boolean).join(' ');
+  const noMusic=scene.no_music===true||scene.audio_design==='none'||scene.music==='none'||/\\b(?:no|without|remove|exclude|avoid|mute|turn off|do not include|don't include)\\s+(?:any\\s+)?(?:background\\s+)?music\\b/i.test(sceneText);
+  const sceneAudioLayers=Array.isArray(scene.audio_layers)&&scene.audio_layers.length?scene.audio_layers:(!noMusic&&defaultMusic?.asset?[{asset:defaultMusic.asset,kind:'music',start_seconds:0,volume:Number(defaultMusic.volume||0.12),loop:true,attribution:{title:defaultMusic.title,creator:defaultMusic.creator,license:defaultMusic.license,source:defaultMusic.source,licenseUrl:defaultMusic.licenseUrl,credit:defaultMusic.credit}}]:[]);
+  prepared.push({scene_number:n,prompt,negative_prompt:String(scene.negative_prompt||'cartoon, anime, CGI, distorted face, duplicate people, extra limbs, flicker, text, watermark'),expected_duration_seconds:duration,dialogue,audio_layers:sceneAudioLayers,characters:scene.characters});
  }
  button.disabled=true;
  let queuedCount=0,queueSnapshot=null,queueProjectData=null,allScenesQueued=false;
@@ -2025,6 +2029,16 @@ async function adminDramaStudioAudioSaved(track){
  adminDramaAppendAudioTrack({asset:track.asset,title:track.title,attribution});
  adminDramaLoadStudioMusic();
 }
+async function adminDramaSetDefaultStudioMusic(track){
+ const projectId=localStorage.getItem('aamMovieStudioProjectId')||'';
+ if(!projectId)return toast('Select a movie project first.');
+ let projectData={};try{projectData=JSON.parse(localStorage.getItem('aamMovieStudioProjectData:'+projectId)||'{}');}catch{}
+ const attribution={title:track.title,creator:track.creator,license:track.license,source:track.source,licenseUrl:track.licenseUrl,credit:track.credit};
+ const nextData={...projectData,studio_default_audio:{asset:track.asset,title:track.title,creator:track.creator,license:track.license,source:track.source,licenseUrl:track.licenseUrl,credit:track.credit,kind:'music',volume:0.12,loop:true}};
+ const result=await adminDramaApi({action:'project_update',movie_project_id:projectId,project_data:nextData});
+ localStorage.setItem('aamMovieStudioProjectData:'+projectId,JSON.stringify(result.project?.project_data||nextData));
+ adminDramaLoadStudioMusic();toast('Default episode music saved for this project.');
+}
 function adminDramaUseSavedAudio(track){
  const kind=document.getElementById('dramaStudioAudioKind')?.value||'music';
  const attribution={title:track.title,creator:track.creator,license:track.license,source:track.source,licenseUrl:track.licenseUrl,credit:track.credit};
@@ -2036,8 +2050,10 @@ async function adminDramaLoadStudioMusic(){
  if(!projectId){box.textContent='Select a movie project to view its private music.';return;}
  let projectData={};try{projectData=JSON.parse(localStorage.getItem('aamMovieStudioProjectData:'+projectId)||'{}');}catch{}
  const tracks=Array.isArray(projectData.studio_audio_library)?projectData.studio_audio_library:[];
- box.innerHTML=tracks.length?tracks.map((track,index)=>'<div class="history-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>'+esc(track.title||'Studio music')+' <small>· '+esc(track.creator||'')+' · '+esc(track.license||'')+'</small></span><button class="btn secondary" type="button" data-studio-audio-index="'+index+'">Add to scene</button></div>').join(''):'No music has been saved to this project yet. Browse the library or choose audio from your phone.';
+ const defaultAsset=projectData.studio_default_audio?.asset||'';
+ box.innerHTML=tracks.length?tracks.map((track,index)=>'<div class="history-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>'+esc(track.title||'Studio music')+' <small>· '+esc(track.creator||'')+' · '+esc(track.license||'')+(track.asset===defaultAsset?' · DEFAULT EPISODE MUSIC':'')+'</small></span><div><button class="btn secondary" type="button" data-studio-audio-index="'+index+'">Add to scene</button><button class="btn secondary" type="button" data-studio-default-index="'+index+'">'+(track.asset===defaultAsset?'Default selected':'Set as episode music')+'</button></div></div>').join(''):'No music has been saved to this project yet. Browse the library or choose audio from your phone.';
  box.querySelectorAll('[data-studio-audio-index]').forEach(button=>button.addEventListener('click',()=>{const track=tracks[Number(button.dataset.studioAudioIndex)];if(track)adminDramaUseSavedAudio(track);}));
+ box.querySelectorAll('[data-studio-default-index]').forEach(button=>button.addEventListener('click',()=>{const track=tracks[Number(button.dataset.studioDefaultIndex)];if(track)adminDramaSetDefaultStudioMusic(track);}));
 }
 window.aamStudioAudioSaved=adminDramaStudioAudioSaved;
 async function adminDramaQueueScene(){
@@ -2046,6 +2062,14 @@ async function adminDramaQueueScene(){
  if(audioText){
   try{audioLayers=JSON.parse(audioText);}catch{return toast('Sound design must be valid JSON.');}
   if(!Array.isArray(audioLayers)||audioLayers.length>20)return toast('Sound design must be an array of no more than 20 layers.');
+ }else{
+  const projectId=localStorage.getItem('aamMovieStudioProjectId')||'';
+  let projectData={};try{projectData=JSON.parse(localStorage.getItem('aamMovieStudioProjectData:'+projectId)||'{}');}catch{}
+  const track=projectData.studio_default_audio;
+  const promptText=document.getElementById('dramaGenPrompt')?.value||'';
+  if(track?.asset&&!/\\b(?:no|without|remove|exclude|avoid|mute|turn off|do not include|don't include)\\s+(?:any\\s+)?(?:background\\s+)?music\\b/i.test(promptText)){
+   audioLayers=[{asset:track.asset,kind:'music',start_seconds:0,volume:Number(track.volume||0.12),loop:true,attribution:{title:track.title,creator:track.creator,license:track.license,source:track.source,licenseUrl:track.licenseUrl,credit:track.credit}}];
+  }
  }
  const status=document.getElementById('dramaSceneStatus'),episodeId=document.getElementById('dramaGenEpisode')?.value,sceneNumber=Number(document.getElementById('dramaGenSceneNumber')?.value),prompt=document.getElementById('dramaGenPrompt')?.value?.trim()||'',negative=document.getElementById('dramaGenNegative')?.value||'',duration=Number(document.getElementById('dramaGenDuration')?.value);
  if(!episodeId)return toast('Create or select an episode draft first.');
