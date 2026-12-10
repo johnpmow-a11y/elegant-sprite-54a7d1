@@ -85,7 +85,7 @@ test('OpenAI screenplay key is verified, encrypted and never returned to the bro
   process.env.SUPABASE_URL = 'https://example.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
   process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY = encryptionKey;
-  process.env.DRAMA_SCREENPLAY_MODEL = 'gpt-6.2-astra';
+  process.env.DRAMA_SCREENPLAY_MODEL = 'gpt-6.2-sol';
   const secret = 'sk-test-openai-secret-9876';
   let stored = null;
   globalThis.fetch = async (url, options = {}) => {
@@ -93,7 +93,7 @@ test('OpenAI screenplay key is verified, encrypted and never returned to the bro
     if (target.includes('/rest/v1/admin_sessions')) return new Response(JSON.stringify([{ token }]), { status: 200 });
     if (target === 'https://api.openai.com/v1/models') {
       assert.equal(options.headers.Authorization, 'Bearer ' + secret);
-      return new Response(JSON.stringify({ data: [{ id: 'gpt-6.2-astra' }] }), { status: 200 });
+      return new Response(JSON.stringify({ data: [{ id: 'gpt-6.2-astra' }, { id: 'gpt-6.2-sol' }] }), { status: 200 });
     }
     if (target.includes('/rest/v1/aam_ai_studio_provider_secrets') && options.method === 'POST') {
       stored = JSON.parse(options.body);
