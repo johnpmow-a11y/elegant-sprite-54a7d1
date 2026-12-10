@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const api=readFileSync(new URL('../netlify/functions/media-edit-orders.mjs',import.meta.url),'utf8');
 const settings=readFileSync(new URL('../netlify/functions/genflo-settings.mjs',import.meta.url),'utf8');
+const providerSettings=readFileSync(new URL('../netlify/functions/admin-ai-studio-provider-secrets.mjs',import.meta.url),'utf8');
 const ui=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 assert.ok(api.includes("provider=eq.genflo")&&api.includes('process.env.GENFLO_API_KEY'),'Media generation must use its own private Genflo key, with the server environment fallback.');
 assert.ok(api.includes("'x-apikey':key")&&api.includes("https://api.genflo.io/api/saas"),'Genflo requests must use the documented x-apikey header and task endpoint.');
@@ -17,6 +18,9 @@ assert.ok(settings.includes("fetch('https://api.genflo.io/api/saas?task_id=0'")&
 assert.ok(!/GENFLO_API_KEY\s*[:=]\s*['\"][^'\"]+['\"]/.test(ui),'A Genflo API key value must never be embedded in browser HTML; mentioning the server environment variable name is safe.');
 assert.ok(api.includes("if(action==='genflo_create'||action==='genflo_status')")&&api.includes('row.customer_id!==customer.customer_id'),'Customers may start or refresh only their own paid Genflo orders.');
 assert.ok(ui.includes('Start Genflo Generation')&&ui.includes('Refresh Genflo Status'),'Customers must have an explicit Genflo start and status control in History.');
+assert.ok(settings.includes('aam_ai_studio_provider_secrets')&&settings.includes("body.action==='verify'")&&settings.includes('verifyKey(activeKey)'),'Genflo verification must use the active encrypted key and a non-billable task lookup.');
+assert.ok(providerSettings.includes('AAM_STUDIO_SECRETS_ENCRYPTION_KEY'),'Studio provider secrets must use the configured encryption key.');
+assert.ok(ui.includes('adminVerifyGenfloConnection'),'The unified provider settings page must expose Genflo verification.');
 assert.ok(api.includes('aam_ai_studio_provider_secrets')&&api.includes("createDecipheriv('aes-256-gcm'"),'Media generation must decrypt the encrypted Studio Genflo key before using fallbacks.');
 assert.ok(api.includes('row.customer_id!==customer.customer_id'),'Customers must only control their own paid Genflo orders.');
 console.log('Genflo key isolation, model mapping, image inputs, required fields, consent gates and task polling checks passed.');
