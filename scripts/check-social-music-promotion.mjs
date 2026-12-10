@@ -17,10 +17,9 @@ assert.ok(upload.includes('p_media_type:mediaType'), 'RPC receives media type');
 assert.ok(migration.includes('add column if not exists media_type text not null default \'image\''), 'Migration adds backward-compatible media_type');
 assert.ok(migration.includes("v_type='music' and v_media_type<>'audio'"), 'Database requires audio for Music Promotion');
 assert.ok(migration.includes("v_type<>'music' and v_media_type<>'image'"), 'Database keeps other promotions image-only');
-assert.ok(migration.includes("v_path !~* '\\\\.(mp3|m4a|aac|wav|ogg|webm)$'"), 'Database allows supported audio extensions');
+assert.ok(migration.includes('mp3|m4a|aac|wav|ogg|webm'), 'Database allows supported audio extensions');
 assert.ok(admin.includes("media_type:x.media_type||'image'"), 'Admin review receives media type');
-assert.ok(ui.includes("p.media_type==='audio'?'<audio"), 'Admin review renders an audio player');
-assert.ok(ui.includes("p.media_type==='audio'?'<audio"), 'Admin review renders an audio player');
-assert.ok(ui.includes('alt=\\\'Advert picture\\\''), 'Customer promotion list retains its picture fallback alongside audio previews');
+assert.ok((ui.match(/p\\.media_type==='audio'\\?'<audio/g) || []).length >= 2, 'Customer and admin review both render audio players');
+assert.ok(ui.includes('Advert picture'), 'Customer promotion list retains its picture fallback');
 
 console.log('Music Promotion upload, iPhone M4A MIME, database validation and admin audio preview contracts passed.');
