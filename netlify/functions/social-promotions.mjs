@@ -16,7 +16,7 @@ export async function handler(event){
   if(!await adult(s.customer_id))return json(403,{error:'Confirm that you are 18 or older to continue.'});
   if(event.httpMethod==='GET'){
    const [promotions,balances]=await Promise.all([
-    db(`aam_social_promotions?select=id,promotion_type,title,description,media_path,destination_url,requested_days,price_coins,status,provider_status,admin_note,paid_at,created_at&customer_id=eq.${encodeURIComponent(s.customer_id)}&order=created_at.desc&limit=50`),
+    db(`aam_social_promotions?select=id,promotion_type,title,description,media_path,media_type,destination_url,requested_days,price_coins,status,provider_status,admin_note,paid_at,created_at&customer_id=eq.${encodeURIComponent(s.customer_id)}&order=created_at.desc&limit=50`),
     db(`aam_coin_balances?select=balance_coins,free_coins,purchased_coins&customer_id=eq.${encodeURIComponent(s.customer_id)}&limit=1`)
    ]);
    const items=await Promise.all(promotions.map(async p=>({...p,media_type:p.media_type||'image',media_url:await signedRead(p.media_path)})));
