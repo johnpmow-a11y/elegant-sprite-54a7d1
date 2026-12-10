@@ -20,7 +20,7 @@ export async function handler(event){
    return json(200,{order:{reference,status:terminalStatus,number:order.phone_number||null,otp:order.otp_code||null,customer_price_ngn:Number(order.customer_charge_kobo||0)/100},terminal:true,refunded:!!order.refunded_at});
   }
   if(!order.activation_id)return json(202,{order:{reference,status:order.status,number:order.phone_number||null,otp:null},pending:true});
-  if(order.otp_code){if(!order.provider_completed_at){try{await dansms('setStatus',{id:order.activation_id,status:6});await db('dansms_orders?wallet_reference=eq.'+encodeURIComponent(reference),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({provider_completed_at:new Date().toISOString(),updated_at:new Date().toISOString()})});}catch(e){console.error('DanSMS completion acknowledgement will be retried:',order.activation_id,e.message);}}return json(200,{order:{reference,status:order.status,number:order.phone_number,otp:order.otp_code,customer_price_ngn:Number(order.customer_charge_kobo)/100}});}
+  const providerMeta=order.provider_response&&typeof order.provider_response==='object'?order.provider_response:{};if(order.otp_code){if(!providerMeta.provider_completed_at){try{await dansms('setStatus',{id:order.activation_id,status:6});await db('dansms_orders?wallet_reference=eq.'+encodeURIComponent(reference),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({provider_response:{...providerMeta,provider_completed_at:new Date().toISOString()},updated_at:new Date().toISOString()})});}catch(e){console.error('DanSMS completion acknowledgement will be retried:',order.activation_id,e.message);}}return json(200,{order:{reference,status:order.status,number:order.phone_number,otp:order.otp_code,customer_price_ngn:Number(order.customer_charge_kobo)/100}});}
   const claimed=await db('rpc/bt_dansms_claim_status_poll',{method:'POST',body:JSON.stringify({p_customer_id:session.customer_id,p_reference:reference})});
   if(claimed!==true)return json(429,{error:'Please wait at least 3 seconds between OTP checks.',retry_after_seconds:3});
   const result=await dansms('getStatus',{id:order.activation_id});
@@ -28,9 +28,9 @@ export async function handler(event){
   if(raw.startsWith('STATUS_OK:')){
    const otp=raw.slice('STATUS_OK:'.length).trim();
    if(!otp)return json(502,{error:'DanSMS returned an empty OTP.'});
-   await db('dansms_orders?wallet_reference=eq.'+encodeURIComponent(reference),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({otp_code:otp,status:'received',updated_at:new Date().toISOString()})});
+   await db('dansms_orders?wallet_reference=eq.'+encodeURIComponent(reference),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({otp_code:otp,status:'received',provider_response:{...(order.provider_response&&typeof order.provider_response==='object'?order.provider_response:{}),otp_received_at:new Date().toISOString()},updated_at:new Date().toISOString()})});
    // Mark activation complete only after the OTP has been safely saved.
-   try{await dansms('setStatus',{id:order.activation_id,status:6});await db('dansms_orders?wallet_reference=eq.'+encodeURIComponent(reference),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({provider_completed_at:new Date().toISOString(),updated_at:new Date().toISOString()})});}
+   try{await dansms('setStatus',{id:order.activation_id,status:6});await db('dansms_orders?wallet_reference=eq.'+encodeURIComponent(reference),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({provider_response:{...(order.provider_response&&typeof order.provider_response==='object'?order.provider_response:{}),provider_completed_at:new Date().toISOString()},updated_at:new Date().toISOString()})});}
    catch(e){console.error('DanSMS activation completion pending:',order.activation_id,e.message);}
    return json(200,{order:{reference,status:'received',number:order.phone_number,otp,customer_price_ngn:Number(order.customer_charge_kobo)/100}});
   }
