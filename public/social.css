@@ -1105,3 +1105,9 @@ body:has(.tools-services-card):has(#aamSocialDock) #aamSocialToolsDock{position:
 @keyframes aamWatermarkBreathe{0%,100%{opacity:.45;transform:translateY(0)}50%{opacity:.88;transform:translateY(-2px)}}
 
 .aam-chat-inbox-search{display:flex;align-items:center;gap:10px;margin:12px 0;padding:0 14px;border:1px solid #c7d2fe;border-radius:14px;background:#f8faff;color:#4f46e5}.aam-chat-inbox-search>span{font-size:22px;line-height:1}.aam-chat-inbox-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#111827;padding:13px 0;font:inherit}.aam-chat-inbox-search:focus-within{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.12)}.aam-chat-inbox-no-results{padding:14px;text-align:center;color:#64748b}.aam-social-chat-inbox .aam-chat-send{background:#4f46e5!important}
+
+.aam-chat-composer-actions .aam-chat-voice-pause{width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:12px;font-size:16px}
+.aam-chat-voice-player{gap:8px}
+.aam-chat-voice-wave{cursor:pointer;touch-action:pan-y}
+.aam-chat-voice-speed{flex:0 0 34px;width:34px;min-width:34px;height:30px;border:0;border-radius:10px;background:#e4edfb;color:#1c4f91;font-size:12px;font-weight:800}
+.aam-social-message.mine .aam-chat-voice-speed{background:#dbe8fb}
