@@ -43,8 +43,10 @@ async function verifyOpenAIKey(apiKey){
  const result=await response.json().catch(()=>({}));
  if(response.status===401)return {ok:false,message:'OpenAI rejected this API key. Check the key and try again.'};
  if(response.ok){
-  const model=String(process.env.DRAMA_SCREENPLAY_MODEL||'gpt-6.2-astra').trim();
-  if(Array.isArray(result?.data)&&!result.data.some(item=>String(item?.id||'')===model))return {ok:false,message:'This OpenAI key is valid, but it does not list the configured Movie Studio model ('+model+').'};
+  const models=[...new Set(['gpt-6.2-astra',String(process.env.DRAMA_SCREENPLAY_MODEL||'gpt-6.2-astra').trim()].filter(Boolean))];
+  const available=new Set(Array.isArray(result?.data)?result.data.map(item=>String(item?.id||'')):[]);
+  const missing=models.filter(model=>!available.has(model));
+  if(missing.length)return {ok:false,message:'This OpenAI key is valid, but it does not list the Movie Studio model(s) required by STANE and screenplay AI: '+missing.join(', ')+'.'};
   return {ok:true};
  }
  return {ok:false,message:String(result?.error?.message||'OpenAI could not verify this key right now.').slice(0,300)};
