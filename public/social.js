@@ -720,7 +720,7 @@ function discardVoiceNoteOnNavigation(){if(aamVoiceNoteState&&!aamVoiceNoteState
 function stopVoiceNote(cancel=false){
  const state=aamVoiceNoteState;if(!state)return;
  if(cancel){state.canceled=true;clearInterval(state.timer);state.stream?.getTracks().forEach(t=>t.stop());if(state.recorder&&state.recorder.state!=='inactive'){try{state.recorder.stop();}catch(_){}}if(aamVoicePreviewUrl){URL.revokeObjectURL(aamVoicePreviewUrl);aamVoicePreviewUrl=null;}const p=document.getElementById('aamChatVoicePreview');if(p){p.pause();p.removeAttribute('src');p.hidden=true;}if(aamVoiceNoteState===state){aamVoiceNoteState=null;setVoiceNoteUi(false,false,'Recording discarded.');}return;}
- if(state.recorder&&state.recorder.state==='recording'){clearInterval(state.timer);state.recorder.stop();}
+ if(state.timer){clearInterval(state.timer);state.timer=null;}if(state.recorder&&(state.recorder.state==='recording'||state.recorder.state==='paused'))state.recorder.stop();
 }
 function readVoicePreference(){try{return JSON.parse(localStorage.getItem('aamVoicePreference')||'{"enabled":false,"gender":"female","voice_id":""}')}catch(_){return {enabled:false,gender:'female',voice_id:''}}}
 let aamAvailableVoices=[];
