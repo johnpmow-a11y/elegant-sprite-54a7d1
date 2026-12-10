@@ -184,7 +184,7 @@ export async function handler(event) {
   const send = (status, body, extra = {}) => reply(status, body, { ...(protocolVersionHeader ? { 'MCP-Protocol-Version': protocolVersionHeader } : {}), ...extra });
   if (!await authorized(event)) {
     const origin = String(process.env.URL || process.env.DEPLOY_PRIME_URL || '').replace(/\/$/, '');
-    const metadata = origin + '/.well-known/oauth-protected-resource';
+    const metadata = origin + '/.well-known/oauth-protected-resource/mcp';
     const challenge = 'Bearer resource_metadata="' + metadata + '", scope="openid email profile"';
     // Standard HTTP 401 challenges allow Claude and other remote MCP clients to start OAuth.
     return send(401, { error:'Supabase OAuth sign-in and an active administrator session are required.' }, {
