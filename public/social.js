@@ -200,7 +200,13 @@ async function saveStudioSoundToProject(file,attribution){
  const uploaded=await socialDb.storage.from('aam-social-media').uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});
  if(uploaded.error)throw uploaded.error;
  const track={asset:'supabase://'+signed.path,title:String(attribution?.title||file.name).slice(0,120),creator:String(attribution?.creator||'User upload').slice(0,120),license:String(attribution?.license||'User-owned audio').slice(0,80),source:String(attribution?.source||'User upload').slice(0,300),licenseUrl:String(attribution?.licenseUrl||'').slice(0,300),credit:String(attribution?.credit||'').slice(0,500)};
- if(typeof window.aamStudioAudioSaved==='function')window.aamStudioAudioSaved(track);
+ try{
+  if(typeof window.aamStudioAudioSaved!=='function')throw new Error('Open Movie Studio before saving this track.');
+  await window.aamStudioAudioSaved(track);
+ }catch(error){
+  await fetch('/.netlify/functions/drama-generation-jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete_audio_upload',token:tokenValue,project_id:projectId,path:signed.path})}).catch(()=>{});
+  throw error;
+ }
  notice('Music saved to this Movie Studio project.');
 }
 let aamSoundLibraryPage=0,aamSoundLibraryLastQuery='';
