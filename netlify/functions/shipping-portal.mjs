@@ -217,7 +217,7 @@ export async function handler(event) {
       const payload=shipmentPayload(b,session.customer_id,carrier);
       const secret=process.env.PAYSTACK_SECRET_KEY;
       if(!secret || !secret.startsWith('sk_live_'))return json(503,{error:'Live Paystack payments are not configured. No shipment has been created.'});
-      const siteOrigin=safeOrigin(b.site_origin,event.headers?.origin||'');
+      const siteOrigin=safeOrigin(event.headers?.origin||'',process.env.URL||'');
       if(!siteOrigin)return json(400,{error:'Could not confirm the payment return address.'});
       const reference=`ship_${randomBytes(16).toString('hex')}`;
       const paymentRows=await db('shipping_payments',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{reference,customer_id:session.customer_id,carrier,amount_kobo:500000,status:'pending',shipment_payload:payload,site_origin:siteOrigin}])});
