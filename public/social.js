@@ -434,36 +434,8 @@ let aamCallPollTimer=null,aamCurrentCallId=null,aamCallConnecting=false,aamCallS
 async function callAction(action,callId,extra={}){return api('/.netlify/functions/social-calls','POST',{action,call_id:callId,...extra});}
 async function stopCallAvatar({restoreCamera=true}={}){const controller=aamCallAvatarController;aamCallAvatarController=null;if(controller)await controller.stop({restoreCamera});if(restoreCamera&&aamLocalCallStream){const track=aamLocalCallStream.getVideoTracks()[0],media=document.getElementById('aamCallMedia');if(track&&media&&!media.querySelector('video[data-local="true"]')){const preview=document.createElement('video');preview.autoplay=true;preview.muted=true;preview.playsInline=true;preview.dataset.local='true';preview.className='aam-social-local-preview';preview.srcObject=new MediaStream([track]);media.prepend(preview);preview.play?.().catch(()=>{});}}const button=document.getElementById('aamCallAvatarBtn');if(button)button.textContent=aamAdminCallMode?'Add moving photo avatar · Free':'Add photo avatar · 1,500 Money Coins';}
 let aamCallVoiceController=null;
-async function useCallAvatar(file){
- if(!aamWebRtcSession||!aamLocalCallStream||!aamCurrentCallId)return notice('Start a video call before adding your avatar.');
- if(!file?.type?.startsWith('image/'))return notice('Choose a JPG, PNG or WebP picture.');
- const callId=aamCurrentCallId;
- try{
-  setCallStatus('Creating your moving photo avatar…');
-  await stopCallAvatar({restoreCamera:true});
-  const module=await import('./aam-webrtc-avatar.js?v=20261128gesturetracking1');
-  aamCallAvatarController=await module.createAamWebRtcAvatar({
-   photoFile:file,cameraTrack:aamLocalCallStream.getVideoTracks()[0],localStream:aamLocalCallStream,
-   session:aamWebRtcSession,mediaElement:document.getElementById('aamCallMedia'),
-   bodyStyle:document.getElementById('aamCallAvatarStyle')?.value||'sarah',
-   accessories:document.getElementById('aamCallAvatarAccessories')?.value||'both',
-   onStatus:setCallStatus
-  });
-  if(!aamAdminCallMode&&aamCallAvatarPaidCallId!==callId){
-   setCallStatus('Avatar ready. Confirming 1,500 Money Coins…');
-   const payment=await callAction('avatar_payment',callId);
-   if(!payment?.paid)throw new Error('Avatar payment could not be confirmed.');
-   aamCallAvatarPaidCallId=callId;
-  }
-  const button=document.getElementById('aamCallAvatarBtn');
-  if(button)button.textContent=aamAdminCallMode?'Change moving avatar · Free':'Change avatar · Paid for this call';
-  setCallStatus(aamAdminCallMode?'Your free administrator avatar is live.':'Your avatar is live. The 1,500 Money Coin charge applies once per call.');
- }catch(error){
-  try{await stopCallAvatar({restoreCamera:true});}catch(_){}
-  aamCallAvatarController=null;
-  setCallStatus(error.message||'Could not start the moving avatar.');
-  notice(error.message||'Could not start the moving avatar.');
- }
+async function useCallAvatar(){
+ notice('The old 3D avatar is disabled. The requested real-person photo replacement is a separate feature and is not available yet.');
 }
 function ensureCallAvatarControls(){
  // The existing 3D moving-character avatar is not the requested photo-real person replacement.
