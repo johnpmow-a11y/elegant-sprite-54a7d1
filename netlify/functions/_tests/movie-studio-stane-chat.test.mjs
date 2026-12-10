@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handler } from './movie-studio-stane-chat.mjs';
+import { handler } from '../movie-studio-stane-chat.mjs';
 
 const token='11111111-1111-4111-8111-111111111111';
 test('STANE rejects requests without a valid administrator session',async()=>{

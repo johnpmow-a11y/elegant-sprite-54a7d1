@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDecipheriv } from 'node:crypto';
-import { handler } from './admin-ai-studio-provider-secrets.mjs';
+import { handler } from '../admin-ai-studio-provider-secrets.mjs';
 
 const token = '11111111-1111-4111-8111-111111111111';
 const encryptionKey = 'deadbeef'.repeat(8); // Test-only key. Never use a production secret in tests.

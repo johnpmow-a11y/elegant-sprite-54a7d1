@@ -4,7 +4,7 @@ import {
   buildOpeningFrameReviewPatch,
   validateOpeningFrameManifest,
   validateOpeningFramePath
-} from './drama-opening-frame-approval.mjs';
+} from '../drama-opening-frame-approval.mjs';
 
 const projectId = '22222222-2222-4222-8222-222222222222';
 const projectData = {

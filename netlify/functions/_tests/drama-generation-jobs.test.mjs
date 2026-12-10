@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handler } from './drama-generation-jobs.mjs';
+import { handler } from '../drama-generation-jobs.mjs';
 
 test('rejects the removed hosted-provider shortcut', async () => {
   const originalFetch = globalThis.fetch;

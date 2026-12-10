@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { handler } from './drama-episodes.mjs';
+import { handler } from '../drama-episodes.mjs';
 
 const TOKEN = '11111111-1111-4111-8111-111111111111';
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../../../public/index.html', import.meta.url), 'utf8');
 const start = html.indexOf("async function adminDramaImportScreenplay(mode='queue')");
 const end = html.indexOf("\nasync function adminDramaQueueScene()", start);
 const importer = html.slice(start, end);

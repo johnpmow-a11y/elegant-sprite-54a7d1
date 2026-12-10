@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handler, scheduledDueCount, episodeReleaseAt } from './drama-release-scheduler.mjs';
+import { handler, scheduledDueCount, episodeReleaseAt } from '../drama-release-scheduler.mjs';
 
 // Tests must not inherit an owner's optional production auto-screenplay setting.
 process.env.DRAMA_AUTO_SCREENPLAY_ENABLED = 'false';

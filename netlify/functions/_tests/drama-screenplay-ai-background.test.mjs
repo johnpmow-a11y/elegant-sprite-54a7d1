@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {handler,config} from './drama-screenplay-ai-background.mjs';
+import {handler,config} from '../drama-screenplay-ai-background.mjs';
 
 const token='11111111-1111-4111-8111-111111111111';
 const jobId='44444444-4444-4444-8444-444444444444';

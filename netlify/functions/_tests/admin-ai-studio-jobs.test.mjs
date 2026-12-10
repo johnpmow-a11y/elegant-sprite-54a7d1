@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handler } from './admin-ai-studio-jobs.mjs';
+import { handler } from '../admin-ai-studio-jobs.mjs';
 
 const token = '11111111-1111-4111-8111-111111111111';
 

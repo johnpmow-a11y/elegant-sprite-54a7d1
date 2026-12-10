@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { createCipheriv } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { handler } from './drama-screenplay-ai.mjs';
+import { handler } from '../drama-screenplay-ai.mjs';
 
 const ADMIN_TOKEN = '11111111-1111-4111-8111-111111111111';
 const PROJECT_ID = '22222222-2222-4222-8222-222222222222';
