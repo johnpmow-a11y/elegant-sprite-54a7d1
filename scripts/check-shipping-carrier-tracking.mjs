@@ -4,6 +4,7 @@ const portal=readFileSync(new URL('../public/shipping-portal.html',import.meta.u
 const tracking=readFileSync(new URL('../public/shipment-track.html',import.meta.url),'utf8');
 const backend=readFileSync(new URL('../netlify/functions/shipping-portal.mjs',import.meta.url),'utf8');
 const email=readFileSync(new URL('../netlify/functions/send-shipping-email.mjs',import.meta.url),'utf8');
+const copyPage=readFileSync(new URL('../public/copy-tracking.html',import.meta.url),'utf8');
 
 // A shipment receives one generated tracking number. Customers and managers
 // may update shipment details/status, but cannot type over or replace that number.
@@ -38,6 +39,9 @@ for (const carrier of ['nsl','dhl','fedex']) assert.ok(email.includes(`${carrier
 assert.ok(email.includes('text-align:center') && email.includes('<table role="presentation"'),'Shipment emails must use a structured HTML email design.');
 assert.ok(email.includes('cid:national-way-email-logo')&&email.includes('cid:shipping-route-banner')&&email.includes('attachments'),'National Way email must embed its logo and shipment artwork inline.');
 assert.ok(email.includes("'nw-email-logo.jpg'")&&email.includes("'nw-cargo-aircraft.jpg'"),'National Way email must use the original logo and aircraft photo supplied in the ZIP.');
+assert.ok(email.includes('copy-tracking.html?code=')&&email.includes('COPY TRACKING NUMBER'),'Shipment email must include the copy-number action from the reference design.');
+assert.ok(copyPage.includes('navigator.clipboard.writeText(code)')&&copyPage.includes('shipment-track.html?carrier='),'Copy page must copy the number and open the correct carrier tracking page.');
+assert.ok(copyPage.includes('DHL Delivery')&&copyPage.includes('FedEx Delivery')&&copyPage.includes('National Way Delivery Logistics'),'Copy page must use the selected carrier identity.');
 assert.ok(email.includes('cid:shipment-parcel-photo')&&email.includes('DHL')&&email.includes('Fed'),'Email template must support parcel imagery and separate carrier identities.');
 assert.ok(email.includes('Tracking Number'),'Emails must label the immutable value Tracking Number.');
 
@@ -50,7 +54,7 @@ assert.ok(backend.includes('existingByPayment'),'Payment verification must check
 assert.ok(backend.includes('payment_reference:reference'),'Created shipments must retain the payment reference for retry-safe reconciliation.');
 assert.ok(backend.includes('carrier=${encodeURIComponent(payment.carrier)}&track='),'Retry tracking links must preserve the selected carrier.');
 
-for (const [label,html] of [['shipping portal',portal],['tracking page',tracking]]) {
+for (const [label,html] of [['shipping portal',portal],['tracking page',tracking],['copy tracking page',copyPage]]) {
   const scripts=html.split('<script').slice(1).map(block=>block.split('</script>')[0].replace(/^[^>]*>/,''));
   for (const script of scripts) if (script.trim()) new Function(script);
 }
