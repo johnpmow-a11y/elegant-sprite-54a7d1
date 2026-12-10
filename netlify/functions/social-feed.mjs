@@ -53,7 +53,7 @@ export async function handler(event){
    if(!skipped)return json(409,{error:'This post can no longer be skipped.'});
    return json(200,{ok:true,skipped:true});
   }
-  if(action==='delete_upload'){const path=String(b.path||''),allowed=admin?['post-audio/admin/']:[`${customerId}/`,`post-audio/${customerId}/`,`thumbnails/${customerId}/`];if(path.length>500||path.includes('..')||!allowed.some(prefix=>path.startsWith(prefix)))return json(400,{error:'Invalid upload path.'});const u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY,r=await fetch(`${u}/storage/v1/object/aam-social-media/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE',headers:h(k)});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||'Could not clean up unused upload.');}return json(200,{ok:true});}
+  if(action==='delete_upload'){const path=String(b.path||''),allowed=[`${customerId}/`,`post-audio/${customerId}/`,`thumbnails/${customerId}/`];if(admin||path.length>500||path.includes('..')||!allowed.some(prefix=>path.startsWith(prefix)))return json(400,{error:'Invalid upload path.'});const u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY,r=await fetch(`${u}/storage/v1/object/aam-social-media/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE',headers:h(k)});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||'Could not clean up unused upload.');}return json(200,{ok:true});}
   if(action==='sign_thumbnail_upload'){
    if(admin)return json(403,{error:'Admin thumbnails are uploaded with admin media.'});
    const path=`thumbnails/${customerId}/${randomUUID()}.jpg`,u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -87,8 +87,9 @@ export async function handler(event){
    return json(200,{ok:true,post:rows[0]});
   }
   if(action==='sign_audio_upload'){
+   if(admin)return json(403,{error:'Audio tracks can only be added to customer posts.'});
    const mime=String(b.mime_type||''),ext=audioExt[mime];if(!ext)return json(400,{error:'Choose a supported audio track.'});
-   const path=`post-audio/${admin?'admin':customerId}/${randomUUID()}.${ext}`,u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;
+   const path=`post-audio/${customerId}/${randomUUID()}.${ext}`,u=process.env.SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;
    const r=await fetch(`${u}/storage/v1/object/upload/sign/aam-social-media/${path}`,{method:'POST',headers:h(k,{'Content-Type':'application/json'}),body:'{}'});
    const d=await r.json().catch(()=>({}));if(!r.ok)return json(502,{error:d.message||'Could not prepare the audio upload.'});
    return json(200,{path,token:d.token});
@@ -105,7 +106,7 @@ export async function handler(event){
    const path=String(b.media_path||''),mime=String(b.mime_type||''),ext=mimeExt[mime],prefix=admin?'admin/':customerId+'/';
    const thumb=String(b.thumbnail_path||''),audioPath=String(b.audio_path||'');
    if(!ext||!path.startsWith(prefix)||path.includes('..')||(thumb&&(!thumb.startsWith('thumbnails/'+customerId+'/')||thumb.includes('..')))||
-      (audioPath&&(!(admin?audioPath.startsWith('post-audio/admin/'):audioPath.startsWith('post-audio/'+customerId+'/'))||audioPath.includes('..'))))return json(400,{error:'Invalid uploaded media or audio track.'});
+      (audioPath&&(!audioPath.startsWith('post-audio/'+customerId+'/')||audioPath.includes('..'))))return json(400,{error:'Invalid uploaded media or audio track.'});
    const caption=String(b.caption||'').trim().slice(0,2200),type=mime.startsWith('video/')?'video':'image';
    const rows=await db('aam_social_posts',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{customer_id:customerId,author_role:admin?'admin':'customer',media_type:type,media_path:path,thumbnail_path:thumb||null,...(audioPath?{audio_path:audioPath}:{}),caption,moderation_status:'published',is_locked:admin&&type==='video'&&b.is_locked===true}])});
    return json(200,{ok:true,post:rows[0]});
