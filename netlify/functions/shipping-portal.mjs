@@ -143,7 +143,6 @@ export async function handler(event) {
         return json(401,{error:'Email or access code is incorrect.'});
       }
       await db(`shipping_login_attempts?email=eq.${encodeURIComponent(email)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});
-      await db(`shipping_shipments?customer_id=is.null&customer_email=eq.${encodeURIComponent(email)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({customer_id:customer.id})});
       const token=randomBytes(32).toString('hex');
       await db('shipping_sessions',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{customer_id:customer.id,token_hash:sha(token),expires_at:new Date(Date.now()+30*86400000).toISOString()}])});
       return json(200,{ok:true,token,customer:{id:customer.id,name:customer.name,email:customer.email}});
