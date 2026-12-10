@@ -14,6 +14,8 @@ export async function handler(event){
   const rows=await db(base,key,'wallet_balances?select=balance_kobo&customer_id=eq.'+encodeURIComponent(customerId)+'&limit=1');
   const kobo=rows.length?Number(rows[0].balance_kobo):0;
   if(!Number.isFinite(kobo)||kobo<0)return json(500,{error:'The wallet balance record is invalid.'});
-  return json(200,{customer_id:customerId,balance:kobo/100});
+  const transactions=await db(base,key,'wallet_transactions?select=reference,amount_kobo,transaction_type,status,description,created_at&customer_id=eq.'+encodeURIComponent(customerId)+'&order=created_at.desc&limit=200');
+  const history=transactions.map(row=>({reference:row.reference,amount:Number(row.amount_kobo)/100,type:row.transaction_type,status:row.status,description:row.description,created_at:row.created_at}));
+  return json(200,{customer_id:customerId,balance:kobo/100,transactions:history});
  }catch(error){console.error('Customer wallet balance read failed:',error.message);return json(503,{error:'Could not retrieve your wallet balance right now.'});}
 }
