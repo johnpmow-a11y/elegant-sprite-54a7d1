@@ -1082,3 +1082,10 @@ body:has(.tools-services-card):has(#aamSocialDock) #aamSocialToolsDock{position:
 .aam-chat-search-result small{font-size:11px;color:#9ca3af}
 .aam-chat-search-empty{padding:24px 10px;text-align:center;color:#aeb4c0}
 .aam-chat-search-hit{outline:3px solid #6d5dfc!important;outline-offset:3px!important;transition:outline-color .2s ease}
+
+
+.aam-chat-composer-actions .aam-chat-voice svg{width:21px;height:21px;display:block}
+.aam-chat-composer-actions .aam-chat-voice.is-recording{animation:aamChatMicPulse .85s ease-in-out infinite alternate}
+.aam-chat-recording-status.recording{color:#f87171!important;font-weight:850!important;animation:aamChatStatusBlink 1s steps(2,start) infinite}
+@keyframes aamChatMicPulse{from{box-shadow:0 0 0 0 rgba(239,68,68,.25);transform:scale(1)}to{box-shadow:0 0 0 7px rgba(239,68,68,0);transform:scale(1.08)}}
+@keyframes aamChatStatusBlink{to{opacity:.45}}
