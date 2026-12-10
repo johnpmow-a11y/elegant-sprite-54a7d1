@@ -1089,3 +1089,12 @@ body:has(.tools-services-card):has(#aamSocialDock) #aamSocialToolsDock{position:
 .aam-chat-recording-status.recording{color:#f87171!important;font-weight:850!important;animation:aamChatStatusBlink 1s steps(2,start) infinite}
 @keyframes aamChatMicPulse{from{box-shadow:0 0 0 0 rgba(239,68,68,.25);transform:scale(1)}to{box-shadow:0 0 0 7px rgba(239,68,68,0);transform:scale(1.08)}}
 @keyframes aamChatStatusBlink{to{opacity:.45}}
+
+
+.aam-profile-bio{max-width:520px;margin:7px auto 12px!important;color:#e5e7eb!important;font-size:14px!important;line-height:1.5!important;text-align:center!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.aam-profile-tabs{display:flex;align-items:center;justify-content:center;gap:0;width:100%;margin:0 0 12px;border-bottom:1px solid #2a2a2a}
+.aam-profile-tabs button{flex:1;min-width:0;min-height:42px;padding:8px 6px;border:0;border-bottom:2px solid transparent;background:transparent;color:#9ca3af;font-size:13px;font-weight:800}
+.aam-profile-tabs button.active{border-bottom-color:#fff;color:#fff}
+.aam-profile-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.aam-profile-grid-item[hidden]{display:none!important}
+.aam-profile-posts,.aam-profile-grid{padding:8px!important;background:#050505!important;color:#fff!important;border-color:#242424!important}
