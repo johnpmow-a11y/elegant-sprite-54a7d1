@@ -51,7 +51,7 @@ export async function handler(event){
   const project=String(body.project_title||'').trim().slice(0,160);
   const apiKey=await getOpenAIKey();
   if(!apiKey)return json(503,{error:'STANE is not connected yet. An administrator must configure the OpenAI provider key in Admin → AI Studio Provider Keys.'});
-  const model=String(process.env.DRAMA_STANE_MODEL||process.env.DRAMA_SCREENPLAY_MODEL||'gpt-6.2-astra').trim();
+  const model='gpt-6.2-astra';
   const response=await fetch('https://api.openai.com/v1/responses',{
    method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},
    body:JSON.stringify({
