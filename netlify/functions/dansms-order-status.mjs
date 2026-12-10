@@ -36,7 +36,7 @@ export async function handler(event){
   }
   const status=raw.startsWith('STATUS_CANCEL')?'cancelled':raw.startsWith('STATUS_WAIT_CODE')?'waiting':'waiting';
   if(status==='cancelled'){
-   await db('rpc/bt_dansms_refund_order',{method:'POST',body:JSON.stringify({p_reference:reference,p_status:'cancelled',p_provider_response:result})});
+   await db('rpc/bt_dansms_refund_order',{method:'POST',body:JSON.stringify({p_reference:reference,p_final_status:'cancelled',p_provider_response:result})});
    return json(200,{order:{reference,status:'cancelled',number:order.phone_number,otp:null},refunded:true});
   }
   return json(200,{order:{reference,status,number:order.phone_number,otp:null},pending:true});
