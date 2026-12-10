@@ -702,7 +702,7 @@ def _resolve_audio_asset(asset: str, asset_root: Path) -> Path:
     if asset.startswith("supabase://"):
         storage_path = asset[len("supabase://"):]
         if not re.fullmatch(
-            r"admin/drama-audio/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(?:mp3|m4a|aac|wav|ogg|webm)",
+            r"admin/drama-audio/[0-9a-f-]{36}/[0-9a-f-]{36}\.(?:mp3|m4a|aac|wav|ogg|webm)",
             storage_path,
             flags=re.IGNORECASE,
         ):
