@@ -1098,3 +1098,8 @@ body:has(.tools-services-card):has(#aamSocialDock) #aamSocialToolsDock{position:
 .aam-profile-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 .aam-profile-grid-item[hidden]{display:none!important}
 .aam-profile-posts,.aam-profile-grid{padding:8px!important;background:#050505!important;color:#fff!important;border-color:#242424!important}
+
+
+.aam-home-fullscreen .aam-social-feed-item{position:relative!important}
+.aam-home-fullscreen .aam-social-feed-item .aam-feed-watermark{position:absolute;left:14px;bottom:calc(102px + env(safe-area-inset-bottom));z-index:7;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 8px;border:1px solid rgba(255,255,255,.38);border-radius:8px;background:rgba(0,0,0,.36);color:rgba(255,255,255,.82);font-size:10px;font-weight:1000;letter-spacing:.12em;backdrop-filter:blur(8px);pointer-events:none;animation:aamWatermarkBreathe 4.2s ease-in-out infinite}
+@keyframes aamWatermarkBreathe{0%,100%{opacity:.45;transform:translateY(0)}50%{opacity:.88;transform:translateY(-2px)}}
