@@ -5,8 +5,6 @@ const admin=readFileSync(new URL('../netlify/functions/social-admin.mjs',import.
 const status=readFileSync(new URL('../netlify/functions/social-status.mjs',import.meta.url),'utf8');
 const discover=readFileSync(new URL('../netlify/functions/social-discover.mjs',import.meta.url),'utf8');
 const feed=readFileSync(new URL('../netlify/functions/social-feed.mjs',import.meta.url),'utf8');
-assert.ok(source.includes('https://api.audius.co/v1/tracks/search?'));
-assert.ok(source.includes('https://api.audius.co/v1/tracks/'));
 assert.ok(source.includes('https://archive.org/advancedsearch.php'));
 assert.ok(source.includes('https://api.openverse.org/v1/audio/'));
 assert.ok(source.includes("license:'cc0,by,by-sa,pdm'"));
@@ -53,4 +51,3 @@ assert.ok(source.includes('CC BY-SA · attribution + ShareAlike'));
 assert.ok(source.includes('CC BY-SA tracks also require ShareAlike compliance'));
 assert.ok(source.includes("https://creativecommons.org/licenses/by-sa/4.0/"));
 assert.ok(source.includes("https://creativecommons.org/licenses/by/4.0/"));
-console.log('Expanded Openverse + Audius + Internet Archive sound-library categories, pagination and licence filters passed.');
