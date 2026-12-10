@@ -1,4 +1,5 @@
 name: Shipping carrier tracking checks
+# Verify server-generated immutable tracking numbers and branded shipment email contracts.
 on:
   push:
     branches:
