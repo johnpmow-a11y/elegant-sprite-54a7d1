@@ -1,0 +1,35 @@
+name: Shipping carrier tracking checks
+# Verify server-generated immutable tracking numbers and branded shipment email contracts.
+on:
+  push:
+    branches:
+      - feat/movie-studio-chatgpt-integration
+    paths:
+      - 'public/shipping-portal.html'
+      - 'public/shipment-track.html'
+      - 'netlify/functions/shipping-portal.mjs'
+      - 'supabase/migrations/*shipping_external_carrier_tracking.sql'
+      - 'scripts/check-shipping-carrier-tracking.mjs'
+      - '.github/workflows/shipping-carrier-tracking-check.yml'
+  pull_request:
+    paths:
+      - 'public/shipping-portal.html'
+      - 'public/shipment-track.html'
+      - 'netlify/functions/shipping-portal.mjs'
+      - 'supabase/migrations/*shipping_external_carrier_tracking.sql'
+      - 'scripts/check-shipping-carrier-tracking.mjs'
+      - '.github/workflows/shipping-carrier-tracking-check.yml'
+permissions:
+  contents: read
+jobs:
+  shipping-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check shipping backend syntax
+        run: node --check netlify/functions/shipping-portal.mjs
+      - name: Check immutable tracking number and carrier email contracts
+        run: node scripts/check-shipping-carrier-tracking.mjs

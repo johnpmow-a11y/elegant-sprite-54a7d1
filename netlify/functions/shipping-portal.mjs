@@ -44,6 +44,7 @@ async function db(path, options={}) {
   }
   return data;
 }
+// Tracking numbers are generated server-side and are never editable by customers or managers.
 function newTracking(carrier) {
   const prefix = carriers[carrier].prefix;
   return `${prefix}-${new Date().getUTCFullYear()}-${randomBytes(4).toString('hex').toUpperCase()}`;
@@ -97,11 +98,19 @@ async function createShipment(payload, carrier, siteOrigin='') {
   const history=[{status:'At Warehouse',location:'Warehouse',reason:'Shipment registered and awaiting dispatch',at:now}];
   const rows=await db('shipping_shipments',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{...payload,tracking_code,public_token,status:'At Warehouse',current_location:'Processing center',current_country:payload.origin_country,progress:0,vehicle_progress:0,history}])});
   const shipment=rows[0];
-  return {shipment,tracking_url:`${String(siteOrigin||'').replace(/\/$/,'')}/shipment-track.html?track=${public_token}`};
+  return {shipment,tracking_url:`${String(siteOrigin||'').replace(/\/$/,'')}/shipment-track.html?carrier=${encodeURIComponent(carrier)}&track=${public_token}`};
 }
 function safeOrigin(value, fallback) {
-  try { const u=new URL(String(value||fallback||'')); if(!['https:','http:'].includes(u.protocol)) return fallback; return u.origin; }
-  catch { return fallback; }
+  const configured=[process.env.URL,process.env.DEPLOY_PRIME_URL,process.env.SITE_URL,...String(process.env.SHIPPING_ALLOWED_ORIGINS||'').split(',')]
+    .map(v=>String(v||'').trim()).filter(Boolean).map(v=>{try{return new URL(v).origin;}catch{return '';} }).filter(Boolean);
+  const safeFallback=configured[0]||'';
+  try {
+    const candidate=new URL(String(value||fallback||safeFallback||''));
+    if(!['https:','http:'].includes(candidate.protocol) || candidate.username || candidate.password) return safeFallback;
+    if(configured.length && !configured.includes(candidate.origin)) return safeFallback;
+    if(!configured.length && candidate.protocol!=='https:') return '';
+    return candidate.origin;
+  } catch { return safeFallback; }
 }
 export async function handler(event) {
   try {
@@ -126,7 +135,6 @@ export async function handler(event) {
       const rows=await db('shipping_customers?select=id,name,email&on_conflict=email',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{name,email,phone,pin_salt:salt,pin_hash:pinHash(pin,salt)}])});
       const customer=rows[0];
       if(!customer) return json(500,{error:'Could not create your customer account.'});
-      await db(`shipping_shipments?customer_id=is.null&customer_email=eq.${encodeURIComponent(email)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({customer_id:customer.id})});
       const token=randomBytes(32).toString('hex');
       await db('shipping_sessions',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{customer_id:customer.id,token_hash:sha(token),expires_at:new Date(Date.now()+30*86400000).toISOString()}])});
       return json(200,{ok:true,token,customer:{id:customer.id,name:customer.name,email:customer.email}});
@@ -144,7 +152,6 @@ export async function handler(event) {
         return json(401,{error:'Email or access code is incorrect.'});
       }
       await db(`shipping_login_attempts?email=eq.${encodeURIComponent(email)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});
-      await db(`shipping_shipments?customer_id=is.null&customer_email=eq.${encodeURIComponent(email)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({customer_id:customer.id})});
       const token=randomBytes(32).toString('hex');
       await db('shipping_sessions',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify([{customer_id:customer.id,token_hash:sha(token),expires_at:new Date(Date.now()+30*86400000).toISOString()}])});
       return json(200,{ok:true,token,customer:{id:customer.id,name:customer.name,email:customer.email}});
@@ -154,7 +161,7 @@ export async function handler(event) {
       if(token) await db(`shipping_sessions?token_hash=eq.${sha(token)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});
       return json(200,{ok:true});
     }
-    if(['manager_list','manager_update','manager_create','manager_email_inbox','manager_email_messages','manager_email_reply'].includes(action)){
+    if(['manager_list','manager_update','manager_create','manager_shipment_update','manager_email_inbox','manager_email_messages','manager_email_reply'].includes(action)){
       const adminToken=String(b.admin_token||'');
       const adminRows=await db(`admin_sessions?select=token&token=eq.${encodeURIComponent(adminToken)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&limit=1`);
       if(!adminRows.length)return json(401,{error:'Manager session expired. Sign in to All Ads Manager again.'});
@@ -194,9 +201,40 @@ export async function handler(event) {
         const rows=await db(`shipping_shipments?select=*&carrier=eq.${carrier}&order=created_at.desc`);
         return json(200,{shipments:rows});
       }
+      if(action==='manager_shipment_update'){
+        const id=clean(b.id,64);
+        const current=(await db(`shipping_shipments?select=id,history,tracking_code,public_token&carrier=eq.${carrier}&id=eq.${encodeURIComponent(id)}&limit=1`))[0];
+        if(!current)return json(404,{error:'Shipment not found for this delivery service.'});
+        const location=clean(b.current_location,180),currentCountry=clean(b.current_country,100),currentState=clean(b.current_state,100);
+        const status=clean(b.status,40),reason=clean(b.reason,500),expectedDate=clean(b.expected_date,10),expectedTime=clean(b.expected_time,5);
+        const destinationCountry=clean(b.destination_country,100),destinationState=clean(b.destination_state,100);
+        const vehicleType=clean(b.vehicle_type,16).toLowerCase();
+        if(!location||!['Shipment Registered','At Warehouse','In Transit','Out for Delivery','Delivered','On Hold'].includes(status))return json(400,{error:'Enter a current location and a valid shipment status.'});
+        if(!['car','airplane','ship'].includes(vehicleType))return json(400,{error:'Choose car, airplane or ship as the transport type.'});
+        if(expectedDate&&!/^\d{4}-\d{2}-\d{2}$/.test(expectedDate))return json(400,{error:'Expected delivery date is invalid.'});
+        if(expectedTime&&!/^\d{2}:\d{2}$/.test(expectedTime))return json(400,{error:'Expected delivery time is invalid.'});
+        let vehicleProgress=Math.max(0,Math.min(100,Number(b.vehicle_progress)||0));
+        let progress=vehicleProgress;
+        if(status==='Delivered'){progress=100;vehicleProgress=100;}
+        else if(status==='At Warehouse'||status==='On Hold'||status==='Shipment Registered'){progress=0;vehicleProgress=0;}
+        const destination=[destinationState,destinationCountry].filter(Boolean).join(', ');
+        const history=Array.isArray(current.history)?current.history:[];
+        history.push({status,location,current_country:currentCountry,current_state:currentState,reason,at:new Date().toISOString()});
+        const patch={
+          current_location:location,current_country:currentCountry,current_state:currentState,status,reason,
+          expected_date:expectedDate||null,expected_time:expectedTime||null,
+          destination_country:destinationCountry,destination_state:destinationState,
+          destination:destination||destinationCountry,vehicle_type:vehicleType,
+          progress,vehicle_progress:vehicleProgress,history,updated_at:new Date().toISOString()
+        };
+        const rows=await db(`shipping_shipments?id=eq.${encodeURIComponent(id)}&carrier=eq.${carrier}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(patch)});
+        return json(200,{ok:true,shipment:rows[0],tracking_number:current.tracking_code,public_token:current.public_token});
+      }
       if(action==='manager_create'){
-        const payload=shipmentPayload(b,null,carrier);
-        const created=await createShipment(payload,carrier,safeOrigin(b.site_origin,event.headers?.origin||''));
+        const recipientEmail=clean(b.customer_email,254).toLowerCase();
+        const matchingCustomer=recipientEmail?await db(`shipping_customers?select=id&email=eq.${encodeURIComponent(recipientEmail)}&limit=1`):[];
+        const payload=shipmentPayload(b,matchingCustomer[0]?.id||null,carrier);
+        const created=await createShipment(payload,carrier,safeOrigin(event.headers?.origin||'',process.env.URL||''));
         return json(200,{ok:true,...created,free_admin_creation:true});
       }
       const id=clean(b.id,64), status=clean(b.status,40), location=clean(b.current_location,180), country=clean(b.current_country,100), state=clean(b.current_state,100), reason=clean(b.reason,500);
@@ -217,7 +255,7 @@ export async function handler(event) {
       const payload=shipmentPayload(b,session.customer_id,carrier);
       const secret=process.env.PAYSTACK_SECRET_KEY;
       if(!secret || !secret.startsWith('sk_live_'))return json(503,{error:'Live Paystack payments are not configured. No shipment has been created.'});
-      const siteOrigin=safeOrigin(b.site_origin,event.headers?.origin||'');
+      const siteOrigin=safeOrigin(event.headers?.origin||'',process.env.URL||'');
       if(!siteOrigin)return json(400,{error:'Could not confirm the payment return address.'});
       const reference=`ship_${randomBytes(16).toString('hex')}`;
       const paymentRows=await db('shipping_payments',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{reference,customer_id:session.customer_id,carrier,amount_kobo:500000,status:'pending',shipment_payload:payload,site_origin:siteOrigin}])});
@@ -239,7 +277,7 @@ export async function handler(event) {
       const payment=rows[0];
       if(payment.status==='paid' && payment.shipment_id){
         const existing=await db(`shipping_shipments?select=*&id=eq.${encodeURIComponent(payment.shipment_id)}&limit=1`);
-        if(existing.length)return json(200,{ok:true,already_created:true,shipment:existing[0],tracking_url:`${payment.site_origin}/shipment-track.html?track=${existing[0].public_token}`});
+        if(existing.length)return json(200,{ok:true,already_created:true,shipment:existing[0],tracking_url:`${payment.site_origin}/shipment-track.html?carrier=${encodeURIComponent(payment.carrier)}&track=${existing[0].public_token}`});
       }
       const secret=process.env.PAYSTACK_SECRET_KEY;
       if(!secret || !secret.startsWith('sk_live_'))return json(503,{error:'Live Paystack verification is not configured.'});
@@ -249,7 +287,7 @@ export async function handler(event) {
       if(Number(tx.amount)!==500000 || String(tx.currency||'').toUpperCase()!=='NGN' || String(tx.reference||'')!==reference || String(tx.metadata?.shipping_payment_reference||'')!==reference || String(tx.metadata?.product||'')!=='All Ads Manager shipping creation' || String(tx.metadata?.customer_id||'')!==String(session.customer_id) || String(tx.metadata?.carrier||'')!==String(payment.carrier))return json(400,{error:'Payment details did not match the required ₦5,000 shipment fee. Contact support with your payment reference.'});
       const existingByPayment=await db(`shipping_shipments?select=*&payment_reference=eq.${encodeURIComponent(reference)}&limit=1`);
       let created;
-      if(existingByPayment.length){const shipment=existingByPayment[0];created={shipment,tracking_url:`${payment.site_origin}/shipment-track.html?track=${shipment.public_token}`};}
+      if(existingByPayment.length){const shipment=existingByPayment[0];created={shipment,tracking_url:`${payment.site_origin}/shipment-track.html?carrier=${encodeURIComponent(payment.carrier)}&track=${shipment.public_token}`};}
       else {const payload={...payment.shipment_payload,customer_id:session.customer_id,payment_reference:reference};created=await createShipment(payload,payment.carrier,payment.site_origin);}
       await db(`shipping_payments?reference=eq.${encodeURIComponent(reference)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'paid',shipment_id:created.shipment.id,paystack_transaction_id:String(tx.id),paid_at:tx.paid_at||tx.paidAt||new Date().toISOString()})});
       return json(200,{ok:true,...created,message:'Payment successful. Your shipment and tracking code have been created.'});
@@ -261,20 +299,7 @@ export async function handler(event) {
       return json(200,{shipments:rows});
     }
     if(action==='create')return json(402,{error:'Customer shipment creation requires the ₦5,000 verified Paystack payment.'});
-    if(action==='update'){
-      const id=clean(b.id,64);
-      const current=await db(`shipping_shipments?select=id,customer_id,carrier,tracking_code,public_token&id=eq.${encodeURIComponent(id)}&customer_id=eq.${session.customer_id}&limit=1`);
-      if(!current.length)return json(404,{error:'Shipment not found in your account.'});
-      const carrier=current[0].carrier;
-      const payload=shipmentPayload(b,session.customer_id,carrier);
-      const rows=await db(`shipping_shipments?id=eq.${encodeURIComponent(id)}&customer_id=eq.${session.customer_id}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({
-        sender_name:payload.sender_name,customer_name:payload.customer_name,customer_email:payload.customer_email,customer_phone:payload.customer_phone,
-        description:payload.description,origin_country:payload.origin_country,origin_state:payload.origin_state,
-        destination_country:payload.destination_country,destination:payload.destination,amount:payload.amount,currency:payload.currency,
-        expected_date:payload.expected_date,expected_time:payload.expected_time
-      })});
-      return json(200,{ok:true,shipment:rows[0]});
-    }
+    if(action==='update')return json(403,{error:'Shipment edits are managed by the delivery manager. Contact the delivery company for a correction.'});
     return json(400,{error:'Unknown shipping action.'});
   } catch(e) {
     const status=e.status||500;

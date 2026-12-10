@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071d39">
+<title>Copy tracking number</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:#f2f5fa;color:#172b49;font-family:Arial,Helvetica,sans-serif}.card{width:min(100%,520px);background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;box-shadow:0 18px 55px rgba(7,29,57,.12)}header{padding:24px;background:#071d39;color:#fff;text-align:center}header img{width:210px;max-width:80%;height:auto}header h1{font-size:21px;margin:16px 0 5px}header p{font-size:13px;color:#d8e6fb;margin:0}.body{padding:25px;text-align:center}.label{font-size:11px;letter-spacing:2px;font-weight:800;color:#64748b}.code{margin:12px 0 18px;padding:18px 10px;border:2px dashed #126b40;border-radius:12px;background:#f0f7f1;color:#123d2a;font-size:clamp(23px,6vw,32px);font-weight:900;overflow-wrap:anywhere;user-select:all}.button{display:block;width:100%;padding:14px 18px;border:0;border-radius:9px;background:#ffd43b;color:#10233d;font-size:15px;font-weight:900;cursor:pointer;text-decoration:none;margin-top:10px}.button.secondary{background:#126b40;color:#fff}.hint{min-height:20px;margin:13px 0 0;color:#64748b;font-size:13px}footer{padding:15px;background:#f7f9fc;text-align:center;color:#64748b;font-size:11px}
+</style>
+</head>
+<body>
+<main class="card">
+<header><div id="brandMark"><img src="/public/nw-email-logo.jpg" alt="National Way Delivery Logistics"></div><h1>Copy your tracking number</h1><p id="brandTagline">Keep this number to check your shipment.</p></header>
+<section class="body"><div class="label">YOUR TRACKING NUMBER</div><div class="code" id="trackingCode">Loading…</div><button class="button" id="copyButton" type="button">COPY TRACKING NUMBER</button><a class="button secondary" id="trackButton" href="#" hidden>OPEN TRACKING PAGE</a><p class="hint" id="copyStatus" role="status" aria-live="polite"></p></section>
+<footer>Safe • Reliable • On Time</footer>
+</main>
+<script>
+(function(){
+ const q=new URLSearchParams(location.search),code=q.get('code')||'',carrier=q.get('carrier')||'nsl',token=q.get('track')||'';
+ const brands={nsl:{name:'National Way Delivery Logistics',deep:'#071d39',main:'#126b40',accent:'#ffd43b',mark:'<img src="/public/nw-email-logo.jpg" alt="National Way Delivery Logistics" style="width:210px;max-width:80%;height:auto">'},dhl:{name:'DHL Delivery',deep:'#d40511',main:'#d40511',accent:'#ffcc00',mark:'<div style="font-size:44px;font-weight:1000;font-style:italic;color:#d40511">DHL</div>'},fedex:{name:'FedEx Delivery',deep:'#4d148c',main:'#4d148c',accent:'#ff6200',mark:'<div style="font-size:42px;font-weight:1000;font-style:italic;color:#4d148c">Fed<span style="color:#ff6200">Ex</span></div>'}};
+ const brand=brands[carrier]||brands.nsl,header=document.querySelector('header'),mark=document.getElementById('brandMark');
+ header.style.background=brand.deep;mark.innerHTML=brand.mark;document.getElementById('brandTagline').textContent=brand.name+' · Keep this number to check your shipment.';
+ const codeNode=document.getElementById('trackingCode'),button=document.getElementById('copyButton'),status=document.getElementById('copyStatus'),track=document.getElementById('trackButton');
+ button.style.background=brand.accent;button.style.color=brand.deep;track.style.background=brand.main;
+ codeNode.textContent=code||'Tracking number unavailable';
+ button.disabled=!code;button.style.opacity=code?'1':'.5';
+ button.addEventListener('click',async()=>{
+  if(!code)return;
+  try{await navigator.clipboard.writeText(code);status.textContent='Tracking number copied. You can paste it anywhere.';}
+  catch(error){const range=document.createRange();range.selectNodeContents(codeNode);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);status.textContent='Select the highlighted number and choose Copy.';}
+ });
+ if(token){track.href='/shipment-track.html?carrier='+encodeURIComponent(carrier)+'&track='+encodeURIComponent(token);track.hidden=false;}
+})();
+</script>
+</body>
+</html>
