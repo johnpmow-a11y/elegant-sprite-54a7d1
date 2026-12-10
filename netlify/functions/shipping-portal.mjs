@@ -97,7 +97,7 @@ async function createShipment(payload, carrier, siteOrigin='') {
   const history=[{status:'At Warehouse',location:'Warehouse',reason:'Shipment registered and awaiting dispatch',at:now}];
   const rows=await db('shipping_shipments',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify([{...payload,tracking_code,public_token,status:'At Warehouse',current_location:'Processing center',current_country:payload.origin_country,progress:0,vehicle_progress:0,history}])});
   const shipment=rows[0];
-  return {shipment,tracking_url:`${String(siteOrigin||'').replace(/\/$/,'')}/shipment-track.html?track=${public_token}`};
+  return {shipment,tracking_url:`${String(siteOrigin||'').replace(/\/$/,'')}/shipment-track.html?carrier=${encodeURIComponent(carrier)}&track=${public_token}`};
 }
 function safeOrigin(value, fallback) {
   try { const u=new URL(String(value||fallback||'')); if(!['https:','http:'].includes(u.protocol)) return fallback; return u.origin; }
