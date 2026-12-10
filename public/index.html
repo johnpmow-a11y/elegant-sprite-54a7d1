@@ -2313,9 +2313,14 @@ async function adminStaneSend(){
  const message=String(input.value||'').trim();if(!message)return;
  const messages=adminStaneRead();messages.push({role:'user',content:message});adminStaneSave(messages);input.value='';adminStaneRender();button.disabled=true;if(status)status.textContent='STANE is thinking…';
  try{
-  const projectId=localStorage.getItem('aamMovieStudioProjectId')||'',projectData=projectId?JSON.parse(localStorage.getItem('aamMovieStudioProjectData:'+projectId)||'{}'):{};
+  const projectId=localStorage.getItem('aamMovieStudioProjectId')||'';
+  let projectData={};try{projectData=projectId?JSON.parse(localStorage.getItem('aamMovieStudioProjectData:'+projectId)||'{}'):{}}catch{}
   const projectTitle=String(document.getElementById('dramaMovieProject')?.selectedOptions?.[0]?.textContent||projectData.title||'').slice(0,160);
-  const response=await fetch('/.netlify/functions/movie-studio-stane-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:sessionStorage.getItem('btAdminToken'),project_title:projectTitle,messages:messages.slice(-12)}),cache:'no-store'});
+  let activeScreenplay=null;try{const raw=document.getElementById('dramaFullScreenplay')?.value||'';if(raw.trim())activeScreenplay=JSON.parse(raw);}catch{}
+  const episodeRows=Array.isArray(window.aamMovieStudioEpisodes)?window.aamMovieStudioEpisodes.slice(-20).map(x=>({id:x.id,episode_number:x.episode_number,title:x.title,synopsis:x.synopsis,status:x.status,production_status:x.production_status})):[]; 
+  const selectedEpisode=document.getElementById('dramaGenEpisode');
+  const projectContext=JSON.stringify({project_id:projectId,project_title:projectTitle,characters:projectData.characters||{},character_reference_names:Object.keys(projectData.character_references||{}),production_bible:projectData.production_bible||{},production_profile:projectData.production_profile||{},continuity_notes:String(projectData.continuity_notes||'').slice(-8000),story_arc_archive:Array.isArray(projectData.story_arc_archive)?projectData.story_arc_archive.slice(-12):[],episodes:episodeRows,selected_episode:selectedEpisode?{id:selectedEpisode.value,title:selectedEpisode.selectedOptions?.[0]?.textContent||''}:null,active_screenplay:activeScreenplay}).slice(0,24000);
+  const response=await fetch('/.netlify/functions/movie-studio-stane-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:sessionStorage.getItem('btAdminToken'),project_id:projectId,project_title:projectTitle,project_context:projectContext,messages:messages.slice(-12)}),cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.error||'STANE could not reply.');
   messages.push({role:'assistant',content:String(data.reply||'')});adminStaneSave(messages);adminStaneRender();if(status)status.textContent='STANE · '+String(data.model||'ready');
