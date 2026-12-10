@@ -526,7 +526,7 @@ async function connectCall(callId,callType='audio',authToken=null,preparedCamera
   aamWebRtcSession=await module.createAamWebRtcCall({
    callId,callType,supabase:socialDb,localStream:aamLocalCallStream,localIdentity:identity,
    sendSignal,listSignals,iceServers:relayIceServers.length?relayIceServers:undefined,initiator:!!initiator||isAdmin,
-   onState:state=>{setCallStatus(state);if(state==='Connected'){const b=document.getElementById('aamEnableCallAudio');if(b)b.style.display='none';}},
+   onState:state=>{setCallStatus(state);},
    onRemoteStream:stream=>{
     aamRemoteCallStream=stream;const media=document.getElementById('aamCallMedia');if(!media)return;
     const hasVideo=stream.getVideoTracks().length>0,audioTracks=stream.getAudioTracks();
