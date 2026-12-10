@@ -49,4 +49,6 @@ assert.ok(source.includes('credit:item.attribution||\'\''));
 assert.ok(source.includes('aamSelectedPostAudioAttribution.credit'));
 assert.ok(source.includes('aamSelectedStatusAudioAttribution.credit'));
 assert.ok(source.includes('attribution.credit'));
+assert.ok(source.includes('CC BY-SA · attribution + ShareAlike'));
+assert.ok(source.includes('CC BY-SA tracks also require ShareAlike compliance'));
 console.log('Expanded Openverse + Audius + Internet Archive sound-library categories, pagination and licence filters passed.');
