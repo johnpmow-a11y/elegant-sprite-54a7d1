@@ -24,10 +24,10 @@ function parseProviderError(value){
 
 
 export async function consumeDanSmsRateLimit(){
-  const base=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const base=String(process.env.SUPABASE_URL||'').replace(/\/+$/,''),key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!base||!key)throw Object.assign(new Error('DanSMS rate-limit protection is not configured.'),{status:503});
   let r;try{r=await fetch(`${base}/rest/v1/rpc/bt_dansms_consume_api_rate_limit`,{method:'POST',headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:`Bearer ${key}`}),'Content-Type':'application/json',Accept:'application/json'},body:'{}',signal:AbortSignal.timeout(5000)});}catch(error){throw Object.assign(new Error('Could not verify DanSMS request limits. Please retry shortly.'),{status:503,cause:error});}
-  const allowed=await r.json().catch(()=>false);if(!r.ok)throw Object.assign(new Error('Could not verify DanSMS request limits.'),{status:503});
+  const allowed=await r.json().catch(()=>false);if(!r.ok){const missing=r.status===404;throw Object.assign(new Error(missing?'DanSMS database setup is incomplete. Apply migration 20261128210000_dansms_global_rate_limit_and_poll_cooldown before using number orders. No supplier request was sent.':'Could not verify DanSMS request limits.'),{status:503});}
   if(allowed!==true)throw Object.assign(new Error('DanSMS request limit reached. Please wait before trying again.'),{status:429,providerCode:'TOO_MANY_REQUESTS'});
 }
 
