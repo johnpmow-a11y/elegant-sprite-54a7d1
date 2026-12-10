@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const source=readFileSync(new URL('../public/social.js',import.meta.url),'utf8');
+const feed=readFileSync(new URL('../netlify/functions/social-feed.mjs',import.meta.url),'utf8');
+const status=readFileSync(new URL('../netlify/functions/social-status.mjs',import.meta.url),'utf8');
 assert.ok(source.includes('https://api.audius.co/v1/tracks/search?'));
 assert.ok(source.includes('https://api.audius.co/v1/tracks/'));
 assert.ok(source.includes('https://archive.org/advancedsearch.php'));
@@ -23,4 +25,9 @@ assert.ok(source.includes('Bollywood Indian film instrumental'));
 assert.ok(source.includes('country folk acoustic'));
 assert.ok(source.includes('20 MB upload limit'));
 assert.ok(!source.includes('AUDIUS_API_KEY'));
+assert.ok(feed.includes("post-audio/${admin?'admin':customerId}/"));
+assert.ok(feed.includes("allowed=admin?['post-audio/admin/']"));
+assert.ok(feed.includes("audio_url:p.audio_path?await signedRead(p.audio_path):null"));
+assert.ok(status.includes("audio_url:x.audio_path?await signed(x.audio_path):null"));
+assert.ok(source.includes("attribution.licenseUrl?' · Licence: '+attribution.licenseUrl:''"));
 console.log('Expanded Openverse + Audius + Internet Archive sound-library categories, pagination and licence filters passed.');
