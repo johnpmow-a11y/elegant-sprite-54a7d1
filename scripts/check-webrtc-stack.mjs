@@ -5,6 +5,7 @@ const social=readFileSync(new URL('../public/social.js',import.meta.url),'utf8')
 const signals=readFileSync(new URL('../netlify/functions/social-calls.mjs',import.meta.url),'utf8');
 const adminSignals=readFileSync(new URL('../netlify/functions/admin-social-calls.mjs',import.meta.url),'utf8');
 const relay=readFileSync(new URL('../netlify/functions/webrtc-ice-servers.mjs',import.meta.url),'utf8');
+const styles=readFileSync(new URL('../public/social.css',import.meta.url),'utf8');
 import { existsSync } from 'node:fs';
 for(const [name,source] of [['call runtime',call],['social call UI',social],['customer signaling',signals],['admin signaling',adminSignals]])assert.ok(!/livekit/i.test(source),`${name} must not use LiveKit`);
 assert.ok(!existsSync(new URL('../public/avatar-lab.html',import.meta.url)));
@@ -19,4 +20,5 @@ assert.ok(social.includes('video.muted=true;'));
 assert.ok(social.includes("audio.dataset.remoteAudio='true'"));
 assert.ok(social.includes('audio[data-remote-audio="true"]'));
 assert.ok(social.includes('aam-webrtc-voice.js?v=20261128formantvoice1'));
+assert.ok(styles.includes('#aamCallMedia.aam-call-has-local.aam-call-has-remote:not(.aam-call-swapped)'), 'Both callers must be visible in equal split panes by default.');
 console.log('Runtime uses native WebRTC/Supabase signaling, muted autoplay-safe remote video, separate remote audio playback, optional TURN relay and voice effects. No LiveKit or 3D avatar runtime dependency.');
