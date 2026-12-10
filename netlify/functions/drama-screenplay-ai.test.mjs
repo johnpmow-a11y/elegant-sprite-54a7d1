@@ -355,7 +355,7 @@ test('screenplay generation prefers the encrypted Admin OpenAI key over the envi
     encryption: process.env.AAM_STUDIO_SECRETS_ENCRYPTION_KEY
   };
   const encryptionHex = 'a1b2c3d4'.repeat(8);
-  const secret = 'sk-encrypted-openai-key-9876';
+  const secret = 'test_encrypted_openai_key_9876';
   const iv = Buffer.alloc(12, 9);
   const cipher = createCipheriv('aes-256-gcm', Buffer.from(encryptionHex, 'hex'), iv);
   const ciphertext = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
