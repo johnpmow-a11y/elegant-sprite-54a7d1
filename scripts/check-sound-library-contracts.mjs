@@ -10,6 +10,8 @@ assert.ok(source.includes('https://api.audius.co/v1/tracks/'));
 assert.ok(source.includes('https://archive.org/advancedsearch.php'));
 assert.ok(source.includes('https://api.openverse.org/v1/audio/'));
 assert.ok(source.includes("license:'cc0,by,by-sa,pdm'"));
+assert.ok(source.includes("license_type:'commercial'"));
+assert.ok(source.includes("page_size:'20'"));
 assert.ok(source.includes("Nollywood Nigerian movie dialogue ambience"));
 assert.ok(source.includes("Yoruba Fuji juju talking drums Nigeria"));
 assert.ok(source.includes("Igbo highlife ogene egwu Nigeria"));
