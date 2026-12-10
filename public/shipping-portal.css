@@ -5,3 +5,31 @@
 .portal-shell[data-carrier="dhl"] .portal-brand-mark{background:#ffcc00;color:#d40511;font-style:italic;font-weight:1000}.portal-shell[data-carrier="fedex"] .portal-brand-mark{background:#fff;color:#4d148c;font-size:20px;letter-spacing:-.08em}.portal-shell[data-carrier="fedex"] .portal-brand-mark b{color:#ff6200}.portal-brand-mark img{display:block;width:100%;max-width:84px;max-height:34px;object-fit:contain}
 
 .shipment-track-url{display:block;max-width:100%;margin-top:8px;font-size:12px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;color:var(--accent-ink)}
+
+
+/* Distinct carrier visual systems: shared secure shipment logic, separate presentation. */
+.portal-shell[data-carrier="dhl"]{--accent:#d40511;--accent-soft:#fff1b8;--accent-ink:#a9000b;background:#fffdf4}
+.portal-shell[data-carrier="dhl"] .hero{border:0;border-top:8px solid #d40511;border-radius:12px;background:linear-gradient(135deg,#ffdf48 0%,#fff4b7 58%,#fff 100%);box-shadow:0 8px 24px rgba(160,0,0,.08)}
+.portal-shell[data-carrier="dhl"] .hero .eyebrow{color:#a9000b}
+.portal-shell[data-carrier="dhl"] .panel,.portal-shell[data-carrier="dhl"] .dashboard-card,.portal-shell[data-carrier="dhl"] .tracking-card{border-radius:12px;border:1px solid #f0d76a;box-shadow:0 5px 18px rgba(120,70,0,.06)}
+.portal-shell[data-carrier="dhl"] .panel h2,.portal-shell[data-carrier="dhl"] .dashboard-card h2{color:#a9000b}
+.portal-shell[data-carrier="dhl"] .btn{border-radius:7px;background:#d40511;color:#fff}
+.portal-shell[data-carrier="dhl"] .btn.secondary{background:#ffcc00;color:#a9000b;border:1px solid #d40511}
+.portal-shell[data-carrier="dhl"] .stat{background:#fff1b8;border-left:4px solid #d40511;border-radius:8px}
+.portal-shell[data-carrier="dhl"] .status{background:#fff1b8;color:#a9000b;border:1px solid #e7c332;border-radius:5px}
+.portal-shell[data-carrier="dhl"] .shipment{border-radius:10px;border-color:#efd66b;background:#fff}
+.portal-shell[data-carrier="dhl"] .portal-brand-mark{width:76px;height:42px;border-radius:4px;background:#ffcc00;color:#d40511;font-style:italic;font-weight:1000;font-size:24px}
+.portal-shell[data-carrier="fedex"]{--accent:#4d148c;--accent-soft:#f0e9fa;--accent-ink:#4d148c;background:#f7f5fb}
+.portal-shell[data-carrier="fedex"] .hero{border:0;border-bottom:6px solid #ff6200;border-radius:18px;background:linear-gradient(125deg,#4d148c 0%,#32105e 72%,#241044 100%);color:#fff;box-shadow:0 14px 32px rgba(49,16,94,.18)}
+.portal-shell[data-carrier="fedex"] .hero .eyebrow{color:#ffb36e}
+.portal-shell[data-carrier="fedex"] .hero p{color:#eee4fb}
+.portal-shell[data-carrier="fedex"] .panel,.portal-shell[data-carrier="fedex"] .dashboard-card,.portal-shell[data-carrier="fedex"] .tracking-card{border-radius:18px;border:1px solid #e0d3f0;box-shadow:0 8px 22px rgba(65,30,100,.07)}
+.portal-shell[data-carrier="fedex"] .panel h2,.portal-shell[data-carrier="fedex"] .dashboard-card h2{color:#4d148c}
+.portal-shell[data-carrier="fedex"] .btn{border-radius:9px;background:#4d148c;color:#fff}
+.portal-shell[data-carrier="fedex"] .btn.secondary{background:#ff6200;color:#fff;border:1px solid #e95a00}
+.portal-shell[data-carrier="fedex"] .stat{background:#f0e9fa;border-bottom:3px solid #ff6200;border-radius:12px}
+.portal-shell[data-carrier="fedex"] .status{background:#f0e9fa;color:#4d148c;border:1px solid #d4c1e8}
+.portal-shell[data-carrier="fedex"] .shipment{border-radius:14px;border-color:#e0d3f0;background:#fff}
+.portal-shell[data-carrier="fedex"] .portal-brand-mark{width:76px;height:42px;border-radius:9px;background:#4d148c;color:#fff;font-size:22px}
+.portal-shell[data-carrier="fedex"] .portal-brand-mark b{color:#ff6200}
+@media(max-width:760px){.portal-shell[data-carrier="dhl"] .hero,.portal-shell[data-carrier="fedex"] .hero{padding:22px}.portal-shell[data-carrier="dhl"] .dash-head,.portal-shell[data-carrier="fedex"] .dash-head{align-items:flex-start}}
