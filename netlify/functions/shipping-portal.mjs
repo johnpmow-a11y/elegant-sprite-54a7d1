@@ -299,20 +299,7 @@ export async function handler(event) {
       return json(200,{shipments:rows});
     }
     if(action==='create')return json(402,{error:'Customer shipment creation requires the ₦5,000 verified Paystack payment.'});
-    if(action==='update'){
-      const id=clean(b.id,64);
-      const current=await db(`shipping_shipments?select=id,customer_id,carrier,tracking_code,public_token&id=eq.${encodeURIComponent(id)}&customer_id=eq.${session.customer_id}&limit=1`);
-      if(!current.length)return json(404,{error:'Shipment not found in your account.'});
-      const carrier=current[0].carrier;
-      const payload=shipmentPayload(b,session.customer_id,carrier);
-      const rows=await db(`shipping_shipments?id=eq.${encodeURIComponent(id)}&customer_id=eq.${session.customer_id}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({
-        sender_name:payload.sender_name,customer_name:payload.customer_name,customer_email:payload.customer_email,customer_phone:payload.customer_phone,
-        description:payload.description,origin_country:payload.origin_country,origin_state:payload.origin_state,
-        destination_country:payload.destination_country,destination:payload.destination,amount:payload.amount,currency:payload.currency,
-        expected_date:payload.expected_date,expected_time:payload.expected_time,customer_language:payload.customer_language,photo_data:payload.photo_data
-      })});
-      return json(200,{ok:true,shipment:rows[0]});
-    }
+    if(action==='update')return json(403,{error:'Shipment edits are managed by the delivery manager. Contact the delivery company for a correction.'});
     return json(400,{error:'Unknown shipping action.'});
   } catch(e) {
     const status=e.status||500;
