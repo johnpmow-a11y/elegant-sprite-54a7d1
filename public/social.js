@@ -209,7 +209,7 @@ async function searchSoundLibrary(loadMore=false){
     const publicDomain=license.includes('creativecommons.org/publicdomain/zero')||license.includes('creativecommons.org/publicdomain/mark');
     const attributionLicense=['creativecommons.org/licenses/by/4.0','creativecommons.org/licenses/by/3.0','creativecommons.org/licenses/by/2.0','creativecommons.org/licenses/by-sa/4.0','creativecommons.org/licenses/by-sa/3.0','creativecommons.org/licenses/by-sa/2.0'].some(value=>license.includes(value));
     if(!publicDomain&&!attributionLicense)return null;
-    const files=(m.files||[]).filter(f=>!f.private&&/\\.(mp3|ogg|wav|m4a)$/i.test(f.name||'')&&Number(f.size||0)>0&&Number(f.size)<=20*1024*1024).sort((a,b)=>Number(a.size||0)-Number(b.size||0));
+    const files=(m.files||[]).filter(f=>!f.private&&/\.(mp3|ogg|wav|m4a)$/i.test(f.name||'')&&Number(f.size||0)>0&&Number(f.size)<=20*1024*1024).sort((a,b)=>Number(a.size||0)-Number(b.size||0));
     if(!files.length)return null;return {source:'Internet Archive',id:item.identifier,title:item.title||meta.title||item.identifier,creator:item.creator||meta.creator||'Unknown creator',license,licenseLabel:publicDomain?'Public domain / CC0':'Creative Commons · attribution required',file:files[0]};
    }catch(e){return null;}
   }));
