@@ -18,7 +18,7 @@ Claude connects to remote MCP servers from Anthropic's cloud infrastructure. The
 
 The MCP server advertises the Supabase Auth issuer at:
 
-`https://ftwhcqrtmfxdzokmudvu.supabase.co/auth/v1`
+`https://YOUR_PROJECT_REF.supabase.co/auth/v1`
 
 The Supabase project must have its OAuth 2.1 server enabled, dynamic client registration enabled for MCP clients, an asymmetric ES256 or RS256 JWT signing key, and its authorization path configured to `/oauth/consent.html`. The existing consent page requires both the user's Supabase sign-in and the existing All Ads Manager administrator password, then binds the admin session to that Supabase user.
 
