@@ -1,0 +1,28 @@
+name: IP-Adapter schema inspector tests
+
+on:
+  push:
+    branches:
+      - fix/kaggle-worker-hardware-and-bounded-run
+  pull_request:
+    branches:
+      - fix/kaggle-worker-hardware-and-bounded-run
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema-inspector:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile inspector
+        run: python -m py_compile services/drama-video-generator/inspect_ipadapter_schema.py
+      - name: Run schema contract unit tests
+        run: python -m unittest services.drama-video-generator.test_inspect_ipadapter_schema -v
