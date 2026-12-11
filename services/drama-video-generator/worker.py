@@ -87,7 +87,7 @@ def ensure_naija_tts_assets() -> None:
     if required_assets_ready:
         NAIJA_TTS_ASSETS_READY = True
         return
-    auto_setup = str(os.environ.get("DRAMA_NAIJA_TTS_AUTO_SETUP", "true")).strip().lower()
+    auto_setup = str(os.environ.get("DRAMA_NAIJA_TTS_AUTO_SETUP", "false")).strip().lower()
     if auto_setup not in {"1", "true", "yes", "on"}:
         raise RuntimeError("Nigerian-language TTS assets are not installed and DRAMA_NAIJA_TTS_AUTO_SETUP is disabled.")
     setup_script = Path(__file__).with_name("setup-naija-tts.py")
@@ -1231,9 +1231,19 @@ def main() -> None:
         default=int(os.environ.get("DRAMA_IDLE_STOP_SECONDS", "0")),
         help="Stop after the queue remains empty for this many seconds; 0 disables idle shutdown.",
     )
+    parser.add_argument(
+        "--heartbeat-only", action="store_true",
+        help="Publish worker/ComfyUI liveness for a short diagnostic window without finalizing episodes or claiming queue jobs.",
+    )
+    parser.add_argument(
+        "--heartbeat-seconds", type=int, default=30,
+        help="Duration of --heartbeat-only diagnostics; defaults to 30 seconds.",
+    )
     args = parser.parse_args()
     if args.max_jobs < 0 or args.stop_after_seconds < 0 or args.idle_stop_seconds < 0:
         raise SystemExit("--max-jobs, --stop-after-seconds and --idle-stop-seconds must be zero or positive.")
+    if args.heartbeat_seconds < 1 or args.heartbeat_seconds > 300:
+        raise SystemExit("--heartbeat-seconds must be between 1 and 300.")
     if not COMFYUI_URL:
         raise SystemExit("COMFYUI_URL is required to run the generation worker; import-only validation is allowed without it.")
 
@@ -1307,6 +1317,11 @@ def main() -> None:
     if args.idle_stop_seconds:
         print(f"Empty-queue idle shutdown: {args.idle_stop_seconds}s")
     try:
+        if args.heartbeat_only:
+            print(f"Heartbeat-only diagnostic active for {args.heartbeat_seconds}s; queue claiming and episode finalization are disabled.")
+            stop_heartbeat.wait(args.heartbeat_seconds)
+            return
+
         while True:
             try:
                 if args.max_jobs and claimed_count >= args.max_jobs:
