@@ -1938,6 +1938,11 @@ async function adminDramaImportScreenplay(mode='queue'){
   if(prepared.some(scene=>(scene.characters||[]).length>3))throw new Error('Scene cast exceeds the current limit of three characters. Split the scene or revise its cast before queueing.');
   const hasReferencedScenes=prepared.some(scene=>(scene.characters||[]).some(name=>savedReferences[name]?.storage_path));
   const hasApprovedFrameScenes=prepared.some(scene=>findApprovedFrame(scene));
+  const scenesMissingApprovedGroupFrames=prepared.filter(scene=>(scene.characters||[]).length>1&&!findApprovedFrame(scene));
+  if(scenesMissingApprovedGroupFrames.length){
+   const numbers=scenesMissingApprovedGroupFrames.map(scene=>scene.scene_number).join(', ');
+   throw new Error('No scenes were queued. Multi-character scenes '+numbers+' need their exact group opening frames generated and administrator-approved first. Single-character and text-only fallback is blocked.');
+  }
   let referenceWorkflow=null;
   if(hasReferencedScenes||hasApprovedFrameScenes){
    const referenceResponse=await fetch('/wan22-ti2v-5b-i2v-api.json',{cache:'no-store'});
@@ -2103,6 +2108,7 @@ async function adminDramaQueueScene(){
    console.warn('Approved opening-frame lookup unavailable; only this single-character scene may use its saved reference fallback.',error);
   }
   if(sceneCharacters.length>3)throw new Error('This scene has more than three speaking characters; the current continuity-frame workflow supports up to three.');
+  if(sceneCharacters.length>1&&!approvedFrame)throw new Error('This multi-character scene cannot be queued yet. Generate and approve its exact group opening frame first; single-character and text-only fallback is blocked.');
   const leadReference=dialogue.map(line=>String(line.speaker||'').trim()).map(name=>({character_name:name,reference:savedReferences[name]})).find(item=>item.reference?.storage_path);
   let sceneWorkflow=workflow;
   if(approvedFrame){
@@ -2134,7 +2140,7 @@ async function adminDramaQueueScene(){
   const response=await fetch('/.netlify/functions/drama-generation-jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'enqueue',token,episode_id:episodeId,scene_number:sceneNumber,prompt,negative_prompt:negative,expected_duration_seconds:duration,dialogue,audio_layers:audioLayers,characters:sceneCharacters,workflow:sceneWorkflow})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'Could not queue this scene.');
-  if(status)status.textContent='Scene queued'+(leadReference?' with a lead-character reference image for '+leadReference.character_name:'')+'. Converter service ping '+(data.converter_wake_confirmed?'confirmed':'not confirmed')+'. This does not confirm a GPU worker; check Engine Status for the live worker and ComfyUI heartbeat.';
+  if(status)status.textContent='Scene queued'+(approvedFrame?' with its administrator-approved group opening frame':leadReference?' with a lead-character reference image for '+leadReference.character_name:'')+'. Converter service ping '+(data.converter_wake_confirmed?'confirmed':'not confirmed')+'. This does not confirm a GPU worker; check Engine Status for the live worker and ComfyUI heartbeat.';
   toast('Scene added to the private generation queue.');
   await adminDramaListSceneJobs();
   await adminDramaEngineStatus();
