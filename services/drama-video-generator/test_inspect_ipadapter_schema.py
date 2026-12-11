@@ -10,8 +10,10 @@ SPEC.loader.exec_module(inspector)
 
 def node(required, optional=None, outputs=None, names=None):
     return {
-        "input": {"required": {key: [] for key in required},
-                  "optional": {key: [] for key in (optional or [])}},
+        "input": {
+            "required": required,
+            "optional": optional or {},
+        },
         "output": outputs or ["MODEL"],
         "output_name": names or ["model"],
     }
@@ -20,21 +22,43 @@ def node(required, optional=None, outputs=None, names=None):
 class IPAdapterSchemaInspectorTests(unittest.TestCase):
     def fixture(self):
         return {
-            "IPAdapterUnifiedLoader": node(["model", "preset"], outputs=["MODEL", "IPADAPTER"], names=["model", "ipadapter"]),
-            "IPAdapterAdvanced": node(
-                ["model", "ipadapter", "image", "weight", "weight_type",
-                 "combine_embeds", "start_at", "end_at", "embeds_scaling"],
-                ["attn_mask", "image_negative", "clip_vision"],
+            "IPAdapterUnifiedLoader": node(
+                {
+                    "model": ["MODEL"],
+                    "preset": ["COMBO", {"options": ["STANDARD", "PLUS (high strength)"]}],
+                },
+                outputs=["MODEL", "IPADAPTER"],
+                names=["model", "ipadapter"],
             ),
-            "SolidMask": node(["value", "width", "height"], outputs=["MASK"], names=["mask"]),
-            "MaskComposite": node(["destination", "source", "x", "y", "operation"], outputs=["MASK"], names=["mask"]),
+            "IPAdapterAdvanced": node(
+                {key: [] for key in (
+                    "model", "ipadapter", "image", "weight", "weight_type",
+                    "combine_embeds", "start_at", "end_at", "embeds_scaling",
+                )},
+                {"attn_mask": [], "image_negative": [], "clip_vision": []},
+                outputs=["MODEL"],
+            ),
+            "SolidMask": node(
+                {key: [] for key in ("value", "width", "height")},
+                outputs=["MASK"],
+                names=["mask"],
+            ),
+            "MaskComposite": node(
+                {key: [] for key in ("destination", "source", "x", "y", "operation")},
+                outputs=["MASK"],
+                names=["mask"],
+            ),
         }
 
     def test_standard_nodes_and_mask_contract_pass(self):
         report = inspector.extract_contract(self.fixture())
         self.assertTrue(report["contract_ok"], report["errors"])
         self.assertIn("attn_mask", report["nodes"]["IPAdapterAdvanced"]["optional_inputs"])
-        self.assertEqual(report["nodes"]["IPAdapterUnifiedLoader"]["outputs"], ["MODEL", "IPADAPTER"])
+        self.assertIn(
+            "PLUS (high strength)",
+            report["nodes"]["IPAdapterUnifiedLoader"]["preset_options"],
+        )
+        self.assertEqual(report["nodes"]["MaskComposite"]["outputs"], ["MASK"])
 
     def test_missing_mask_input_fails_closed(self):
         info = self.fixture()
@@ -48,6 +72,22 @@ class IPAdapterSchemaInspectorTests(unittest.TestCase):
         del info["IPAdapterUnifiedLoader"]
         report = inspector.extract_contract(info)
         self.assertFalse(report["contract_ok"])
+
+    def test_missing_loader_preset_fails_closed(self):
+        info = self.fixture()
+        info["IPAdapterUnifiedLoader"]["input"]["required"]["preset"] = [
+            "COMBO", {"options": ["STANDARD"]}
+        ]
+        report = inspector.extract_contract(info)
+        self.assertFalse(report["contract_ok"])
+        self.assertTrue(any("PLUS (high strength)" in error for error in report["errors"]))
+
+    def test_wrong_mask_output_fails_closed(self):
+        info = self.fixture()
+        info["MaskComposite"]["output"] = ["IMAGE"]
+        report = inspector.extract_contract(info)
+        self.assertFalse(report["contract_ok"])
+        self.assertTrue(any("MaskComposite" in error for error in report["errors"]))
 
     def test_empty_object_info_rejected(self):
         with self.assertRaises(ValueError):
