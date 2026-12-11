@@ -41,6 +41,19 @@ class KaggleNotebookSafetyTests(unittest.TestCase):
         self.assertNotIn("worker.py", diagnostic)
         self.assertNotIn("subprocess.run", diagnostic)
 
+    def test_live_schema_capture_is_saved_for_offline_validation(self):
+        diagnostic = next(
+            (cell for cell in self.cells if "Read-only ComfyUI connection diagnostic" in cell),
+            "",
+        )
+        self.assertIn("object_info_payload = object_info_response.json()", diagnostic)
+        self.assertIn("aam_comfyui_object_info.json", diagnostic)
+        self.assertIn("OBJECT_INFO_CAPTURE_PATH.write_text", diagnostic)
+        self.assertLess(
+            diagnostic.index("OBJECT_INFO_CAPTURE_PATH.write_text"),
+            diagnostic.index("schema_report = extract_contract(object_info_payload)"),
+        )
+
     def test_read_only_diagnostic_adds_engine_path_before_import(self):
         diagnostic = next(
             (cell for cell in self.cells if "Read-only ComfyUI connection diagnostic" in cell),
