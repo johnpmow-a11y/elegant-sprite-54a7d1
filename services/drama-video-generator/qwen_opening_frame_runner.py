@@ -131,7 +131,7 @@ def replace_reference_placeholders(graph: dict[str, dict[str, Any]], uploaded_na
 
 def validate_png(data: bytes) -> None:
     """Reject malformed PNGs, including valid-chunk files with invalid pixel streams."""
-    error = "Qwen output is not a structurally valid, decodable PNG opening frame."
+    error = "Qwen output is not a structurally valid PNG (including decodable pixel data)."
     if not isinstance(data, bytes) or len(data) < 57 or len(data) > MAX_FRAME_BYTES:
         raise ValueError(error)
     if not data.startswith(PNG_SIGNATURE):
