@@ -252,3 +252,16 @@ Commercial-use gate:
 - SD 1.5 checkpoint license is CreativeML OpenRAIL-M: https://huggingface.co/Comfy-Org/stable-diffusion-1.5
 
 Status: this is a corrected research candidate only. No downloads, installs, GPU sessions, ComfyUI submissions, image generation, Supabase writes, or deployment occurred.
+
+
+## Standard IP-Adapter Plus topology inspection
+
+The upstream ComfyUI_IPAdapter_plus source and its regional-conditioning example were inspected after the license correction. This confirms the standard (non-FaceID) node path is technically expressible:
+- `IPAdapterUnifiedLoader` has a non-FaceID preset named `PLUS (high strength)` and returns a patched MODEL plus an IPADAPTER bundle containing CLIP Vision and adapter models.
+- `IPAdapterAdvanced` accepts a separate IMAGE and optional `attn_mask` for each application and returns a patched MODEL.
+- The simplest two-character candidate graph is: CheckpointLoaderSimple -> IPAdapterUnifiedLoader; then two IPAdapterAdvanced nodes chained in order, both receiving the same IPADAPTER bundle, with character A image + mask A on the first and character B image + mask B on the second; then KSampler. The standard loader path does not require FaceID or InsightFace.
+- The upstream regional-conditioning example uses `IPAdapterRegionalConditioning` and `IPAdapterCombineParams` to combine multiple image/mask pairs, but that example is a UI canvas workflow export, not an API-format prompt graph.
+
+This source inspection establishes available node classes and inputs in the upstream extension source, not that the exact version is installed in the owner's ComfyUI environment. The project must pin a reviewed extension commit, inspect the installed `/object_info`, and validate the API graph before any submission. Also inspect the loader's automatic model/CLIP-Vision file selection to ensure it selects SD 1.5 Plus, not SDXL or a FaceID preset. No custom node was installed and no graph was submitted.
+
+The standard IP-Adapter route is now the only candidate in this branch for a commercial-use review; FaceID is explicitly excluded pending separate commercial rights. Even with the two masks, reference influence is regional rather than a hard identity lock. If the visual acceptance tests fail, do not route multi-character scenes through this candidate.
