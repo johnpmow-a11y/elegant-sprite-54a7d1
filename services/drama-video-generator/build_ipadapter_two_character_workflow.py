@@ -186,6 +186,61 @@ def validate_graph(graph: dict[str, Any]) -> list[str]:
         errors.append("Sampler must use the model after both regional adapters.")
     return errors
 
+
+def validate_graph_against_object_info(graph: dict[str, Any], object_info: dict[str, Any]) -> list[str]:
+    """Validate graph input names, required fields, link types, and COMBO values.
+
+    The supplied object_info is captured from ComfyUI /object_info. This
+    function is offline and never contacts a ComfyUI server.
+    """
+    errors: list[str] = []
+    for node_id, node in graph.items():
+        class_type = node.get("class_type")
+        schema = object_info.get(class_type)
+        if not isinstance(schema, dict):
+            errors.append(f"Node {node_id} uses unavailable ComfyUI node {class_type!r}.")
+            continue
+        input_schema = schema.get("input") or {}
+        required = input_schema.get("required") or {}
+        optional = input_schema.get("optional") or {}
+        known = {**required, **optional}
+        inputs = node.get("inputs") or {}
+
+        for missing in sorted(set(required) - set(inputs)):
+            errors.append(f"Node {node_id} ({class_type}) is missing required input {missing!r}.")
+        for input_name, value in inputs.items():
+            field = known.get(input_name)
+            if field is None:
+                errors.append(f"Node {node_id} ({class_type}) has unknown input {input_name!r}.")
+                continue
+            if isinstance(value, list) and len(value) == 2 and all(
+                isinstance(part, int) and not isinstance(part, bool) for part in value
+            ):
+                source_id, output_index = str(value[0]), value[1]
+                source = graph.get(source_id)
+                source_schema = object_info.get(source.get("class_type")) if source else None
+                outputs = source_schema.get("output", []) if isinstance(source_schema, dict) else []
+                if output_index < 0 or output_index >= len(outputs):
+                    # The structural validator reports missing nodes / bad slots.
+                    continue
+                expected_type = field[0] if isinstance(field, (list, tuple)) and field else None
+                actual_type = outputs[output_index]
+                if isinstance(expected_type, str) and expected_type not in ("*", "ANY") and actual_type != expected_type:
+                    errors.append(
+                        f"Node {node_id}.{input_name} expects {expected_type}, "
+                        f"but {source.get('class_type')} output {output_index} is {actual_type}."
+                    )
+            elif isinstance(field, (list, tuple)) and field and isinstance(field[0], (list, tuple)):
+                # Classic ComfyUI COMBO field: [allowed_values, metadata].
+                allowed = field[0]
+                if value not in allowed:
+                    errors.append(
+                        f"Node {node_id}.{input_name} value {value!r} is not in "
+                        f"the installed choices {list(allowed)!r}."
+                    )
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, help="JSON config file")
