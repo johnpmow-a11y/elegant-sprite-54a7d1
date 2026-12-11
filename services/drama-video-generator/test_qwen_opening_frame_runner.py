@@ -101,7 +101,7 @@ class QwenOpeningFrameRunnerTests(unittest.TestCase):
         ihdr = struct.pack(">IIBBBBB", 2, 2, 8, 6, 0, 0, 0)
         if compressed_payload is None:
             raw = raw_scanlines if raw_scanlines is not None else (
-                b"\\x00" + b"\\x00" * 8 + b"\\x00" + b"\\x00" * 8
+                b"\x00" + b"\x00" * 8 + b"\x00" + b"\x00" * 8
             )
             compressed_payload = zlib.compress(raw)
         return (
@@ -128,8 +128,8 @@ class QwenOpeningFrameRunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
             validate_png(self.make_png(compressed_payload=b"not-zlib"))
         with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
-            validate_png(self.make_png(raw_scanlines=b"\\x00" + b"\\x00" * 8))
-        invalid_filter_rows = b"\\x05" + b"\\x00" * 8 + b"\\x00" + b"\\x00" * 8
+            validate_png(self.make_png(raw_scanlines=b"\x00" + b"\x00" * 8))
+        invalid_filter_rows = b"\x05" + b"\x00" * 8 + b"\x00" + b"\x00" * 8
         with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
             validate_png(self.make_png(raw_scanlines=invalid_filter_rows))
 
