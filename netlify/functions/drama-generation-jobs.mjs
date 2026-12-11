@@ -314,6 +314,11 @@ export async function handler(event) {
         return json(400, { error: 'The current continuity-frame workflow supports no more than three distinct characters per scene.' });
       }
       const approvedOpeningFrame = workflow.__drama_approved_opening_frame;
+      if (requestedSceneCharacters.length > 1 && approvedOpeningFrame === undefined) {
+        return json(409, {
+          error: 'This scene has multiple characters and requires an administrator-approved group opening frame. No single-character or text-only fallback is allowed.'
+        });
+      }
       if (approvedOpeningFrame !== undefined) {
         if (workflow.__drama_character_references !== undefined) {
           return json(400, { error: 'An approved group opening frame cannot be combined with the legacy lead-character reference.' });
