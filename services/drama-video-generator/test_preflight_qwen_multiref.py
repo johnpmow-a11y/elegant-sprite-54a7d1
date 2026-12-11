@@ -55,6 +55,15 @@ class QwenMultiReferencePreflightTests(unittest.TestCase):
                         report = preflight.build_report(comfy, scratch, "http://127.0.0.1:8188")
         self.assertTrue(report["ready_for_manual_smoke_test"])
 
+    def test_two_t4_devices_do_not_pass_single_gpu_memory_gate(self):
+        self.assertFalse(preflight.has_single_gpu_headroom([
+            {"name": "Tesla T4", "total_vram_mib": 15360, "free_vram_mib": 15000},
+            {"name": "Tesla T4", "total_vram_mib": 15360, "free_vram_mib": 15000},
+        ]))
+        self.assertTrue(preflight.has_single_gpu_headroom([
+            {"name": "Large GPU", "total_vram_mib": 49152, "free_vram_mib": 30000}
+        ]))
+
     def test_missing_qwen_node_blocks_readiness(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
