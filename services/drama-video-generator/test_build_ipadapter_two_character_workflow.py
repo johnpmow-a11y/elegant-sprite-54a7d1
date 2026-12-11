@@ -75,6 +75,36 @@ class TwoCharacterWorkflowTests(unittest.TestCase):
         errors = builder.validate_graph_against_object_info(graph, object_info_contract())
         self.assertTrue(any("expects CLIP" in error and "is MODEL" in error for error in errors))
 
+    def test_graph_accepts_new_style_combo_schema(self):
+        graph = builder.build_workflow(config())
+        info = object_info_contract()
+        info["IPAdapterUnifiedLoader"]["input"]["required"]["preset"] = [
+            "COMBO", {"options": ["PLUS (high strength)", "STANDARD"]}
+        ]
+        self.assertEqual(builder.validate_graph_against_object_info(graph, info), [])
+
+    def test_graph_rejects_new_style_invalid_combo(self):
+        graph = builder.build_workflow(config())
+        graph["2"]["inputs"]["preset"] = "NOT A REAL PRESET"
+        info = object_info_contract()
+        info["IPAdapterUnifiedLoader"]["input"]["required"]["preset"] = [
+            "COMBO", {"options": ["PLUS (high strength)", "STANDARD"]}
+        ]
+        errors = builder.validate_graph_against_object_info(graph, info)
+        self.assertTrue(any("not in the installed choices" in error for error in errors))
+
+    def test_graph_rejects_missing_required_input(self):
+        graph = builder.build_workflow(config())
+        del graph["2"]["inputs"]["preset"]
+        errors = builder.validate_graph_against_object_info(graph, object_info_contract())
+        self.assertTrue(any("missing required input 'preset'" in error for error in errors))
+
+    def test_graph_rejects_unavailable_node_class(self):
+        graph = builder.build_workflow(config())
+        graph["2"]["class_type"] = "MissingCustomNode"
+        errors = builder.validate_graph_against_object_info(graph, object_info_contract())
+        self.assertTrue(any("unavailable ComfyUI node 'MissingCustomNode'" in error for error in errors))
+
     def test_graph_rejects_unknown_input_and_invalid_combo(self):
         graph = builder.build_workflow(config())
         graph["2"]["inputs"]["preset"] = "NOT A REAL PRESET"
