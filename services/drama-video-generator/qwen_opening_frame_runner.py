@@ -130,27 +130,34 @@ def replace_reference_placeholders(graph: dict[str, dict[str, Any]], uploaded_na
 
 
 def validate_png(data: bytes) -> None:
-    """Reject truncated, malformed, oversized, or non-PNG ComfyUI outputs."""
-    error = "Qwen output is not a structurally valid PNG opening frame."
+    """Reject malformed PNGs, including valid-chunk files with invalid pixel streams."""
+    error = "Qwen output is not a structurally valid, decodable PNG opening frame."
     if not isinstance(data, bytes) or len(data) < 57 or len(data) > MAX_FRAME_BYTES:
         raise ValueError(error)
     if not data.startswith(PNG_SIGNATURE):
         raise ValueError(error)
 
+    # Adam7 pass geometry: (x start, y start, x step, y step).
+    adam7 = ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8),
+             (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
     offset = len(PNG_SIGNATURE)
-    saw_ihdr = False
-    saw_idat = False
-    saw_iend = False
+    width = height = bit_depth = color_type = interlace = None
+    saw_ihdr = saw_plte = saw_idat = saw_iend = False
+    idat_closed = False
+    idat_payloads = []
+    known_critical = {b"IHDR", b"PLTE", b"IDAT", b"IEND"}
+
     while offset + 12 <= len(data):
         length = struct.unpack(">I", data[offset:offset + 4])[0]
         chunk_type = data[offset + 4:offset + 8]
         chunk_end = offset + 12 + length
-        if chunk_end > len(data):
+        if chunk_end > len(data) or not all(
+            65 <= byte <= 90 or 97 <= byte <= 122 for byte in chunk_type
+        ):
             raise ValueError(error)
         chunk_data = data[offset + 8:offset + 8 + length]
         expected_crc = struct.unpack(">I", data[offset + 8 + length:chunk_end])[0]
-        actual_crc = zlib.crc32(chunk_type + chunk_data) & 0xFFFFFFFF
-        if expected_crc != actual_crc:
+        if (zlib.crc32(chunk_type + chunk_data) & 0xFFFFFFFF) != expected_crc:
             raise ValueError(error)
 
         if not saw_ihdr:
@@ -158,29 +165,97 @@ def validate_png(data: bytes) -> None:
                 raise ValueError(error)
             width, height = struct.unpack(">II", chunk_data[:8])
             bit_depth, color_type, compression, filtering, interlace = chunk_data[8:]
+            valid_depths = {
+                0: (1, 2, 4, 8, 16), 2: (8, 16), 3: (1, 2, 4, 8),
+                4: (8, 16), 6: (8, 16),
+            }
             if (
                 width < 1 or height < 1 or width > 16384 or height > 16384
-                or bit_depth not in (1, 2, 4, 8, 16)
-                or color_type not in (0, 2, 3, 4, 6)
+                or color_type not in valid_depths or bit_depth not in valid_depths[color_type]
                 or compression != 0 or filtering != 0 or interlace not in (0, 1)
             ):
                 raise ValueError(error)
             saw_ihdr = True
-        elif chunk_type == b"IHDR":
-            raise ValueError(error)
-
-        if chunk_type == b"IDAT":
-            saw_idat = True
-        if chunk_type == b"IEND":
-            if length != 0 or not saw_idat:
+        else:
+            if chunk_type == b"IHDR":
                 raise ValueError(error)
-            saw_iend = True
-            offset = chunk_end
-            break
+            if chunk_type not in known_critical and 65 <= chunk_type[0] <= 90:
+                raise ValueError(error)
+            if chunk_type == b"PLTE":
+                if saw_plte or saw_idat or color_type in (0, 4) or not 3 <= length <= 768 or length % 3:
+                    raise ValueError(error)
+                if color_type == 3 and length // 3 > (1 << bit_depth):
+                    raise ValueError(error)
+                saw_plte = True
+            elif chunk_type == b"IDAT":
+                if idat_closed:
+                    raise ValueError(error)
+                saw_idat = True
+                idat_payloads.append(chunk_data)
+            else:
+                if saw_idat:
+                    idat_closed = True
+                if chunk_type == b"IEND":
+                    if length != 0 or not saw_idat:
+                        raise ValueError(error)
+                    if color_type == 3 and not saw_plte:
+                        raise ValueError(error)
+                    saw_iend = True
+                    offset = chunk_end
+                    break
+        if chunk_type == b"IDAT" and not saw_ihdr:
+            raise ValueError(error)
         offset = chunk_end
 
     if not saw_ihdr or not saw_idat or not saw_iend or offset != len(data):
         raise ValueError(error)
+    if color_type == 3 and not saw_plte:
+        raise ValueError(error)
+
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[color_type]
+    bits_per_pixel = channels * bit_depth
+
+    def pass_size(pass_width: int, pass_height: int) -> int:
+        if pass_width <= 0 or pass_height <= 0:
+            return 0
+        row_bytes = (pass_width * bits_per_pixel + 7) // 8
+        return pass_height * (1 + row_bytes)
+
+    if interlace == 0:
+        expected_size = pass_size(width, height)
+    else:
+        expected_size = sum(
+            pass_size(
+                max(0, (width - x_start + x_step - 1) // x_step),
+                max(0, (height - y_start + y_step - 1) // y_step),
+            )
+            for x_start, y_start, x_step, y_step in adam7
+        )
+
+    try:
+        decoder = zlib.decompressobj()
+        decoded = decoder.decompress(b"".join(idat_payloads), expected_size + 1)
+        if len(decoded) > expected_size or decoder.unconsumed_tail:
+            raise ValueError(error)
+        decoded += decoder.flush()
+    except zlib.error as exc:
+        raise ValueError(error) from exc
+    if not decoder.eof or decoder.unused_data or len(decoded) != expected_size:
+        raise ValueError(error)
+
+    # Each scanline starts with a PNG filter selector in the range 0..4.
+    cursor = 0
+    passes = ((0, 0, 1, 1),) if interlace == 0 else adam7
+    for x_start, y_start, x_step, y_step in passes:
+        pass_width = max(0, (width - x_start + x_step - 1) // x_step)
+        pass_height = max(0, (height - y_start + y_step - 1) // y_step)
+        if not pass_width or not pass_height:
+            continue
+        row_bytes = (pass_width * bits_per_pixel + 7) // 8
+        for _ in range(pass_height):
+            if decoded[cursor] > 4:
+                raise ValueError(error)
+            cursor += 1 + row_bytes
 
 
 def api_headers(service_key: str) -> dict[str, str]:
