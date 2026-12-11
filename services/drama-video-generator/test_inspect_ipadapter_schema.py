@@ -103,6 +103,20 @@ class IPAdapterSchemaInspectorTests(unittest.TestCase):
         self.assertFalse(report["contract_ok"])
         self.assertTrue(any("MaskComposite" in error for error in report["errors"]))
 
+    def test_swapped_loader_output_slots_fail_closed(self):
+        info = self.fixture()
+        info["IPAdapterUnifiedLoader"]["output"] = ["IPADAPTER", "MODEL"]
+        report = inspector.extract_contract(info)
+        self.assertFalse(report["contract_ok"])
+        self.assertTrue(any("output slots" in error for error in report["errors"]))
+
+    def test_swapped_checkpoint_output_slots_fail_closed(self):
+        info = self.fixture()
+        info["CheckpointLoaderSimple"]["output"] = ["CLIP", "MODEL", "VAE"]
+        report = inspector.extract_contract(info)
+        self.assertFalse(report["contract_ok"])
+        self.assertTrue(any("CheckpointLoaderSimple output slots" in error for error in report["errors"]))
+
     def test_empty_object_info_rejected(self):
         with self.assertRaises(ValueError):
             inspector.extract_contract({})
