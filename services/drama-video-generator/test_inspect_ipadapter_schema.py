@@ -51,6 +51,16 @@ class IPAdapterSchemaInspectorTests(unittest.TestCase):
                 outputs=["MASK"],
                 names=["mask"],
             ),
+            "CheckpointLoaderSimple": node({"ckpt_name": []}, outputs=["MODEL", "CLIP", "VAE"]),
+            "LoadImage": node({"image": []}, outputs=["IMAGE", "MASK"]),
+            "CLIPTextEncode": node({"clip": [], "text": []}, outputs=["CONDITIONING"]),
+            "EmptyLatentImage": node({"width": [], "height": [], "batch_size": []}, outputs=["LATENT"]),
+            "KSampler": node({key: [] for key in (
+                "model", "positive", "negative", "latent_image", "seed", "steps",
+                "cfg", "sampler_name", "scheduler", "denoise",
+            )}, outputs=["LATENT"]),
+            "VAEDecode": node({"samples": [], "vae": []}, outputs=["IMAGE"]),
+            "SaveImage": node({"images": [], "filename_prefix": []}, outputs=[]),
         }
 
     def test_standard_nodes_and_mask_contract_pass(self):
