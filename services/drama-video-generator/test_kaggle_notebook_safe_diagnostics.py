@@ -41,6 +41,18 @@ class KaggleNotebookSafetyTests(unittest.TestCase):
         self.assertNotIn("worker.py", diagnostic)
         self.assertNotIn("subprocess.run", diagnostic)
 
+    def test_read_only_diagnostic_adds_engine_path_before_import(self):
+        diagnostic = next(
+            (cell for cell in self.cells if "Read-only ComfyUI connection diagnostic" in cell),
+            "",
+        )
+        self.assertIn("sys.path.insert(0, str(ENGINE))", diagnostic)
+        self.assertLess(
+            diagnostic.index("sys.path.insert(0, str(ENGINE))"),
+            diagnostic.index("from inspect_ipadapter_schema import extract_contract"),
+        )
+        self.assertIn("pathlib.Path(ENGINE).is_dir()", diagnostic)
+
     def test_notebook_has_no_stale_branch_default(self):
         source = "\n".join(self.cells)
         self.assertNotRegex(source, r"AAM_DRAMA_GIT_BRANCH',\s*'fix/chat-voice-stan-genflo-audit'")
