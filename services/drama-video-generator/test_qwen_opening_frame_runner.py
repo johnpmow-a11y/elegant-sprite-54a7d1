@@ -5,6 +5,7 @@ from qwen_opening_frame_runner import (
     project_cast,
     replace_reference_placeholders,
     require_uuid,
+    require_qwen_gpu_headroom,
     validate_png,
 )
 
@@ -69,6 +70,23 @@ class QwenOpeningFrameRunnerTests(unittest.TestCase):
                 },
                 ["one.png"],
             )
+
+    def test_qwen_gate_does_not_add_two_t4_gpus_together(self):
+        devices = [
+            {"name": "Tesla T4", "total_vram_mib": 15360, "free_vram_mib": 15000},
+            {"name": "Tesla T4", "total_vram_mib": 15360, "free_vram_mib": 15000},
+        ]
+        with self.assertRaisesRegex(RuntimeError, "VRAM across devices is not pooled"):
+            require_qwen_gpu_headroom(devices)
+
+    def test_qwen_gate_requires_one_device_with_24_gib_free(self):
+        require_qwen_gpu_headroom([
+            {"name": "Large GPU", "total_vram_mib": 49152, "free_vram_mib": 30000}
+        ])
+        with self.assertRaisesRegex(RuntimeError, "at least 24 GiB free VRAM"):
+            require_qwen_gpu_headroom([
+                {"name": "Large GPU", "total_vram_mib": 49152, "free_vram_mib": 20000}
+            ])
 
     def test_png_signature_and_size_are_required(self):
         validate_png(PNG_SIGNATURE + b"x" * 64)
