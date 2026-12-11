@@ -245,6 +245,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, help="JSON config file")
     parser.add_argument("--output", required=True, help="Output workflow JSON path")
+    parser.add_argument("--object-info", help="Optional saved ComfyUI /object_info JSON for exact input-contract validation")
     args = parser.parse_args()
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     errors = validate_config(config)
