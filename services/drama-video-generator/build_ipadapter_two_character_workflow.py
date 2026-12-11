@@ -22,6 +22,21 @@ DEFAULTS = {
     "adapter_weight": 0.8,
 }
 
+# Numeric slots used by links in the generated API graph.
+OUTPUT_COUNTS = {
+    "CheckpointLoaderSimple": 3,
+    "IPAdapterUnifiedLoader": 2,
+    "SolidMask": 1,
+    "MaskComposite": 1,
+    "LoadImage": 2,
+    "IPAdapterAdvanced": 1,
+    "CLIPTextEncode": 1,
+    "EmptyLatentImage": 1,
+    "KSampler": 1,
+    "VAEDecode": 1,
+    "SaveImage": 0,
+}
+
 def _link(node_id: int, output: int = 0) -> list[int]:
     return [node_id, output]
 
@@ -147,6 +162,16 @@ def validate_graph(graph: dict[str, Any]) -> list[str]:
                     errors.append(f"Node {node_id}.{input_name} references missing node {source}.")
                 elif output < 0:
                     errors.append(f"Node {node_id}.{input_name} has a negative output index.")
+                else:
+                    source_type = graph[source].get("class_type")
+                    output_count = OUTPUT_COUNTS.get(source_type)
+                    if output_count is None:
+                        errors.append(f"Node {node_id}.{input_name} references unsupported source node type {source_type!r}.")
+                    elif output >= output_count:
+                        errors.append(
+                            f"Node {node_id}.{input_name} requests output slot {output} "
+                            f"from {source_type}, which has {output_count} output slot(s)."
+                        )
     if graph.get("11", {}).get("inputs", {}).get("model") != [2, 0]:
         errors.append("Character A adapter must start from the shared loader model output.")
     if graph.get("12", {}).get("inputs", {}).get("model") != [11, 0]:
