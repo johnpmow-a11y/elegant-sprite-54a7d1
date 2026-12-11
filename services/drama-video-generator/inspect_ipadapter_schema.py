@@ -41,17 +41,18 @@ EXPECTED_REQUIRED = {
     "SaveImage": {"images", "filename_prefix"},
 }
 EXPECTED_OUTPUTS = {
-    "IPAdapterUnifiedLoader": {"MODEL", "IPADAPTER"},
-    "IPAdapterAdvanced": {"MODEL"},
-    "SolidMask": {"MASK"},
-    "MaskComposite": {"MASK"},
-    "CheckpointLoaderSimple": {"MODEL", "CLIP", "VAE"},
-    "LoadImage": {"IMAGE", "MASK"},
-    "CLIPTextEncode": {"CONDITIONING"},
-    "EmptyLatentImage": {"LATENT"},
-    "KSampler": {"LATENT"},
-    "VAEDecode": {"IMAGE"},
-    "SaveImage": set(),
+    # Output order matters: ComfyUI API links use numeric output slots.
+    "IPAdapterUnifiedLoader": ["MODEL", "IPADAPTER"],
+    "IPAdapterAdvanced": ["MODEL"],
+    "SolidMask": ["MASK"],
+    "MaskComposite": ["MASK"],
+    "CheckpointLoaderSimple": ["MODEL", "CLIP", "VAE"],
+    "LoadImage": ["IMAGE", "MASK"],
+    "CLIPTextEncode": ["CONDITIONING"],
+    "EmptyLatentImage": ["LATENT"],
+    "KSampler": ["LATENT"],
+    "VAEDecode": ["IMAGE"],
+    "SaveImage": [],
 }
 REQUIRED_PRESET = "PLUS (high strength)"
 
@@ -104,9 +105,12 @@ def extract_contract(object_info: dict) -> dict:
         missing = sorted(expected - set(node["required_inputs"]))
         if missing:
             errors.append(f"{name} is missing expected required inputs: {', '.join(missing)}.")
-        missing_outputs = sorted(EXPECTED_OUTPUTS[name] - set(node["outputs"]))
-        if missing_outputs:
-            errors.append(f"{name} is missing expected output types: {', '.join(missing_outputs)}.")
+        expected_outputs = EXPECTED_OUTPUTS[name]
+        actual_outputs = node["outputs"]
+        if actual_outputs != expected_outputs:
+            errors.append(
+                f"{name} output slots must be {expected_outputs!r}; got {actual_outputs!r}."
+            )
 
     loader = nodes["IPAdapterUnifiedLoader"]
     if loader["available"] and REQUIRED_PRESET not in loader.get("preset_options", []):
