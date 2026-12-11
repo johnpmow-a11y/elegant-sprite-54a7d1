@@ -22,6 +22,31 @@ def config():
     }
 
 
+
+def contract_field(kind):
+    return [kind, {}]
+
+
+def combo_field(*choices):
+    return [list(choices), {}]
+
+
+def object_info_contract():
+    return {
+        "CheckpointLoaderSimple": {"input": {"required": {"ckpt_name": combo_field("sd15_fp16.safetensors")}}, "output": ["MODEL", "CLIP", "VAE"]},
+        "IPAdapterUnifiedLoader": {"input": {"required": {"model": contract_field("MODEL"), "preset": combo_field("PLUS (high strength)")}}, "output": ["MODEL", "IPADAPTER"]},
+        "SolidMask": {"input": {"required": {"value": contract_field("FLOAT"), "width": contract_field("INT"), "height": contract_field("INT")}}, "output": ["MASK"]},
+        "MaskComposite": {"input": {"required": {"destination": contract_field("MASK"), "source": contract_field("MASK"), "x": contract_field("INT"), "y": contract_field("INT"), "operation": combo_field("add")}}, "output": ["MASK"]},
+        "LoadImage": {"input": {"required": {"image": combo_field("character_a.png", "character_b.png")}}, "output": ["IMAGE", "MASK"]},
+        "IPAdapterAdvanced": {"input": {"required": {"model": contract_field("MODEL"), "ipadapter": contract_field("IPADAPTER"), "image": contract_field("IMAGE"), "weight": contract_field("FLOAT"), "weight_type": combo_field("linear"), "combine_embeds": combo_field("concat"), "start_at": contract_field("FLOAT"), "end_at": contract_field("FLOAT"), "embeds_scaling": combo_field("V only")}, "optional": {"attn_mask": contract_field("MASK")}}, "output": ["MODEL"]},
+        "CLIPTextEncode": {"input": {"required": {"clip": contract_field("CLIP"), "text": contract_field("STRING")}}, "output": ["CONDITIONING"]},
+        "EmptyLatentImage": {"input": {"required": {"width": contract_field("INT"), "height": contract_field("INT"), "batch_size": contract_field("INT")}}, "output": ["LATENT"]},
+        "KSampler": {"input": {"required": {"model": contract_field("MODEL"), "positive": contract_field("CONDITIONING"), "negative": contract_field("CONDITIONING"), "latent_image": contract_field("LATENT"), "seed": contract_field("INT"), "steps": contract_field("INT"), "cfg": contract_field("FLOAT"), "sampler_name": combo_field("euler"), "scheduler": combo_field("normal"), "denoise": contract_field("FLOAT")}}, "output": ["LATENT"]},
+        "VAEDecode": {"input": {"required": {"samples": contract_field("LATENT"), "vae": contract_field("VAE")}}, "output": ["IMAGE"]},
+        "SaveImage": {"input": {"required": {"images": contract_field("IMAGE"), "filename_prefix": contract_field("STRING")}}, "output": []},
+    }
+
+
 class TwoCharacterWorkflowTests(unittest.TestCase):
     def test_valid_config_builds_expected_graph(self):
         cfg = config()
@@ -37,6 +62,26 @@ class TwoCharacterWorkflowTests(unittest.TestCase):
         self.assertEqual(graph["12"]["inputs"]["ipadapter"], [2, 1])
         self.assertEqual(graph["16"]["inputs"]["model"], [12, 0])
         self.assertEqual(graph["16"]["inputs"]["denoise"], 1.0)
+
+
+    def test_graph_matches_node_input_types_and_combo_values(self):
+        graph = builder.build_workflow(config())
+        errors = builder.validate_graph_against_object_info(graph, object_info_contract())
+        self.assertEqual(errors, [])
+
+    def test_graph_rejects_mismatched_link_type(self):
+        graph = builder.build_workflow(config())
+        graph["13"]["inputs"]["clip"] = [1, 0]
+        errors = builder.validate_graph_against_object_info(graph, object_info_contract())
+        self.assertTrue(any("expects CLIP" in error and "is MODEL" in error for error in errors))
+
+    def test_graph_rejects_unknown_input_and_invalid_combo(self):
+        graph = builder.build_workflow(config())
+        graph["2"]["inputs"]["preset"] = "NOT A REAL PRESET"
+        graph["2"]["inputs"]["unexpected"] = "value"
+        errors = builder.validate_graph_against_object_info(graph, object_info_contract())
+        self.assertTrue(any("not in the installed choices" in error for error in errors))
+        self.assertTrue(any("unknown input 'unexpected'" in error for error in errors))
 
     def test_overlapping_regions_rejected(self):
         cfg = config()
