@@ -23,6 +23,8 @@ MODEL_FILES = (
 # Rounded up above the published ~28.01 GB total to leave room for metadata,
 # temporary files and the ComfyUI download/cache path.
 RECOMMENDED_FREE_GIB = 30.0
+# Conservative project gate, not an official vendor minimum. Never add VRAM across GPUs.
+MIN_SINGLE_GPU_FREE_VRAM_MIB = 24 * 1024
 REQUIRED_NODES = (
     "UNETLoader", "CLIPLoader", "VAELoader", "LoadImage",
     "FluxKontextImageScale", "VAEEncode", "TextEncodeQwenImageEditPlus",
@@ -50,6 +52,14 @@ def read_gpu_inventory() -> list[dict[str, int | str]]:
         except ValueError:
             continue
     return devices
+
+
+def has_single_gpu_headroom(gpu_devices: list[dict]) -> bool:
+    return any(
+        int(item.get("total_vram_mib", 0)) >= MIN_SINGLE_GPU_FREE_VRAM_MIB
+        and int(item.get("free_vram_mib", 0)) >= MIN_SINGLE_GPU_FREE_VRAM_MIB
+        for item in gpu_devices
+    )
 
 
 def read_comfy_nodes(comfyui_url: str | None) -> tuple[bool | None, list[str], str | None]:
@@ -82,6 +92,7 @@ def build_report(comfy_dir: Path, scratch_dir: Path, comfyui_url: str | None) ->
     node_ok, missing_nodes, node_error = read_comfy_nodes(comfyui_url)
     all_models_present = all(item["present"] for item in present.values())
     enough_disk = free_gib >= RECOMMENDED_FREE_GIB
+    enough_gpu = has_single_gpu_headroom(gpu_devices)
 
     return {
         "stage": "qwen_multi_reference_opening_frame",
@@ -98,7 +109,9 @@ def build_report(comfy_dir: Path, scratch_dir: Path, comfyui_url: str | None) ->
         "gpu": {
             "detected": bool(gpu_devices),
             "devices": gpu_devices,
-            "note": "VRAM suitability is deliberately not guessed; a real model-load and image smoke test is required.",
+            "single_device_headroom_ok": enough_gpu,
+            "required_total_and_free_mib_on_one_device": MIN_SINGLE_GPU_FREE_VRAM_MIB,
+            "note": "The 24 GiB single-device threshold is a conservative project safety gate, not an official vendor minimum. VRAM across devices is not pooled; a real model-load and image smoke test is still required.",
         },
         "comfyui_nodes": {
             "checked": node_ok is not None,
@@ -106,9 +119,9 @@ def build_report(comfy_dir: Path, scratch_dir: Path, comfyui_url: str | None) ->
             "missing": missing_nodes,
             "error": node_error,
         },
-        "ready_for_manual_smoke_test": bool(all_models_present and gpu_devices and node_ok is True),
+        "ready_for_manual_smoke_test": bool(all_models_present and enough_gpu and node_ok is True),
         "limitations": [
-            "Passing this preflight does not prove GPU memory sufficiency or image quality.",
+            "Passing this preflight does not prove model-load success or image quality; it only enforces a conservative 24 GiB free-VRAM gate on one device.",
             "Qwen creates a still opening frame; Wan video identity drift must be tested separately.",
             "This workflow supports up to three reference images; scenes with more than three referenced cast members need a separately validated strategy.",
             "This script is read-only and never downloads or installs model files.",
