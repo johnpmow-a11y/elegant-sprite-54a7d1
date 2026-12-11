@@ -63,6 +63,35 @@ class WorkerHeartbeatTests(unittest.TestCase):
         self.assertTrue(all(call[1]["params"] == {"on_conflict": "worker_id"} for call in posts))
         self.assertTrue(all(call[1]["json"]["worker_id"] == worker.WORKER_ID for call in posts))
 
+    def test_heartbeat_only_never_claims_jobs_or_finalizes_episodes(self):
+        import sys
+
+        class FakeResponse:
+            ok = True
+            def raise_for_status(self):
+                return None
+
+        posts = []
+        def fake_post(url, **kwargs):
+            posts.append((url, kwargs))
+            return FakeResponse()
+
+        with TemporaryDirectory() as tmp:
+            with patch.object(worker, "COMFYUI_URL", "http://127.0.0.1:8188"), \
+                 patch.object(worker, "WORKER_HEARTBEAT", Path(tmp) / "heartbeat"), \
+                 patch.object(worker.requests, "get", return_value=FakeResponse()), \
+                 patch.object(worker.SESSION, "post", side_effect=fake_post), \
+                 patch.object(worker, "claim_job") as claim, \
+                 patch.object(worker, "finalize_completed_episodes") as finalize, \
+                 patch.object(sys, "argv", ["worker.py", "--heartbeat-only", "--heartbeat-seconds", "1"]):
+                worker.main()
+
+        claim.assert_not_called()
+        finalize.assert_not_called()
+        statuses = [call[1]["json"]["status"] for call in posts]
+        self.assertIn("active", statuses)
+        self.assertEqual(statuses[-1], "stopped")
+
 
 class MuseTalkWorkerIntegrationTests(unittest.TestCase):
     def test_missing_private_musetalk_config_leaves_video_unmodified(self):
