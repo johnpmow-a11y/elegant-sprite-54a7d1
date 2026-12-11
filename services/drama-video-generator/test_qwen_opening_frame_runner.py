@@ -122,6 +122,17 @@ class QwenOpeningFrameRunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
             validate_png(b"not a png")
 
+    def test_png_pixel_stream_must_decompress_to_exact_scanlines(self):
+        import zlib
+
+        with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
+            validate_png(self.make_png(compressed_payload=b"not-zlib"))
+        with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
+            validate_png(self.make_png(raw_scanlines=b"\\x00" + b"\\x00" * 8))
+        invalid_filter_rows = b"\\x05" + b"\\x00" * 8 + b"\\x00" + b"\\x00" * 8
+        with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
+            validate_png(self.make_png(raw_scanlines=invalid_filter_rows))
+
 
 if __name__ == "__main__":
     unittest.main()
