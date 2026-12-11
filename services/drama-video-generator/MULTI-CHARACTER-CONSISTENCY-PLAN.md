@@ -182,3 +182,46 @@ The individual-scene Studio form now has an explicit comma-separated on-screen c
 The Qwen runner previously submitted to ComfyUI after checking only node schemas; it did not inspect the local GPU inventory first. That could send a 20B-class FP8 image-edit graph to a device with insufficient memory. The runner and read-only preflight now require **one** GPU with at least 24 GiB free VRAM before reporting Qwen ready or submitting any ComfyUI prompt. Memory from multiple devices is never summed. This 24 GiB threshold is a conservative project safety policy, not a published Qwen minimum; passing it still requires an actual model-load and visual smoke test.
 
 The last verified Kaggle hardware was two Tesla T4 GPUs with roughly 15 GiB each. That setup fails this gate, so the Qwen opening-frame runner will stop before making network requests, uploading reference images to ComfyUI, or submitting a generation. This deliberately means group-frame generation remains unavailable on the current T4 pair until a compatible single-device route is validated. No model download or GPU job is authorized by this change.
+
+
+
+## Lower-memory fallback investigation — SD 1.5 + masked IP-Adapter
+
+The best next still-image candidate for the existing two-T4 host is a separate SD 1.5 workflow using ComfyUI IP-Adapter attention masks, rather than trying to force the 2509 Qwen graph onto 15 GiB devices.
+
+Why this is a credible candidate:
+- The SD 1.5 inference checkpoint has an EMA-only distribution of about 4.27 GB; this is materially smaller than the ~28.01 GB Qwen 2509 model-file set. Model size does not equal runtime VRAM, so it is not a fit guarantee.
+- The ComfyUI IP-Adapter implementation explicitly documents applying separate attention masks to separate reference images, including an example with two references masked to different halves of one output. Each masked region is influenced by its own reference while the remaining area follows text conditioning.
+- The FaceID Plus v2 SD 1.5 adapter file is about 157 MB, with a companion LoRA about 51 MB. FaceID adds a face-identity signal; the mask is still needed to localize each character's influence.
+- SD 1.5's CreativeML OpenRAIL-M license permits use subject to its use-based restrictions; the actual model card/license must be checked before commercial production.
+
+Proposed controlled graph (not yet implemented or run):
+1. Load one SD 1.5 checkpoint in FP16 with ComfyUI low-VRAM/offload support.
+2. Load two or three distinct character references, each through its own FaceID/IP-Adapter conditioning path.
+3. Give each character a separate full-canvas spatial attention mask (left/right or planned screen regions); never combine portraits into a contact sheet.
+4. Apply scene-wide text conditioning for location, camera, lighting, wardrobe and interaction, with per-character text describing position, action and clothing.
+5. Generate one still frame, then run automated face/cast-count checks where available and require administrator visual approval. A frame that swaps, duplicates, omits or merges a character is rejected.
+6. Only after still-frame approval, pass that frame to the separately gated video I2V stage. This still-image candidate does not itself solve temporal identity drift.
+
+Important limitations:
+- Separate spatial masks are documented, but that does not prove that multiple FaceID Plus v2 paths compose correctly in the exact installed ComfyUI/IPAdapter versions. The exact graph and node schemas must be checked first.
+- A face embedding does not preserve every non-face feature (hair, body, wardrobe, tattoos, age, or full character design). The project character bible and visual review remain required.
+- Characters who overlap, cross positions, touch, exchange objects, or occupy the same mask boundary are difficult cases. A left/right mask can leak or constrain poses; close-interaction scenes must be part of acceptance testing.
+- SD 1.5 may deliver lower detail and less cinematic fidelity than the Qwen/SDXL route. This is a candidate for identity-controlled opening frames, not an automatic replacement for the project's quality target.
+- The 15 GiB T4 fit is plausible, not verified. Do not add a 16-GiB/15-GiB hard-coded assumption or remove the Qwen gate. Measure peak allocated/reserved VRAM on one T4 during a one-frame smoke test before any Studio integration.
+
+Required next validation, only after explicit approval to use an already available GPU session:
+- Check current ComfyUI and IPAdapter node versions and their live /object_info schemas.
+- Confirm exact SD 1.5 checkpoint, FaceID adapter, companion LoRA, CLIP vision encoder and InsightFace dependency licensing/availability; calculate disk budget before any downloads.
+- Build a minimal API-format graph for two references with non-overlapping masks; validate graph topology without submitting it.
+- Then, if authorized, run a single low-resolution still test on one T4 and record peak VRAM, runtime, output dimensions and errors.
+- Visual acceptance: two known characters side-by-side; three-character group; two characters facing each other; close interaction/object handoff; profile/three-quarter views; wardrobe and signature-feature preservation; no identity swaps/duplicates/omissions.
+- No more-than-three cast, no production queue, no Wan video handoff, and no Studio button until the above passes.
+
+Sources inspected:
+- ComfyUI IPAdapter implementation and documented separate attention masks/two-reference example: https://github.com/cubiq/ComfyUI_IPAdapter_plus
+- FaceID Plus v2 SD 1.5 adapter file listing and size: https://huggingface.co/h94/IP-Adapter-FaceID/tree/main
+- ComfyUI model registry's SD 1.5 FaceID adapter entry and listed size: https://github.com/Comfy-Org/ComfyUI-Manager/blob/main/model-list.json
+- SD 1.5 EMA-only checkpoint size and CreativeML OpenRAIL-M license reference: https://huggingface.co/coreml-community/coreml-stable-diffusion-v1-5
+
+Status: research candidate only. No model files downloaded, no custom nodes installed, no GPU session started, no graph submitted, no image generated, no Supabase/production data changed.
