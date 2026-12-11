@@ -14,8 +14,8 @@ def node(required, optional=None, outputs=None, names=None):
             "required": required,
             "optional": optional or {},
         },
-        "output": outputs or ["MODEL"],
-        "output_name": names or ["model"],
+        "output": outputs if outputs is not None else ["MODEL"],
+        "output_name": names if names is not None else ["model"],
     }
 
 
