@@ -306,9 +306,18 @@ export async function handler(event) {
       const requestedSceneCharacters = Array.isArray(body.characters)
         ? body.characters.map(name => String(name || '').trim())
         : [...new Set(normalizedDialogue.map(line => line.speaker))];
+      if (!requestedSceneCharacters.length) {
+        return json(400, { error: 'List every character visible in the scene, including characters who do not speak.' });
+      }
       if (requestedSceneCharacters.some(name => !name) ||
           new Set(requestedSceneCharacters.map(name => name.toLocaleLowerCase('en-US'))).size !== requestedSceneCharacters.length) {
         return json(400, { error: 'Scene character names must be non-empty and unique.' });
+      }
+      const castKeys = new Set(requestedSceneCharacters.map(name => name.toLocaleLowerCase('en-US')));
+      const unlistedSpeakers = [...new Set(normalizedDialogue.map(line => line.speaker))]
+        .filter(name => !castKeys.has(name.toLocaleLowerCase('en-US')));
+      if (unlistedSpeakers.length) {
+        return json(400, { error: 'Every dialogue speaker must also appear in the on-screen scene character list: ' + unlistedSpeakers.join(', ') });
       }
       if (requestedSceneCharacters.length > 3) {
         return json(400, { error: 'The current continuity-frame workflow supports no more than three distinct characters per scene.' });
