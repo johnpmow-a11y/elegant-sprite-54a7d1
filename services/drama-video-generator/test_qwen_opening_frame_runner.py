@@ -88,7 +88,7 @@ class QwenOpeningFrameRunnerTests(unittest.TestCase):
                 {"name": "Large GPU", "total_vram_mib": 49152, "free_vram_mib": 20000}
             ])
 
-    def make_png(self, corrupt_crc=False):
+    def make_png(self, corrupt_crc=False, raw_scanlines=None, compressed_payload=None):
         import struct
         import zlib
 
@@ -99,10 +99,15 @@ class QwenOpeningFrameRunnerTests(unittest.TestCase):
             return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", crc)
 
         ihdr = struct.pack(">IIBBBBB", 2, 2, 8, 6, 0, 0, 0)
+        if compressed_payload is None:
+            raw = raw_scanlines if raw_scanlines is not None else (
+                b"\\x00" + b"\\x00" * 8 + b"\\x00" + b"\\x00" * 8
+            )
+            compressed_payload = zlib.compress(raw)
         return (
             PNG_SIGNATURE
             + chunk(b"IHDR", ihdr)
-            + chunk(b"IDAT", zlib.compress(b"\x00" + b"\x00" * 8))
+            + chunk(b"IDAT", compressed_payload)
             + chunk(b"IEND", b"")
         )
 
