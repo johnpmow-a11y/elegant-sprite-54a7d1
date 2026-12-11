@@ -129,3 +129,19 @@ The migration `202612080001_aam_drama_opening_frame_approvals.sql` has been appl
 The Wan worker now has an approved-frame attachment path. It accepts only an approved database row whose project, episode, scene number, ordered cast, and reference manifest match the queued scene; it downloads and validates the private PNG before uploading it to ComfyUI. The scene enqueue endpoint independently checks the approved record and rejects mismatched scene/cast metadata. Full-screenplay and individual-scene queueing now select an approved frame only when episode, scene number, and ordered character names match exactly. The legacy single-character image path remains separate and unchanged.
 
 Remaining gates: deploy the updated Netlify function through the owner's normal process; install the required Qwen model files and node pack on a GPU host; pass the live `/object_info` check; then perform an explicitly approved, cost-free GPU smoke test if a free GPU is available. The Supabase migration is applied; no GPU generation, model download, or paid job has taken place.
+
+
+## Hardware qualification finding — two Tesla T4 GPUs
+
+The owner's last verified Kaggle inventory was two Tesla T4 devices with approximately 15 GiB each. VRAM is per-device; these cards do not combine into one 30 GiB device. The existing Wan 2.2 TI2V-5B route remains blocked by its single-device 24 GiB requirement.
+
+Qwen-Image-Edit-2509 remains a candidate for the **still opening-frame stage only**, not a proven T4 solution. The official ComfyUI guide identifies it as a 20B image-edit model and publishes the FP8 diffusion model, FP8 text encoder and VAE, but does not establish a minimum VRAM guarantee for this exact local API graph. A community Hugging Face discussion describes getting a related Qwen Image Edit 4-bit Diffusers pipeline onto a 16 GB GPU by manually placing the text encoder on CPU and enabling model CPU offload. That is a different quantized model and execution stack; it is not evidence that this repository's FP8 ComfyUI graph will load or run on a 15 GiB T4.
+
+Therefore:
+- Do not treat the two T4 cards as one larger GPU.
+- Do not download the Qwen FP8 files or launch a Qwen job on the basis of the community 16 GB anecdote.
+- Do not substitute an unverified 4-bit repack, hosted API, or Wan 2.1 text-only path and claim character consistency.
+- A viable route must first pass an actual no-cost model-load and one-image smoke test on the exact hardware/runtime, followed by the multi-reference visual acceptance tests. That test has not been run.
+- A fully finished episode also needs a compatible video-generation route; passing a Qwen still-image test alone would not satisfy the 600-second episode requirement.
+
+Sources reviewed: the official [ComfyUI Qwen-Image-Edit guide](https://docs.comfy.org/tutorials/image/qwen/qwen-image-edit) and a community [16 GB offload discussion](https://huggingface.co/ovedrive/qwen-image-edit-4bit/discussions/4). These support the distinction above, not a claim of T4 compatibility.
