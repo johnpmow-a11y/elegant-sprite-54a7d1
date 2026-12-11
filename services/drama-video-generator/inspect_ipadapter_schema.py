@@ -79,7 +79,7 @@ def main() -> int:
     rendered = json.dumps(report, indent=2)
     if args.output:
         from pathlib import Path
-        Path(args.output).write_text(rendered + "\\n", encoding="utf-8")
+        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
     return 0 if report["contract_ok"] else 2
 
