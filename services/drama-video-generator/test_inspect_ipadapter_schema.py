@@ -25,7 +25,7 @@ class IPAdapterSchemaInspectorTests(unittest.TestCase):
             "IPAdapterUnifiedLoader": node(
                 {
                     "model": ["MODEL"],
-                    "preset": ["COMBO", {"options": ["STANDARD", "PLUS (high strength)"]}],
+                    "preset": [["STANDARD", "PLUS (high strength)"], {"default": "STANDARD"}],
                 },
                 outputs=["MODEL", "IPADAPTER"],
                 names=["model", "ipadapter"],
@@ -44,7 +44,10 @@ class IPAdapterSchemaInspectorTests(unittest.TestCase):
                 names=["mask"],
             ),
             "MaskComposite": node(
-                {key: [] for key in ("destination", "source", "x", "y", "operation")},
+                {
+                    **{key: [] for key in ("destination", "source", "x", "y")},
+                    "operation": [["multiply", "add", "subtract", "and", "or", "xor"], {}],
+                },
                 outputs=["MASK"],
                 names=["mask"],
             ),
@@ -58,6 +61,7 @@ class IPAdapterSchemaInspectorTests(unittest.TestCase):
             "PLUS (high strength)",
             report["nodes"]["IPAdapterUnifiedLoader"]["preset_options"],
         )
+        self.assertIn("add", report["nodes"]["MaskComposite"]["operation_options"])
         self.assertEqual(report["nodes"]["MaskComposite"]["outputs"], ["MASK"])
 
     def test_missing_mask_input_fails_closed(self):
@@ -76,7 +80,7 @@ class IPAdapterSchemaInspectorTests(unittest.TestCase):
     def test_missing_loader_preset_fails_closed(self):
         info = self.fixture()
         info["IPAdapterUnifiedLoader"]["input"]["required"]["preset"] = [
-            "COMBO", {"options": ["STANDARD"]}
+            ["STANDARD"], {"default": "STANDARD"}
         ]
         report = inspector.extract_contract(info)
         self.assertFalse(report["contract_ok"])
