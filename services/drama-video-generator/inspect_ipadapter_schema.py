@@ -37,12 +37,16 @@ REQUIRED_PRESET = "PLUS (high strength)"
 
 def _combo_options(field_schema) -> list[str]:
     """Extract ComfyUI COMBO options without assuming every field is a combo."""
-    if not isinstance(field_schema, (list, tuple)) or len(field_schema) < 2:
+    if not isinstance(field_schema, (list, tuple)) or not field_schema:
         return []
-    metadata = field_schema[1]
-    if not isinstance(metadata, dict):
+    # Classic /object_info encodes COMBO choices as [choices, metadata].
+    # Newer schema adapters may encode them as ["COMBO", {"options": choices}].
+    first = field_schema[0]
+    if isinstance(first, (list, tuple)):
+        return [str(value) for value in first]
+    if len(field_schema) < 2 or not isinstance(field_schema[1], dict):
         return []
-    options = metadata.get("options")
+    options = field_schema[1].get("options")
     return [str(value) for value in options] if isinstance(options, (list, tuple)) else []
 
 
@@ -67,6 +71,8 @@ def extract_contract(object_info: dict) -> dict:
         }
         if name == "IPAdapterUnifiedLoader":
             nodes[name]["preset_options"] = _combo_options(required.get("preset"))
+        if name == "MaskComposite":
+            nodes[name]["operation_options"] = _combo_options(required.get("operation"))
 
     errors = []
     for name, expected in EXPECTED_REQUIRED.items():
@@ -86,6 +92,9 @@ def extract_contract(object_info: dict) -> dict:
         errors.append(
             f"IPAdapterUnifiedLoader does not expose required preset {REQUIRED_PRESET!r}."
         )
+    composite = nodes["MaskComposite"]
+    if composite["available"] and "add" not in composite.get("operation_options", []):
+        errors.append("MaskComposite does not expose the required 'add' operation.")
     advanced = nodes["IPAdapterAdvanced"]
     if advanced["available"] and "attn_mask" not in advanced["optional_inputs"]:
         errors.append("IPAdapterAdvanced does not expose optional attn_mask.")
