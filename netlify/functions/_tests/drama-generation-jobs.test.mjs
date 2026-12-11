@@ -276,6 +276,39 @@ test('admin queues a scene with ordered dialogue and an approved target duration
 });
 
 
+test('rejects dialogue speakers omitted from the explicit on-screen cast', async () => {
+  const originalFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+  globalThis.fetch = async url => {
+    if (String(url).includes('/rest/v1/admin_sessions')) return new Response(JSON.stringify([{ token: '11111111-1111-4111-8111-111111111111' }]), { status: 200 });
+    throw new Error('Cast validation must stop before episode or queue access.');
+  };
+  try {
+    const response = await handler({
+      httpMethod: 'POST',
+      body: JSON.stringify({
+        token: '11111111-1111-4111-8111-111111111111',
+        action: 'enqueue',
+        episode_id: '22222222-2222-4222-8222-222222222222',
+        scene_number: 1,
+        prompt: 'A scene with Stanley and Amara speaking together.',
+        expected_duration_seconds: 5,
+        characters: ['Stanley'],
+        dialogue: [{ speaker: 'Stanley', text: 'I found it.' }, { speaker: 'Amara', text: 'Show me.' }],
+        workflow: {
+          '1': { class_type: 'CLIPTextEncode', inputs: { text: '{{DRAMA_PROMPT}}' } },
+          '2': { class_type: 'SaveVideo', inputs: { filename_prefix: 'aam-drama/test' } }
+        }
+      })
+    });
+    assert.equal(response.statusCode, 400);
+    assert.match(JSON.parse(response.body).error, /every dialogue speaker must also appear/i);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('queues a project-owned lead-character reference with a Wan 2.2 workflow', async () => {
   const originalFetch = globalThis.fetch;
   process.env.SUPABASE_URL = 'https://example.supabase.co';
