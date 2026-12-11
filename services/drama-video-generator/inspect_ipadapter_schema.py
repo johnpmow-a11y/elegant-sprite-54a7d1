@@ -23,7 +23,27 @@ EXPECTED_REQUIRED = {
         "model", "ipadapter", "image", "weight", "weight_type",
         "combine_embeds", "start_at", "end_at", "embeds_scaling",
     },
+    "SolidMask": {"value", "width", "height"},
+    "MaskComposite": {"destination", "source", "x", "y", "operation"},
 }
+EXPECTED_OUTPUTS = {
+    "IPAdapterUnifiedLoader": {"MODEL", "IPADAPTER"},
+    "IPAdapterAdvanced": {"MODEL"},
+    "SolidMask": {"MASK"},
+    "MaskComposite": {"MASK"},
+}
+REQUIRED_PRESET = "PLUS (high strength)"
+
+
+def _combo_options(field_schema) -> list[str]:
+    """Extract ComfyUI COMBO options without assuming every field is a combo."""
+    if not isinstance(field_schema, (list, tuple)) or len(field_schema) < 2:
+        return []
+    metadata = field_schema[1]
+    if not isinstance(metadata, dict):
+        return []
+    options = metadata.get("options")
+    return [str(value) for value in options] if isinstance(options, (list, tuple)) else []
 
 
 def extract_contract(object_info: dict) -> dict:
@@ -45,6 +65,8 @@ def extract_contract(object_info: dict) -> dict:
             "outputs": list(schema.get("output") or []),
             "output_names": list(schema.get("output_name") or []),
         }
+        if name == "IPAdapterUnifiedLoader":
+            nodes[name]["preset_options"] = _combo_options(required.get("preset"))
 
     errors = []
     for name, expected in EXPECTED_REQUIRED.items():
@@ -55,9 +77,19 @@ def extract_contract(object_info: dict) -> dict:
         missing = sorted(expected - set(node["required_inputs"]))
         if missing:
             errors.append(f"{name} is missing expected required inputs: {', '.join(missing)}.")
+        missing_outputs = sorted(EXPECTED_OUTPUTS[name] - set(node["outputs"]))
+        if missing_outputs:
+            errors.append(f"{name} is missing expected output types: {', '.join(missing_outputs)}.")
+
+    loader = nodes["IPAdapterUnifiedLoader"]
+    if loader["available"] and REQUIRED_PRESET not in loader.get("preset_options", []):
+        errors.append(
+            f"IPAdapterUnifiedLoader does not expose required preset {REQUIRED_PRESET!r}."
+        )
     advanced = nodes["IPAdapterAdvanced"]
     if advanced["available"] and "attn_mask" not in advanced["optional_inputs"]:
         errors.append("IPAdapterAdvanced does not expose optional attn_mask.")
+
     return {
         "stage": "standard_ipadapter_plus_schema_capture",
         "read_only": True,
@@ -79,7 +111,7 @@ def main() -> int:
     rendered = json.dumps(report, indent=2)
     if args.output:
         from pathlib import Path
-        Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+        Path(args.output).write_text(rendered + "\\n", encoding="utf-8")
     print(rendered)
     return 0 if report["contract_ok"] else 2
 
