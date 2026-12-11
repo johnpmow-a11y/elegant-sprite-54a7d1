@@ -145,3 +145,12 @@ Therefore:
 - A fully finished episode also needs a compatible video-generation route; passing a Qwen still-image test alone would not satisfy the 600-second episode requirement.
 
 Sources reviewed: the official [ComfyUI Qwen-Image-Edit guide](https://docs.comfy.org/tutorials/image/qwen/qwen-image-edit) and a community [16 GB offload discussion](https://huggingface.co/ovedrive/qwen-image-edit-4bit/discussions/4). These support the distinction above, not a claim of T4 compatibility.
+
+
+## Correction: ComfyUI-native Wan 2.2 TI2V-5B offloading
+
+The previous 24 GiB guard incorrectly applied the standalone Wan inference requirement to the repository's ComfyUI-native workflow. ComfyUI's official Wan 2.2 guide states that the 5B hybrid TI2V model should fit well on 8 GB VRAM with ComfyUI native offloading. The exact workflow in this repository uses the matching `wan2.2_ti2v_5B_fp16.safetensors` ComfyUI repackaged model, FP8 UMT5 encoder, Wan 2.2 VAE, and `Wan22ImageToVideoLatent` node. Thus a single Tesla T4 with ~15 GiB is a plausible candidate for a low-resolution test; this is not yet a verified render or guarantee of runtime stability.
+
+The notebook's pre-download hardware floor is therefore corrected to 8 GiB per individual GPU, following the official ComfyUI-specific guidance. The two T4s still do not pool memory; only one device needs to meet the floor. The test remains opt-in, and no download or GPU job is started by this code change. The exact current workflow uses 480x832, 121 frames, 24 fps, and 20 sampling steps; first validation should use a separately reviewed short low-resolution test rather than a production queue job.
+
+Official reference: https://docs.comfy.org/tutorials/video/wan/wan2_2
