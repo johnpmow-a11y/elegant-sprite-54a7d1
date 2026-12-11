@@ -265,3 +265,29 @@ The upstream ComfyUI_IPAdapter_plus source and its regional-conditioning example
 This source inspection establishes available node classes and inputs in the upstream extension source, not that the exact version is installed in the owner's ComfyUI environment. The project must pin a reviewed extension commit, inspect the installed `/object_info`, and validate the API graph before any submission. Also inspect the loader's automatic model/CLIP-Vision file selection to ensure it selects SD 1.5 Plus, not SDXL or a FaceID preset. No custom node was installed and no graph was submitted.
 
 The standard IP-Adapter route is now the only candidate in this branch for a commercial-use review; FaceID is explicitly excluded pending separate commercial rights. Even with the two masks, reference influence is regional rather than a hard identity lock. If the visual acceptance tests fail, do not route multi-character scenes through this candidate.
+
+
+## Pinned standard IP-Adapter Plus source contract — December 2026
+
+The upstream extension source was re-read at immutable commit `a0f451a5113cf9becb0847b92884cb10cbdec0ef` (2025-04-14). Its README explicitly says the project is in maintenance-only mode. Treat this as a reproducible candidate dependency, not a guarantee of compatibility with a newer ComfyUI checkout.
+
+Source-level contract at that exact commit:
+
+- `IPAdapterUnifiedLoader` required inputs: `model` (MODEL) and `preset`; its supported standard preset string is exactly `PLUS (high strength)`. It returns `model` and `ipadapter`.
+- `IPAdapterAdvanced` required inputs: `model`, `ipadapter`, `image`, `weight`, `weight_type`, `combine_embeds`, `start_at`, `end_at`, and `embeds_scaling`. Optional inputs include `attn_mask` (MASK), `image_negative`, and `clip_vision`. It returns one patched MODEL.
+- The loader determines SD1.5 versus SDXL from the incoming checkpoint model class. For this candidate, the checkpoint must actually be SD1.5 and the selected preset must resolve to the SD1.5 Plus adapter/ViT-H encoder pair.
+- README file names for the standard route are `ip-adapter-plus_sd15.safetensors` under `models/ipadapter` and `CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors` under `models/clip_vision`. The checkpoint is a separate SD1.5 FP16 file. Do not install FaceID files, FaceID LoRAs, InsightFace, or its pretrained model pack for this route.
+- The source contract confirms that the adapter node accepts a mask; it does not establish that sequential masks yield independent, non-leaking character identity regions in generated images.
+
+Candidate API graph shape, still unvalidated:
+1. `CheckpointLoaderSimple` with a verified SD1.5 FP16 checkpoint.
+2. `IPAdapterUnifiedLoader` with exact preset `PLUS (high strength)`.
+3. First `IPAdapterAdvanced`: loader model + loader IPADAPTER + character A image + mask A.
+4. Second `IPAdapterAdvanced`: first node's patched MODEL + same loader IPADAPTER + character B image + mask B.
+5. Standard SD1.5 positive/negative conditioning, latent, sampler and decode/output nodes.
+
+The exact API input names and available mask-construction nodes must still be taken from the owner's live `/object_info`, not inferred from this Python source. In particular, do not assume a UI canvas workflow export is an API prompt graph. Before a graph builder is committed, add a schema fixture from a real, versioned ComfyUI runtime and test every node/input/link against it. The pinned extension itself must be installed only into an explicitly approved temporary runtime; no automatic install or model download is added to the default notebook.
+
+Pinned source: https://github.com/cubiq/ComfyUI_IPAdapter_plus/tree/a0f451a5113cf9becb0847b92884cb10cbdec0ef
+
+Status: exact upstream source inputs and model naming have been inspected, but the extension has not been installed, the live ComfyUI schema has not been captured, and no API graph has been built, submitted, or rendered. The route remains a research candidate, not a production-ready feature.
