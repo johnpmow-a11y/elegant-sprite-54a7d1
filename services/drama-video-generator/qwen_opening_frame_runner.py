@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import uuid
@@ -28,6 +29,54 @@ from validate_qwen_api_graph import validate_api_graph_against_object_info
 PNG_SIGNATURE = bytes([137, 80, 78, 71, 13, 10, 26, 10])
 BUCKET = "aam-social-media"
 MAX_FRAME_BYTES = 16 * 1024 * 1024
+
+# Conservative project gate, not a vendor-published minimum. The current
+# ComfyUI FP8 graph has ~28 GB of model files plus runtime/activation memory.
+# Require one device with 24 GiB free; separate GPUs are never summed.
+QWEN_MIN_FREE_VRAM_MIB = 24 * 1024
+
+
+def read_gpu_inventory() -> list[dict[str, int | str]]:
+    try:
+        result = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name,memory.total,memory.free", "--format=csv,noheader,nounits"],
+            check=False, capture_output=True, text=True, timeout=15,
+        )
+    except Exception:
+        return []
+    if result.returncode:
+        return []
+    devices = []
+    for line in result.stdout.splitlines():
+        parts = [part.strip() for part in line.split(",")]
+        if len(parts) != 3:
+            continue
+        try:
+            devices.append({"name": parts[0], "total_vram_mib": int(parts[1]), "free_vram_mib": int(parts[2])})
+        except ValueError:
+            continue
+    return devices
+
+
+def require_qwen_gpu_headroom(devices: list[dict[str, int | str]]) -> None:
+    suitable = [
+        item for item in devices
+        if int(item.get("total_vram_mib", 0)) >= QWEN_MIN_FREE_VRAM_MIB
+        and int(item.get("free_vram_mib", 0)) >= QWEN_MIN_FREE_VRAM_MIB
+    ]
+    if suitable:
+        return
+    inventory = ", ".join(
+        f"{item.get('name', 'GPU')}: {int(item.get('total_vram_mib', 0)) / 1024:.1f} GiB total, "
+        f"{int(item.get('free_vram_mib', 0)) / 1024:.1f} GiB free"
+        for item in devices
+    ) or "no NVIDIA GPU inventory available"
+    raise RuntimeError(
+        "Qwen opening-frame generation is blocked before ComfyUI submission: this project requires "
+        "one GPU with at least 24 GiB free VRAM as a conservative safety gate. VRAM across devices "
+        "is not pooled. Detected: " + inventory
+    )
+
 
 
 def require_uuid(value: str, label: str) -> str:
@@ -98,6 +147,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     admin_token = os.environ["DRAMA_ADMIN_TOKEN"]
     if not all([supabase_url, service_key, comfy_url, function_url, admin_token]):
         raise ValueError("Supabase, ComfyUI, deployed drama-episodes function and admin token settings are required.")
+
+    # Refuse before any remote request, reference upload, or ComfyUI prompt submission.
+    require_qwen_gpu_headroom(read_gpu_inventory())
 
     project_id = require_uuid(args.project_id, "Project ID")
     episode_id = require_uuid(args.episode_id, "Episode ID")
