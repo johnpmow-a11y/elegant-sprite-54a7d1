@@ -170,3 +170,8 @@ The active safety branch now:
 - reports approved group-frame use accurately in the individual-scene status message.
 
 This is a source-level correction only. Tests have not yet been executed, CI status must be checked, and no deployed site, Supabase data, Kaggle notebook, GPU worker, or rendered video has been changed. The group-frame stage still depends on a successful Qwen still-image generation and human approval; the Wan clip still needs a real GPU test and visual acceptance review.
+
+
+### Individual-scene cast completeness
+
+The individual-scene Studio form now has an explicit comma-separated on-screen character field, including silent characters, and saves/restores it with the local scene draft. If left blank, the UI derives the cast from dialogue speakers for backward compatibility. The server rejects an empty cast and rejects any dialogue speaker omitted from an explicitly supplied cast. This prevents a group scene from being incorrectly classified as a single-character shot just because one character is silent. The scene cast remains limited to three for this group-frame route.
