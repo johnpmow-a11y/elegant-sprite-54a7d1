@@ -15,6 +15,13 @@ TARGET_NODES = (
     "IPAdapterAdvanced",
     "SolidMask",
     "MaskComposite",
+    "CheckpointLoaderSimple",
+    "LoadImage",
+    "CLIPTextEncode",
+    "EmptyLatentImage",
+    "KSampler",
+    "VAEDecode",
+    "SaveImage",
 )
 
 EXPECTED_REQUIRED = {
@@ -25,12 +32,26 @@ EXPECTED_REQUIRED = {
     },
     "SolidMask": {"value", "width", "height"},
     "MaskComposite": {"destination", "source", "x", "y", "operation"},
+    "CheckpointLoaderSimple": {"ckpt_name"},
+    "LoadImage": {"image"},
+    "CLIPTextEncode": {"clip", "text"},
+    "EmptyLatentImage": {"width", "height", "batch_size"},
+    "KSampler": {"model", "positive", "negative", "latent_image", "seed", "steps", "cfg", "sampler_name", "scheduler", "denoise"},
+    "VAEDecode": {"samples", "vae"},
+    "SaveImage": {"images", "filename_prefix"},
 }
 EXPECTED_OUTPUTS = {
     "IPAdapterUnifiedLoader": {"MODEL", "IPADAPTER"},
     "IPAdapterAdvanced": {"MODEL"},
     "SolidMask": {"MASK"},
     "MaskComposite": {"MASK"},
+    "CheckpointLoaderSimple": {"MODEL", "CLIP", "VAE"},
+    "LoadImage": {"IMAGE", "MASK"},
+    "CLIPTextEncode": {"CONDITIONING"},
+    "EmptyLatentImage": {"LATENT"},
+    "KSampler": {"LATENT"},
+    "VAEDecode": {"IMAGE"},
+    "SaveImage": set(),
 }
 REQUIRED_PRESET = "PLUS (high strength)"
 
