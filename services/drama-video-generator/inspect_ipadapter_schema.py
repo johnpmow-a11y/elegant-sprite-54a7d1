@@ -136,12 +136,16 @@ def extract_contract(object_info: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8188")
-    parser.add_argument("--output", help="Optional JSON output path; stdout otherwise.")
+    parser.add_argument("--output", help="Optional contract report JSON output path; stdout otherwise.")
+    parser.add_argument("--raw-output", help="Optional path to save the raw /object_info JSON for offline graph validation.")
     args = parser.parse_args()
     url = args.url.rstrip("/") + "/object_info"
     with urlopen(url, timeout=15) as response:
         payload = json.loads(response.read().decode("utf-8"))
     report = extract_contract(payload)
+    if args.raw_output:
+        from pathlib import Path
+        Path(args.raw_output).write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
     rendered = json.dumps(report, indent=2)
     if args.output:
         from pathlib import Path
