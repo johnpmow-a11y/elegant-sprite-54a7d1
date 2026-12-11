@@ -145,7 +145,7 @@ def main() -> int:
     report = extract_contract(payload)
     if args.raw_output:
         from pathlib import Path
-        Path(args.raw_output).write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
+        Path(args.raw_output).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     rendered = json.dumps(report, indent=2)
     if args.output:
         from pathlib import Path
