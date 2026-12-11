@@ -605,7 +605,7 @@ test('admin cannot enqueue a group opening frame approved for another scene', as
 });
 
 
-test('queues a multi-character scene without an approved frame using the standard text-to-video workflow', async () => {
+test('rejects a multi-character scene without an approved group frame instead of falling back to text-to-video', async () => {
   const originalFetch = globalThis.fetch;
   process.env.SUPABASE_URL = 'https://example.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
@@ -639,9 +639,9 @@ test('queues a multi-character scene without an approved frame using the standar
         }
       })
     });
-    assert.equal(response.statusCode, 200);
-    assert.equal(inserted, true);
-    assert.equal(JSON.parse(response.body).job.status, 'queued');
+    assert.equal(response.statusCode, 409);
+    assert.match(JSON.parse(response.body).error, /requires an administrator-approved group opening frame/i);
+    assert.equal(inserted, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
