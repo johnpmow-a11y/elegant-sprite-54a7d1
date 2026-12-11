@@ -26,3 +26,7 @@ jobs:
         run: python -m py_compile services/drama-video-generator/inspect_ipadapter_schema.py
       - name: Run schema contract unit tests
         run: python -m unittest services.drama-video-generator.test_inspect_ipadapter_schema -v
+      - name: Compile two-character workflow builder
+        run: python -m py_compile services/drama-video-generator/build_ipadapter_two_character_workflow.py
+      - name: Run two-character workflow safety tests
+        run: python -m unittest services.drama-video-generator.test_build_ipadapter_two_character_workflow -v
