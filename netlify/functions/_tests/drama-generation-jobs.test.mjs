@@ -647,6 +647,53 @@ test('rejects a multi-character scene without an approved group frame instead of
   }
 });
 
+test('rejects a multi-character scene that tries to bypass group approval with only one lead reference', async () => {
+  const originalFetch = globalThis.fetch;
+  const projectId = '33333333-3333-4333-8333-333333333333';
+  let inserted = false;
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes('/rest/v1/admin_sessions')) return new Response(JSON.stringify([{ token: '11111111-1111-4111-8111-111111111111' }]), { status: 200 });
+    if (target.includes('/rest/v1/aam_drama_episodes?')) return new Response(JSON.stringify([{ id: '22222222-2222-4222-8222-222222222222', status: 'draft', movie_project_id: projectId }]), { status: 200 });
+    if (target.includes('/rest/v1/aam_drama_generation_jobs?select=id,episode_id,scene_number,status,attempt_count,last_error')) return new Response('[]', { status: 200 });
+    if (target.includes('/rest/v1/aam_drama_generation_jobs') && options.method === 'POST') {
+      inserted = true;
+      return new Response('[]', { status: 201 });
+    }
+    throw new Error('Unexpected fetch: ' + target);
+  };
+  try {
+    const response = await handler({
+      httpMethod: 'POST',
+      body: JSON.stringify({
+        token: '11111111-1111-4111-8111-111111111111',
+        action: 'enqueue',
+        episode_id: '22222222-2222-4222-8222-222222222222',
+        scene_number: 5,
+        prompt: 'Stanley and Amara discuss the next clue in the family house.',
+        expected_duration_seconds: 8,
+        dialogue: [{ speaker: 'Stanley', text: 'I found the letter.' }, { speaker: 'Amara', text: 'Show me.' }],
+        characters: ['Stanley', 'Amara'],
+        workflow: {
+          '1': { class_type: 'LoadImage', inputs: { image: '{{DRAMA_REFERENCE_IMAGE}}' } },
+          '2': { class_type: 'CLIPTextEncode', inputs: { text: '{{DRAMA_PROMPT}}' } },
+          '3': { class_type: 'SaveVideo', inputs: { filename_prefix: 'aam-drama/test' } },
+          __drama_character_references: [{
+            character_name: 'Stanley',
+            storage_path: 'admin/drama-character-references/' + projectId + '/stanley-123.png',
+            mime_type: 'image/png'
+          }]
+        }
+      })
+    });
+    assert.equal(response.statusCode, 409);
+    assert.match(JSON.parse(response.body).error, /requires an administrator-approved group opening frame/i);
+    assert.equal(inserted, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('rejects an approved group frame whose character order differs from the submitted scene cast', async () => {
   const originalFetch = globalThis.fetch;
   process.env.SUPABASE_URL = 'https://example.supabase.co';
