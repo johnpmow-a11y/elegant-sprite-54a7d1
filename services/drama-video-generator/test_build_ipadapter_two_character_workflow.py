@@ -63,6 +63,11 @@ class TwoCharacterWorkflowTests(unittest.TestCase):
         graph["11"]["inputs"]["image"] = [999, 0]
         self.assertTrue(any("missing node 999" in e for e in builder.validate_graph(graph)))
 
+    def test_graph_rejects_out_of_range_output_slot(self):
+        graph = builder.build_workflow(config())
+        graph["11"]["inputs"]["model"] = [2, 9]
+        self.assertTrue(any("requests output slot 9" in e for e in builder.validate_graph(graph)))
+
 
 if __name__ == "__main__":
     unittest.main()
