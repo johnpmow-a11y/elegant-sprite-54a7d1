@@ -225,3 +225,30 @@ Sources inspected:
 - SD 1.5 EMA-only checkpoint size and CreativeML OpenRAIL-M license reference: https://huggingface.co/coreml-community/coreml-stable-diffusion-v1-5
 
 Status: research candidate only. No model files downloaded, no custom nodes installed, no GPU session started, no graph submitted, no image generated, no Supabase/production data changed.
+
+
+## License correction and commercial-safe fallback narrowing — December 2026
+
+A license review found that the earlier FaceID Plus v2 suggestion is not acceptable for this commercial-oriented project: the IP-Adapter-FaceID model card says its FaceID models are research-only and not intended for commercial use, and InsightFace pretrained models are also non-commercial research only. Do not download, install, or use FaceID Plus v2 or the public InsightFace model pack for production unless separate commercial licenses are obtained and reviewed.
+
+The fallback candidate is therefore narrowed to SD 1.5 + standard IP-Adapter Plus (not FaceID) + separate attention masks:
+- The ComfyUI IPAdapter Plus README documents two separate reference images with left/right attention masks in one output.
+- The standard h94/IP-Adapter model repository is marked Apache-2.0; the SD 1.5 Plus adapter is a separate ~98.2 MB safetensors file. Use the safetensors file rather than pickle-based .bin where supported.
+- The SD 1.5 checkpoint is marked CreativeML OpenRAIL-M. It is not an unrestricted license; retain its use-based restrictions and review the exact model source/terms before commercial deployment.
+- This route uses visual/CLIP reference conditioning, not a dedicated face-recognition identity embedding. It may help preserve clothing, hairstyle, pose and general appearance, but identity fidelity is weaker/less direct than FaceID and is not guaranteed. It must not be described as guaranteed character identity.
+
+Candidate dependency footprint to budget (not an install instruction):
+- SD 1.5 FP16 checkpoint: about 2.1 GB; FP32 EMA-only checkpoint about 4.27 GB.
+- IP-Adapter Plus SD 1.5 safetensors: about 98.2 MB.
+- CLIP Vision ViT-H encoder and ComfyUI/IPAdapter dependencies: additional storage and runtime memory; determine exact ComfyUI model file and size from the selected official model source before any download.
+- ComfyUI_IPAdapter_plus custom node: required for attention-mask node graph. Its FaceID-only InsightFace dependency must not be installed for this standard IP-Adapter route.
+
+Static graph design still requires a fresh exact-version /object_info schema and workflow inspection. Do not invent API node names/inputs from the README. The exact multi-reference composition graph has not yet been built or validated in this repository. First build a schema-derived two-reference graph using standard IP-Adapter Plus with two independent attention masks; then validate all links and model paths without submitting it.
+
+Commercial-use gate:
+- Standard IP-Adapter model repository Apache-2.0: https://huggingface.co/h94/IP-Adapter
+- IPAdapter Plus attention masking and two-reference example: https://github.com/cubiq/ComfyUI_IPAdapter_plus
+- FaceID research-only restriction (excluded): https://huggingface.co/h94/IP-Adapter-FaceID
+- SD 1.5 checkpoint license is CreativeML OpenRAIL-M: https://huggingface.co/Comfy-Org/stable-diffusion-1.5
+
+Status: this is a corrected research candidate only. No downloads, installs, GPU sessions, ComfyUI submissions, image generation, Supabase writes, or deployment occurred.
