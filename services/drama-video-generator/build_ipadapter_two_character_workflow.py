@@ -99,7 +99,7 @@ def build_workflow(config: dict[str, Any]) -> dict[str, Any]:
         "latent_image": _link(15), "seed": int(cfg["seed"]),
         "steps": int(cfg["steps"]), "cfg": float(cfg["cfg"]),
         "sampler_name": cfg["sampler_name"], "scheduler": cfg["scheduler"],
-        " denoise": 1.0,
+        "denoise": 1.0,
     }, "Generate opening frame")
     add(17, "VAEDecode", {"samples": _link(16), "vae": _link(1, 2)}, "Decode image")
     add(18, "SaveImage", {
@@ -147,9 +147,6 @@ def validate_graph(graph: dict[str, Any]) -> list[str]:
                     errors.append(f"Node {node_id}.{input_name} references missing node {source}.")
                 elif output < 0:
                     errors.append(f"Node {node_id}.{input_name} has a negative output index.")
-    expected = {
-        "11": ("model", [2, 0]), "11": ("ipadapter", [2, 1]),
-    }
     if graph.get("11", {}).get("inputs", {}).get("model") != [2, 0]:
         errors.append("Character A adapter must start from the shared loader model output.")
     if graph.get("12", {}).get("inputs", {}).get("model") != [11, 0]:
