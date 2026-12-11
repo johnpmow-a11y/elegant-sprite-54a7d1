@@ -88,12 +88,34 @@ class QwenOpeningFrameRunnerTests(unittest.TestCase):
                 {"name": "Large GPU", "total_vram_mib": 49152, "free_vram_mib": 20000}
             ])
 
-    def test_png_signature_and_size_are_required(self):
-        validate_png(PNG_SIGNATURE + b"x" * 64)
-        with self.assertRaisesRegex(ValueError, "valid-size PNG"):
+    def make_png(self, corrupt_crc=False):
+        import struct
+        import zlib
+
+        def chunk(kind, payload):
+            crc = zlib.crc32(kind + payload) & 0xFFFFFFFF
+            if corrupt_crc and kind == b"IDAT":
+                crc ^= 1
+            return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", crc)
+
+        ihdr = struct.pack(">IIBBBBB", 2, 2, 8, 6, 0, 0, 0)
+        return (
+            PNG_SIGNATURE
+            + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", zlib.compress(b"\x00" + b"\x00" * 8))
+            + chunk(b"IEND", b"")
+        )
+
+    def test_png_structure_and_chunk_crc_are_required(self):
+        validate_png(self.make_png())
+        with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
+            validate_png(self.make_png(corrupt_crc=True))
+        with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
+            validate_png(PNG_SIGNATURE + b"x" * 64)
+        with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
+            validate_png(self.make_png()[:-4])
+        with self.assertRaisesRegex(ValueError, "structurally valid PNG"):
             validate_png(b"not a png")
-        with self.assertRaisesRegex(ValueError, "valid-size PNG"):
-            validate_png(PNG_SIGNATURE + b"x" * 10)
 
 
 if __name__ == "__main__":
