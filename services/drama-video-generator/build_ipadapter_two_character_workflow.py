@@ -187,6 +187,20 @@ def validate_graph(graph: dict[str, Any]) -> list[str]:
     return errors
 
 
+def _combo_choices(field_schema: Any) -> list[Any]:
+    """Read dropdown options from classic and newer ComfyUI input schemas."""
+    if not isinstance(field_schema, (list, tuple)) or not field_schema:
+        return []
+    first = field_schema[0]
+    if isinstance(first, (list, tuple)):
+        return list(first)
+    if len(field_schema) > 1 and isinstance(field_schema[1], dict):
+        options = field_schema[1].get("options")
+        if isinstance(options, (list, tuple)):
+            return list(options)
+    return []
+
+
 def validate_graph_against_object_info(graph: dict[str, Any], object_info: dict[str, Any]) -> list[str]:
     """Validate graph input names, required fields, link types, and COMBO values.
 
@@ -230,13 +244,12 @@ def validate_graph_against_object_info(graph: dict[str, Any], object_info: dict[
                         f"Node {node_id}.{input_name} expects {expected_type}, "
                         f"but {source.get('class_type')} output {output_index} is {actual_type}."
                     )
-            elif isinstance(field, (list, tuple)) and field and isinstance(field[0], (list, tuple)):
-                # Classic ComfyUI COMBO field: [allowed_values, metadata].
-                allowed = field[0]
-                if value not in allowed:
+            else:
+                allowed = _combo_choices(field)
+                if allowed and value not in allowed:
                     errors.append(
                         f"Node {node_id}.{input_name} value {value!r} is not in "
-                        f"the installed choices {list(allowed)!r}."
+                        f"the installed choices {allowed!r}."
                     )
     return errors
 
