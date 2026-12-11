@@ -1,0 +1,49 @@
+import json
+import re
+import unittest
+from pathlib import Path
+
+NOTEBOOK = Path(__file__).with_name("kaggle-drama-gpu-runner.ipynb")
+EXPECTED_BRANCH = "fix/kaggle-worker-hardware-and-bounded-run"
+
+
+class KaggleNotebookSafetyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.notebook = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
+        cls.cells = [
+            "".join(cell.get("source", []))
+            for cell in cls.notebook.get("cells", [])
+            if cell.get("cell_type") == "code"
+        ]
+
+    def test_notebook_defaults_to_current_movie_studio_branch(self):
+        source = "\n".join(self.cells)
+        self.assertIn(
+            f"AAM_DRAMA_GIT_BRANCH', '{EXPECTED_BRANCH}'",
+            source,
+        )
+
+    def test_gpu_setup_and_queue_worker_are_off_by_default(self):
+        source = "\n".join(self.cells)
+        self.assertRegex(source, r"ENABLE_GPU_SETUP_AND_SMOKE_TESTS\s*=\s*False")
+        self.assertRegex(source, r"ENABLE_DRAMA_QUEUE_WORKER\s*=\s*False")
+
+    def test_read_only_cell_checks_live_ipadapter_schema(self):
+        diagnostic = next(
+            (cell for cell in self.cells if "Read-only ComfyUI connection diagnostic" in cell),
+            "",
+        )
+        self.assertIn("/object_info", diagnostic)
+        self.assertIn("extract_contract", diagnostic)
+        self.assertIn("requests.get", diagnostic)
+        self.assertNotIn("requests.post", diagnostic)
+        self.assertNotIn("worker.py", diagnostic)
+        self.assertNotIn("subprocess.run", diagnostic)
+
+    def test_notebook_has_no_stale_branch_default(self):
+        source = "\n".join(self.cells)
+        self.assertNotRegex(source, r"AAM_DRAMA_GIT_BRANCH',\s*'fix/chat-voice-stan-genflo-audit'")
+
+if __name__ == "__main__":
+    unittest.main()
