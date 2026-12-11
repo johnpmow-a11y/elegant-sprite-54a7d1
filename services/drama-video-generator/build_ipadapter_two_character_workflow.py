@@ -253,6 +253,9 @@ def main() -> int:
         raise SystemExit("\n".join(errors))
     graph = build_workflow(config)
     errors = validate_graph(graph)
+    if args.object_info:
+        object_info = json.loads(Path(args.object_info).read_text(encoding="utf-8"))
+        errors.extend(validate_graph_against_object_info(graph, object_info))
     if errors:
         raise SystemExit("\n".join(errors))
     Path(args.output).write_text(json.dumps(graph, indent=2) + "\n", encoding="utf-8")
