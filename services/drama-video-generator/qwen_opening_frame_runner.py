@@ -13,6 +13,8 @@ import os
 import re
 import subprocess
 import sys
+import struct
+import zlib
 import time
 import uuid
 from pathlib import Path
@@ -128,8 +130,57 @@ def replace_reference_placeholders(graph: dict[str, dict[str, Any]], uploaded_na
 
 
 def validate_png(data: bytes) -> None:
-    if not isinstance(data, bytes) or len(data) < 64 or len(data) > MAX_FRAME_BYTES or not data.startswith(PNG_SIGNATURE):
-        raise ValueError("Qwen output is not a valid-size PNG opening frame.")
+    """Reject truncated, malformed, oversized, or non-PNG ComfyUI outputs."""
+    error = "Qwen output is not a structurally valid PNG opening frame."
+    if not isinstance(data, bytes) or len(data) < 57 or len(data) > MAX_FRAME_BYTES:
+        raise ValueError(error)
+    if not data.startswith(PNG_SIGNATURE):
+        raise ValueError(error)
+
+    offset = len(PNG_SIGNATURE)
+    saw_ihdr = False
+    saw_idat = False
+    saw_iend = False
+    while offset + 12 <= len(data):
+        length = struct.unpack(">I", data[offset:offset + 4])[0]
+        chunk_type = data[offset + 4:offset + 8]
+        chunk_end = offset + 12 + length
+        if chunk_end > len(data):
+            raise ValueError(error)
+        chunk_data = data[offset + 8:offset + 8 + length]
+        expected_crc = struct.unpack(">I", data[offset + 8 + length:chunk_end])[0]
+        actual_crc = zlib.crc32(chunk_type + chunk_data) & 0xFFFFFFFF
+        if expected_crc != actual_crc:
+            raise ValueError(error)
+
+        if not saw_ihdr:
+            if chunk_type != b"IHDR" or length != 13:
+                raise ValueError(error)
+            width, height = struct.unpack(">II", chunk_data[:8])
+            bit_depth, color_type, compression, filtering, interlace = chunk_data[8:]
+            if (
+                width < 1 or height < 1 or width > 16384 or height > 16384
+                or bit_depth not in (1, 2, 4, 8, 16)
+                or color_type not in (0, 2, 3, 4, 6)
+                or compression != 0 or filtering != 0 or interlace not in (0, 1)
+            ):
+                raise ValueError(error)
+            saw_ihdr = True
+        elif chunk_type == b"IHDR":
+            raise ValueError(error)
+
+        if chunk_type == b"IDAT":
+            saw_idat = True
+        if chunk_type == b"IEND":
+            if length != 0 or not saw_idat:
+                raise ValueError(error)
+            saw_iend = True
+            offset = chunk_end
+            break
+        offset = chunk_end
+
+    if not saw_ihdr or not saw_idat or not saw_iend or offset != len(data):
+        raise ValueError(error)
 
 
 def api_headers(service_key: str) -> dict[str, str]:
