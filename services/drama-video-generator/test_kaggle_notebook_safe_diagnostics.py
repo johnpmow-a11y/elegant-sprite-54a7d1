@@ -53,6 +53,17 @@ class KaggleNotebookSafetyTests(unittest.TestCase):
         )
         self.assertIn("pathlib.Path(ENGINE).is_dir()", diagnostic)
 
+
+    def test_supabase_preflight_is_read_only_and_worker_write_gate_stays_closed(self):
+        source = self.cells[1]
+        self.assertIn("SUPABASE_READ_PREFLIGHT_OK = False", source)
+        self.assertIn("SUPABASE_PREFLIGHT_OK = False", source)
+        self.assertIn("requests.get(", source)
+        self.assertNotIn("requests.post(", source)
+        self.assertNotIn("requests.delete(", source)
+        self.assertNotIn("probe_payload", source)
+        self.assertIn("no records were created, changed, or deleted", source)
+
     def test_notebook_has_no_stale_branch_default(self):
         source = "\n".join(self.cells)
         self.assertNotRegex(source, r"AAM_DRAMA_GIT_BRANCH',\s*'fix/chat-voice-stan-genflo-audit'")
