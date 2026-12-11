@@ -175,3 +175,10 @@ This is a source-level correction only. Tests have not yet been executed, CI sta
 ### Individual-scene cast completeness
 
 The individual-scene Studio form now has an explicit comma-separated on-screen character field, including silent characters, and saves/restores it with the local scene draft. If left blank, the UI derives the cast from dialogue speakers for backward compatibility. The server rejects an empty cast and rejects any dialogue speaker omitted from an explicitly supplied cast. This prevents a group scene from being incorrectly classified as a single-character shot just because one character is silent. The scene cast remains limited to three for this group-frame route.
+
+
+### Qwen GPU safety gate — December 2026
+
+The Qwen runner previously submitted to ComfyUI after checking only node schemas; it did not inspect the local GPU inventory first. That could send a 20B-class FP8 image-edit graph to a device with insufficient memory. The runner and read-only preflight now require **one** GPU with at least 24 GiB free VRAM before reporting Qwen ready or submitting any ComfyUI prompt. Memory from multiple devices is never summed. This 24 GiB threshold is a conservative project safety policy, not a published Qwen minimum; passing it still requires an actual model-load and visual smoke test.
+
+The last verified Kaggle hardware was two Tesla T4 GPUs with roughly 15 GiB each. That setup fails this gate, so the Qwen opening-frame runner will stop before making network requests, uploading reference images to ComfyUI, or submitting a generation. This deliberately means group-frame generation remains unavailable on the current T4 pair until a compatible single-device route is validated. No model download or GPU job is authorized by this change.
