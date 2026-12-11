@@ -154,3 +154,19 @@ The previous 24 GiB guard incorrectly applied the standalone Wan inference requi
 The notebook's pre-download hardware floor is therefore corrected to 8 GiB per individual GPU, following the official ComfyUI-specific guidance. The two T4s still do not pool memory; only one device needs to meet the floor. The test remains opt-in, and no download or GPU job is started by this code change. The exact current workflow uses 480x832, 121 frames, 24 fps, and 20 sampling steps; first validation should use a separately reviewed short low-resolution test rather than a production queue job.
 
 Official reference: https://docs.comfy.org/tutorials/video/wan/wan2_2
+
+
+## Studio-to-worker queue handoff — fail-closed correction
+
+The Studio already looks up approved opening frames by exact project, episode, scene number, and ordered character manifest, then attaches the approved frame ID and cast list to the Wan I2V workflow. The private registration/review endpoint and GPU worker independently revalidate project, episode, scene, approval status, cast order, and saved character-reference manifest before attaching the PNG to ComfyUI.
+
+A queueing gap was identified: before this correction, if a multi-character scene had no matching approved frame, the Studio could fall back to one lead-character reference or plain text-to-video. The server endpoint also accepted a multi-character scene with no approved-frame metadata. This undermined the identity gate.
+
+The active safety branch now:
+- blocks full-screenplay queueing before the first scene insert if any scene with more than one named character lacks its exact approved group frame;
+- blocks the individual-scene Studio action when a multi-character scene lacks its exact approved group frame;
+- returns HTTP 409 from the server-side queue endpoint for any multi-character scene without approved group-frame metadata, preventing clients from bypassing the UI;
+- replaces the previous test that allowed multi-character text-to-video fallback with a test asserting rejection and no database insert;
+- reports approved group-frame use accurately in the individual-scene status message.
+
+This is a source-level correction only. Tests have not yet been executed, CI status must be checked, and no deployed site, Supabase data, Kaggle notebook, GPU worker, or rendered video has been changed. The group-frame stage still depends on a successful Qwen still-image generation and human approval; the Wan clip still needs a real GPU test and visual acceptance review.
