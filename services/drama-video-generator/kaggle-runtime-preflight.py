@@ -26,7 +26,8 @@ def run(command: list[str]) -> tuple[int, str]:
 
 
 def gib_free(path: Path) -> float:
-    path.mkdir(parents=True, exist_ok=True)
+    if not path.is_dir():
+        raise FileNotFoundError(f"Scratch path does not exist: {path}")
     return shutil.disk_usage(path).free / (1024 ** 3)
 
 
